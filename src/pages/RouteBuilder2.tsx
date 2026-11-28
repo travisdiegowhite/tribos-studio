@@ -118,6 +118,8 @@ import {
   type MapillarySelection,
 } from '../features/route-builder-v2/layers/MapillaryLayer';
 import { mapillaryEnabled } from '../utils/mapillary';
+import { useRoadInspector, type InspectSource } from '../hooks/route-builder/useRoadInspector';
+import { RoadInspectorCard } from '../features/route-builder-v2/components/RoadInspectorCard';
 import { BikeInfraLayer } from '../features/route-builder-v2/layers/BikeInfraLayer';
 import { FamiliarSegmentsLayer } from '../features/route-builder-v2/layers/FamiliarSegmentsLayer';
 import { WindArrowsLayer } from '../features/route-builder-v2/layers/WindArrowsLayer';
@@ -1592,12 +1594,38 @@ export default function RouteBuilder2() {
     },
     [geometryForLayers, map],
   );
+  // "Why this road" — click the route line, the elevation chart, or a
+  // comfort-strip stretch to see what we know about that road.
+  const roadInspector = useRoadInspector(geometryForLayers, comfortLevel);
+  const inspectedStretch = roadInspector.selection?.stretch ?? null;
+  useEffect(() => {
+    if (!inspectedStretch) return;
+    trackRb2('road_inspected', {
+      source: roadInspector.selection?.source,
+      tone: inspectedStretch.tone,
+      confidence: inspectedStretch.comfort?.confidence ?? 'unmatched',
+    });
+    // one event per opened stretch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inspectedStretch]);
+  const inspectAtPoint = roadInspector.inspectAtPoint;
+  const inspectAtDistance = roadInspector.inspectAtDistance;
+  const handleInspectLine = useCallback((coord: Coordinate) => inspectAtPoint(coord, 'map'), [inspectAtPoint]);
+  const handleInspectKm = useCallback((km: number) => inspectAtDistance(km * 1000, 'chart'), [inspectAtDistance]);
+  const inspectFrom = useCallback(
+    (distance_m: number, source: InspectSource) => inspectAtDistance(distance_m, source),
+    [inspectAtDistance],
+  );
+
   const handleComfortStretch = useCallback(
     (start_m: number, end_m: number) => {
       fitRouteSlice(start_m, end_m);
+      // Open the inspector on the stretch's first road (just past the start,
+      // so a stretch boundary doesn't land on the road before it).
+      inspectFrom(start_m + Math.min(5, (end_m - start_m) / 2), 'strip');
       trackRb2('comfort_stretch_shown', { start_m: Math.round(start_m), length_m: Math.round(end_m - start_m) });
     },
-    [fitRouteSlice],
+    [fitRouteSlice, inspectFrom],
   );
   const handleSelectRange = useCallback(
     (start_km: number, end_km: number) => {
@@ -1689,6 +1717,24 @@ export default function RouteBuilder2() {
     trackRb2('out_and_back', { distance_km: Math.round(result.stats.distance_km * 10) / 10 });
   };
 
+  // "Why this road" card — floating on desktop, a bottom sheet on mobile.
+  const roadInspectorCard = roadInspector.selection ? (
+    <RoadInspectorCard
+      selection={roadInspector.selection}
+      level={comfortLevel}
+      sport={isRun ? 'running' : 'cycling'}
+      profile={analysis.elevationProfile}
+      cues={routeCues as RouteCueType[] | null}
+      isImperial={isImperial}
+      isMobile={isMobile}
+      onClose={roadInspector.clear}
+      onZoom={() => {
+        const line = roadInspector.selection?.line;
+        if (line && line.length >= 2) map.fitBounds(line);
+      }}
+    />
+  ) : null;
+
   // The map + its layers — shared by both layouts. Fills its container.
   const mapElement = (
     <Map
@@ -1710,6 +1756,8 @@ export default function RouteBuilder2() {
       clipMode={clipMode}
       onClipClick={handleClipClick}
       clipHighlight={pendingClip?.highlightGeoJSON ?? null}
+      onInspectLine={clipMode ? undefined : handleInspectLine}
+      inspectHighlight={roadInspector.selection?.line ?? null}
       imageryLayerId={imageryOn ? MAPILLARY_IMAGE_LAYER_ID : null}
       onImageryClick={(imageId, coord) => {
         setImagerySelection({ imageId, coord });
@@ -2214,6 +2262,9 @@ export default function RouteBuilder2() {
                 <Box style={{ position: 'absolute', top: 12, right: 12, zIndex: 25 }}>
                   <PersonaDropdown persona={coach.persona} onChange={onPersonaChange} />
                 </Box>
+                {roadInspectorCard && (
+                  <Box style={{ position: 'absolute', top: 60, right: 12, zIndex: 26 }}>{roadInspectorCard}</Box>
+                )}
                 <Box
                   style={{
                     position: 'absolute',
@@ -2305,6 +2356,7 @@ export default function RouteBuilder2() {
                       cues={visibleCues}
                       onSelectClimb={handleSelectClimb}
                       onSelectRange={handleSelectRange}
+                      onInspectKm={handleInspectKm}
                     />
                   )}
                 </>
@@ -2508,6 +2560,7 @@ export default function RouteBuilder2() {
               cues={visibleCues}
               onSelectClimb={handleSelectClimb}
                       onSelectRange={handleSelectRange}
+                      onInspectKm={handleInspectKm}
             />
           )}
           {hasRoute && !!routeCues?.length && (
@@ -2577,6 +2630,9 @@ export default function RouteBuilder2() {
         }}
       >
         <Box style={{ position: 'absolute', inset: 0 }}>{mapElement}</Box>
+        {roadInspectorCard && (
+          <Box style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 40 }}>{roadInspectorCard}</Box>
+        )}
 
         {/* Compact top bar — stays out of the map's way (clicks pass through gaps). */}
         <Box

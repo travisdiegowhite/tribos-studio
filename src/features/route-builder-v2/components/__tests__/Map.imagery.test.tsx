@@ -79,3 +79,59 @@ describe('Map — street imagery clicks', () => {
     expect(onImageryClick).not.toHaveBeenCalled();
   });
 });
+
+describe('Map — click on the route line inspects, drag reshapes', () => {
+  function setupLine(withInspect: boolean) {
+    const handleAddWaypointAtClick = vi.fn();
+    const onInspectLine = vi.fn();
+    const map = {
+      viewport: { longitude: -105, latitude: 40, zoom: 14 },
+      handleMapClick: vi.fn(),
+      handleAddWaypointAtClick,
+      setViewport: vi.fn(),
+    } as any;
+    render(
+      <MantineProvider>
+        <Map
+          map={map}
+          routeGeometry={{ type: 'LineString', coordinates: [[-105, 40], [-105.01, 40], [-105.02, 40]] }}
+          waypoints={[
+            { id: 'a', position: [-105, 40] },
+            { id: 'b', position: [-105.02, 40] },
+          ]}
+          onInspectLine={withInspect ? onInspectLine : undefined}
+        />
+      </MantineProvider>,
+    );
+    return { handleAddWaypointAtClick, onInspectLine };
+  }
+  const onLine = (x: number) => ({
+    lngLat: { lng: -105.01, lat: 40 },
+    point: { x, y: 50 },
+    features: [{ layer: { id: 'rb2-route-hit' } }],
+    preventDefault: () => {},
+  });
+
+  it('a click (no movement) opens the inspector', () => {
+    const { handleAddWaypointAtClick, onInspectLine } = setupLine(true);
+    captured.props!.onMouseDown(onLine(100));
+    captured.props!.onMouseUp(onLine(101));
+    expect(onInspectLine).toHaveBeenCalledWith([-105.01, 40]);
+    expect(handleAddWaypointAtClick).not.toHaveBeenCalled();
+  });
+
+  it('a drag still inserts a shaping point', () => {
+    const { handleAddWaypointAtClick, onInspectLine } = setupLine(true);
+    captured.props!.onMouseDown(onLine(100));
+    captured.props!.onMouseUp(onLine(140));
+    expect(handleAddWaypointAtClick).toHaveBeenCalledTimes(1);
+    expect(onInspectLine).not.toHaveBeenCalled();
+  });
+
+  it('without an inspector a click inserts as before', () => {
+    const { handleAddWaypointAtClick } = setupLine(false);
+    captured.props!.onMouseDown(onLine(100));
+    captured.props!.onMouseUp(onLine(100));
+    expect(handleAddWaypointAtClick).toHaveBeenCalledTimes(1);
+  });
+});
