@@ -124,6 +124,7 @@ describe('explainStretch', () => {
     const unmapped = buildRouteInspection(route, [way(9, 0, 30, { highway: 'unclassified', surface: 'asphalt' })], 2)!;
     const e = explainStretch(unmapped.stretches[0], 2);
     expect(e.title).toBe('Speed limit not mapped');
+    expect(e.reasons).not.toContain('speed limit not mapped');
     expect(e.dataNote).toMatch(/not mapped/);
   });
 });

@@ -22,7 +22,7 @@ import type { TaggedWay } from './wayTags';
 import { haversineMeters } from './distanceUnits';
 import { matchRouteWays } from './surfaceOverlay.js';
 import { CLASS_DESCRIPTIONS, levelsAboveText, type ComfortClass, type ComfortLevel } from './comfortLevels';
-import { comfortClassForTags, type ComfortClassResult, type ComfortExtras } from './comfortClass';
+import { comfortClassForTags, REASONS, type ComfortClassResult, type ComfortExtras } from './comfortClass';
 import { classifyComfortSegment, type SegmentStatus, type SegmentTone } from './comfortValidator';
 import { facilityForTags, ltsForTags, type FacilityKind, type Lts } from './trafficStress';
 import { inferSurface, type SurfaceInference } from './surfaceInference';
@@ -296,7 +296,8 @@ export function explainStretch(stretch: InspectedStretch, level: ComfortLevel): 
     return {
       title: INSPECTION_COPY.speedUnknownTitle,
       classLine,
-      reasons: c.reasons,
+      // The title already says it.
+      reasons: c.reasons.filter((r) => r !== REASONS.speedNotMapped),
       lines: [
         `It could be a quiet lane or a faster road: class ${c.cls} at the usual speed for this road type, up to class ${worst} if it’s fast. The route check flags it rather than counting it as within your comfort.`,
       ],
