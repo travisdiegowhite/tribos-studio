@@ -200,4 +200,23 @@ describe('ElevationPanel section select', () => {
     fireEvent.pointerUp(svg, { clientX: 30, pointerId: 1 });
     expect(screen.queryByTestId('rb2-elevation-selection')).toBeNull();
   });
+
+  it('a plain click inspects the road at that km; a drag does not', () => {
+    const onInspectKm = vi.fn();
+    render(
+      <MantineProvider>
+        <ElevationPanel profile={CLIMB} onInspectKm={onInspectKm} />
+      </MantineProvider>,
+    );
+    const svg = screen.getByRole('img');
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(RECT);
+    fireEvent.pointerDown(svg, { clientX: 30, pointerId: 1 });
+    fireEvent.pointerUp(svg, { clientX: 30, pointerId: 1 });
+    expect(onInspectKm).toHaveBeenCalledTimes(1);
+    expect(onInspectKm.mock.calls[0][0]).toBeCloseTo(3, 5);
+    fireEvent.pointerDown(svg, { clientX: 20, pointerId: 1 });
+    fireEvent.pointerMove(svg, { clientX: 60, pointerId: 1 });
+    fireEvent.pointerUp(svg, { clientX: 60, pointerId: 1 });
+    expect(onInspectKm).toHaveBeenCalledTimes(1);
+  });
 });

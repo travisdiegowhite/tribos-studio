@@ -123,6 +123,19 @@ function segmentLengths(coordinates: ReadonlyArray<Coordinate>): number[] {
   return out;
 }
 
+/**
+ * Status and tone for one coordinate segment from its way's class. Exported
+ * for the road inspector (`roadInspection.ts`), so a stretch it shows always
+ * agrees with the strip and the route check.
+ */
+export function classifyComfortSegment(
+  result: ComfortClassResult | null,
+  level: ComfortLevel,
+  length_m: number,
+): ComfortSegment {
+  return classify(result, level, length_m);
+}
+
 function classify(result: ComfortClassResult | null, level: ComfortLevel, length_m: number): ComfortSegment {
   if (!result) {
     return {

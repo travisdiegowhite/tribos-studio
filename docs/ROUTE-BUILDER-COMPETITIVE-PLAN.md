@@ -1,6 +1,6 @@
 # Route Builder — back to our roots
 
-**Status:** plan, 2026-11-28. Phase 0 is done; Phase 1's code is done and its ops steps are pending; Phase 2's code is done (COROS push waits on its API spec; street imagery waits on a Mapillary token).
+**Status:** plan, 2026-11-28. Phase 0 is done; Phase 1's code is done and its ops steps are pending; Phase 2's code is done (COROS push waits on its API spec; street imagery waits on a Mapillary token). Phase 3 items 1–2 are done.
 **Decision owner:** Travis.
 
 ## Contents
@@ -368,13 +368,24 @@ say "everything Ride with GPS's free tier does, plus comfort."
 
 Still to do alongside: persist `gravel_actual_pct` and `surface_mix` on save.
 
-### Phase 3 — Beat them (about 6–10 weeks)
+### Phase 3 — Beat them (about 6–10 weeks) — **items 1–2 done 2026-11-28**
 
 In order:
 
-1. "Why this road" stretch inspector.
-2. Rider corrections for surface and comfort (spec §6), fed back into
-   classification and, where licensing allows, upstream to OSM.
+1. "Why this road" stretch inspector. **Done.** Click the route line (a
+   drag still reshapes), the elevation chart, or a comfort-strip stretch:
+   the card shows the road's comfort class and why, speed, lanes, bike
+   space, traffic stress, surface and grade, with the stretch highlighted
+   (`src/utils/roadInspection.ts`, `RoadInspectorCard.tsx`). One Overpass
+   lookup names the real OSM way when the tags came from BRouter.
+2. Rider corrections for surface and comfort (spec §6). **Done.**
+   "Something off?" in the inspector writes `road_comfort_reports`
+   (migration 141, applied). A rider's own answer applies to their routes
+   at once; everyone sees it once 3 riders agree (`road_comfort_consensus`).
+   Corrections reach the comfort check, surface layer and inspector, not
+   BRouter's own choice of road. Toward OSM: an admin "Road Reports" tab
+   lists agreed surfaces with an OSM editor link for a human to check; no
+   automated edits (OSM policy).
 3. Wind-optimized direction and start time.
 4. AI generation with hard limits, checked by the validator.
 5. Multi-day splitter.

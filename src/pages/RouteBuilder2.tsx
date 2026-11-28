@@ -118,6 +118,11 @@ import {
   type MapillarySelection,
 } from '../features/route-builder-v2/layers/MapillaryLayer';
 import { mapillaryEnabled } from '../utils/mapillary';
+import { useRoadInspector, type InspectSource } from '../hooks/route-builder/useRoadInspector';
+import { useRoadCorrections } from '../hooks/route-builder/useRoadCorrections';
+import { RoadCorrectionControls } from '../features/route-builder-v2/components/RoadCorrectionControls';
+import { correctionLine, type CorrectionKind, type FeltValue, type SurfaceValue } from '../utils/roadCorrections';
+import { RoadInspectorCard } from '../features/route-builder-v2/components/RoadInspectorCard';
 import { BikeInfraLayer } from '../features/route-builder-v2/layers/BikeInfraLayer';
 import { FamiliarSegmentsLayer } from '../features/route-builder-v2/layers/FamiliarSegmentsLayer';
 import { WindArrowsLayer } from '../features/route-builder-v2/layers/WindArrowsLayer';
@@ -1576,12 +1581,25 @@ export default function RouteBuilder2() {
   const stressResult = stress.result;
   // Surface rides the same corridor fetch (shared cache), so the Surface
   // overlay, its summary bar, the stats card and the ETA read one result.
-  const surface = useRouteSurface(geometryForLayers);
+  // Rider road corrections near the route (Phase 3): own reports and the
+  // 3-rider consensus feed the surface layer, comfort check and inspector.
+  const roadCorrections = useRoadCorrections(geometryForLayers, user?.id ?? null);
+  const correctionHooks = roadCorrections.hooks;
+  const surface = useRouteSurface(
+    geometryForLayers,
+    null,
+    correctionHooks ? { surfaceForWay: correctionHooks.surfaceForWay, key: roadCorrections.key } : null,
+  );
   const surfaceSegments = surface.result?.segments ?? null;
   // Comfort check: the route against the rider's Comfort 1–5, from the same
   // cached corridor ways. Not for runs (a cycling comfort scale).
   const { comfortLevel, setComfortLevel: setRiderComfortLevel } = useRoadComfort();
-  const comfort = useRouteComfort(isRun ? null : geometryForLayers, comfortLevel);
+  const comfort = useRouteComfort(
+    isRun ? null : geometryForLayers,
+    comfortLevel,
+    null,
+    correctionHooks ? { extrasForWay: correctionHooks.extrasForWay, key: roadCorrections.key } : null,
+  );
   // Fit the map to a slice of the route (meters from the start).
   const fitRouteSlice = useCallback(
     (start_m: number, end_m: number) => {
@@ -1592,12 +1610,71 @@ export default function RouteBuilder2() {
     },
     [geometryForLayers, map],
   );
+  // "Why this road" — click the route line, the elevation chart, or a
+  // comfort-strip stretch to see what we know about that road.
+  const roadInspector = useRoadInspector(geometryForLayers, comfortLevel, {
+    extrasForWay: correctionHooks?.extrasForWay,
+    surfaceForWay: correctionHooks?.surfaceForWay,
+    optionsKey: roadCorrections.key,
+  });
+  const [correctSignupOpen, setCorrectSignupOpen] = useState(false);
+  const reportCorrection = roadCorrections.report;
+  const withdrawCorrection = roadCorrections.withdraw;
+  const handleReportCorrection = useCallback(
+    async (kind: CorrectionKind, value: SurfaceValue | FeltValue) => {
+      const sel = roadInspector.selection;
+      const way = sel?.osm.way;
+      if (!sel || !way || way.id <= 0) throw new Error('Unknown road');
+      const result = await reportCorrection({
+        osmWayId: way.id,
+        kind,
+        value,
+        geometry: correctionLine(sel.line),
+        routeId: routeIdFromUrl ?? null,
+      });
+      trackRb2('road_corrected', { kind, value, agreeing: result.agreeing });
+      return result;
+    },
+    [roadInspector.selection, reportCorrection, routeIdFromUrl],
+  );
+  const handleWithdrawCorrection = useCallback(
+    async (kind: CorrectionKind) => {
+      const way = roadInspector.selection?.osm.way;
+      if (!way || way.id <= 0) return;
+      await withdrawCorrection(way.id, kind);
+      trackRb2('road_correction_withdrawn', { kind });
+    },
+    [roadInspector.selection, withdrawCorrection],
+  );
+  const inspectedStretch = roadInspector.selection?.stretch ?? null;
+  useEffect(() => {
+    if (!inspectedStretch) return;
+    trackRb2('road_inspected', {
+      source: roadInspector.selection?.source,
+      tone: inspectedStretch.tone,
+      confidence: inspectedStretch.comfort?.confidence ?? 'unmatched',
+    });
+    // one event per opened stretch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inspectedStretch]);
+  const inspectAtPoint = roadInspector.inspectAtPoint;
+  const inspectAtDistance = roadInspector.inspectAtDistance;
+  const handleInspectLine = useCallback((coord: Coordinate) => inspectAtPoint(coord, 'map'), [inspectAtPoint]);
+  const handleInspectKm = useCallback((km: number) => inspectAtDistance(km * 1000, 'chart'), [inspectAtDistance]);
+  const inspectFrom = useCallback(
+    (distance_m: number, source: InspectSource) => inspectAtDistance(distance_m, source),
+    [inspectAtDistance],
+  );
+
   const handleComfortStretch = useCallback(
     (start_m: number, end_m: number) => {
       fitRouteSlice(start_m, end_m);
+      // Open the inspector on the stretch's first road (just past the start,
+      // so a stretch boundary doesn't land on the road before it).
+      inspectFrom(start_m + Math.min(5, (end_m - start_m) / 2), 'strip');
       trackRb2('comfort_stretch_shown', { start_m: Math.round(start_m), length_m: Math.round(end_m - start_m) });
     },
-    [fitRouteSlice],
+    [fitRouteSlice, inspectFrom],
   );
   const handleSelectRange = useCallback(
     (start_km: number, end_km: number) => {
@@ -1689,6 +1766,38 @@ export default function RouteBuilder2() {
     trackRb2('out_and_back', { distance_km: Math.round(result.stats.distance_km * 10) / 10 });
   };
 
+  // "Why this road" card — floating on desktop, a bottom sheet on mobile.
+  const roadInspectorCard = roadInspector.selection ? (
+    <RoadInspectorCard
+      selection={roadInspector.selection}
+      level={comfortLevel}
+      sport={isRun ? 'running' : 'cycling'}
+      profile={analysis.elevationProfile}
+      cues={routeCues as RouteCueType[] | null}
+      isImperial={isImperial}
+      isMobile={isMobile}
+      onClose={roadInspector.clear}
+      footer={
+        <RoadCorrectionControls
+          osmStatus={roadInspector.selection.osm.status}
+          signedIn={!!user}
+          own={
+            roadInspector.selection.stretch.way && correctionHooks
+              ? correctionHooks.correctionForWay(roadInspector.selection.stretch.way)
+              : null
+          }
+          onReport={handleReportCorrection}
+          onWithdraw={handleWithdrawCorrection}
+          onSignIn={() => setCorrectSignupOpen(true)}
+        />
+      }
+      onZoom={() => {
+        const line = roadInspector.selection?.line;
+        if (line && line.length >= 2) map.fitBounds(line);
+      }}
+    />
+  ) : null;
+
   // The map + its layers — shared by both layouts. Fills its container.
   const mapElement = (
     <Map
@@ -1710,6 +1819,8 @@ export default function RouteBuilder2() {
       clipMode={clipMode}
       onClipClick={handleClipClick}
       clipHighlight={pendingClip?.highlightGeoJSON ?? null}
+      onInspectLine={clipMode ? undefined : handleInspectLine}
+      inspectHighlight={roadInspector.selection?.line ?? null}
       imageryLayerId={imageryOn ? MAPILLARY_IMAGE_LAYER_ID : null}
       onImageryClick={(imageId, coord) => {
         setImagerySelection({ imageId, coord });
@@ -1985,11 +2096,14 @@ export default function RouteBuilder2() {
   // Guest daily generation cap — the signup prompt is the surface, not the
   // error banner. clearSuggestions resets the flag on dismiss.
   const guestCapModal = (
-    <GuestSaveModal
-      opened={generation.guestCapHit}
-      onClose={generation.clearSuggestions}
-      trigger="gen_cap"
-    />
+    <>
+      <GuestSaveModal
+        opened={generation.guestCapHit}
+        onClose={generation.clearSuggestions}
+        trigger="gen_cap"
+      />
+      <GuestSaveModal opened={correctSignupOpen} onClose={() => setCorrectSignupOpen(false)} trigger="correct" />
+    </>
   );
 
   // ---- Desktop: rail + map(+elevation) + chat regions ----
@@ -2214,6 +2328,9 @@ export default function RouteBuilder2() {
                 <Box style={{ position: 'absolute', top: 12, right: 12, zIndex: 25 }}>
                   <PersonaDropdown persona={coach.persona} onChange={onPersonaChange} />
                 </Box>
+                {roadInspectorCard && (
+                  <Box style={{ position: 'absolute', top: 60, right: 12, zIndex: 26 }}>{roadInspectorCard}</Box>
+                )}
                 <Box
                   style={{
                     position: 'absolute',
@@ -2305,6 +2422,7 @@ export default function RouteBuilder2() {
                       cues={visibleCues}
                       onSelectClimb={handleSelectClimb}
                       onSelectRange={handleSelectRange}
+                      onInspectKm={handleInspectKm}
                     />
                   )}
                 </>
@@ -2508,6 +2626,7 @@ export default function RouteBuilder2() {
               cues={visibleCues}
               onSelectClimb={handleSelectClimb}
                       onSelectRange={handleSelectRange}
+                      onInspectKm={handleInspectKm}
             />
           )}
           {hasRoute && !!routeCues?.length && (
@@ -2577,6 +2696,9 @@ export default function RouteBuilder2() {
         }}
       >
         <Box style={{ position: 'absolute', inset: 0 }}>{mapElement}</Box>
+        {roadInspectorCard && (
+          <Box style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 40 }}>{roadInspectorCard}</Box>
+        )}
 
         {/* Compact top bar — stays out of the map's way (clicks pass through gaps). */}
         <Box

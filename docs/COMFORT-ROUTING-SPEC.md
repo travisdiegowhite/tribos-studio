@@ -141,6 +141,7 @@ Approach:
 - The validator reads overrides through the `extras` hook in `comfortClassForTags`.
 - **BRouter can't see overrides** while it uses upstream `.rd5` tiles (see `docs/brouter-self-host-runbook.md`). The option to evaluate after Phase 0: build Colorado segments from an OSM PBF with override tags injected (osmium) before BRouter's segment build. Until then, the validator plus alternatives covers the gap, since a route that fails on override data gets rerouted.
 - **Phase 3, ground truth:** a one-tap "this road felt sketchy" on the ride/route view writes to `road_comfort_reports`. Roads that riders at a level repeatedly ride without reports can raise confidence for that class.
+- **Built 2026-11-28 (route builder inspector).** `road_comfort_reports` (migration 141) holds one answer per rider, way and kind: surface (paved / gravel / dirt) or felt (easier / about right / harder than shown). It is read through the `extras` hook as `ComfortExtras.surface` and `.felt`. A rider surface goes through the unpaved cap; felt moves the class one step and settles an unmapped speed. The rider's own report applies at once; `road_comfort_consensus` applies a value for everyone at 3 agreeing riders. Ways match a report by OSM id, or for BRouter ways (no id) by running along the stored line (`roadCorrections.ts`). The conflated `road_comfort_overrides` table above is still to come.
 
 ## Out of scope
 

@@ -15,6 +15,7 @@ import { fetchCorridorWays } from '../../utils/roadAttributes';
 import { validateComfortRoute, type ComfortValidation } from '../../utils/comfortValidator';
 import type { ComfortLevel } from '../../utils/comfortLevels';
 import type { TaggedWay } from '../../utils/wayTags';
+import type { ComfortExtras } from '../../utils/comfortClass';
 import { fnv1a32, stableJson } from '../../utils/stableHash';
 import { trackRb2 } from '../../features/route-builder-v2/telemetry/trackRb2';
 
@@ -34,12 +35,17 @@ export function useRouteComfort(
   geometry: { coordinates: Coordinate[] } | null,
   level: ComfortLevel,
   taggedWays: ReadonlyArray<TaggedWay> | null = null,
+  /** Rider corrections (useRoadCorrections); `key` changes when they do. */
+  corrections: { extrasForWay: (way: TaggedWay) => ComfortExtras | null; key: string } | null = null,
 ): UseRouteComfortReturn {
   const [validation, setValidation] = useState<ComfortValidation | null>(null);
   const [loading, setLoading] = useState(false);
   const seqRef = useRef(0);
   const taggedWaysRef = useRef(taggedWays);
   taggedWaysRef.current = taggedWays;
+  const correctionsRef = useRef(corrections);
+  correctionsRef.current = corrections;
+  const correctionsKey = corrections?.key ?? '';
 
   const geoKey = geometry ? hashGeometry(geometry.coordinates) : '';
 
@@ -58,7 +64,10 @@ export function useRouteComfort(
         try {
           const corridor = await fetchCorridorWays(coords, { taggedWays: taggedWaysRef.current ?? undefined });
           next = corridor && corridor.ways.length > 0
-            ? validateComfortRoute(coords, corridor.ways, { level })
+            ? validateComfortRoute(coords, corridor.ways, {
+                level,
+                extrasForWay: correctionsRef.current?.extrasForWay,
+              })
             : null;
         } catch {
           next = null;
@@ -80,7 +89,7 @@ export function useRouteComfort(
     return () => clearTimeout(timer);
     // geometry is represented by geoKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geoKey, level]);
+  }, [geoKey, level, correctionsKey]);
 
   return { validation, loading };
 }

@@ -19,7 +19,7 @@ import { classifySurface } from './surfaceOverlay.js';
 import { haversineMeters } from './distanceUnits';
 
 export type SurfaceCategory = 'paved' | 'gravel' | 'unpaved' | 'unknown';
-export type SurfaceEvidence = 'surface' | 'tracktype' | 'smoothness' | 'highway' | 'none';
+export type SurfaceEvidence = 'surface' | 'tracktype' | 'smoothness' | 'highway' | 'rider' | 'none';
 
 export interface SurfaceInference {
   category: SurfaceCategory;
@@ -42,7 +42,20 @@ const PAVED_HIGHWAYS = new Set([
 ]);
 const UNPAVED_PATH_HIGHWAYS = new Set(['path', 'bridleway']);
 
-export function inferSurface(tags: Record<string, string> | null | undefined): SurfaceInference {
+/** Confidence given to a rider-reported surface (own report or 3-rider consensus). */
+export const RIDER_SURFACE_CONFIDENCE = 0.9;
+
+/**
+ * A rider report wins over the tags. `riderSurface` comes from
+ * road_comfort_reports via roadCorrections.ts.
+ */
+export function inferSurface(
+  tags: Record<string, string> | null | undefined,
+  riderSurface?: 'paved' | 'gravel' | 'unpaved' | null,
+): SurfaceInference {
+  if (riderSurface) {
+    return { category: riderSurface, confidence: RIDER_SURFACE_CONFIDENCE, evidence: 'rider', detail: 'rider reports' };
+  }
   if (!tags) return UNKNOWN;
 
   const surface = tags.surface;

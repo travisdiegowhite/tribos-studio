@@ -44,6 +44,8 @@ const DEFAULT_STYLE = BASEMAP_STYLES[0].style;
 const ROUTE_HIT_LAYER_ID = 'rb2-route-hit';
 /** Movement (px) past which a touch-hold is treated as a drag, not a long-press. */
 const LONG_PRESS_MOVE_TOLERANCE = 10;
+/** A press on the route line that moves less than this (px) is a click, not a drag. */
+const CLICK_SLOP_PX = 4;
 const LONG_PRESS_MS = 500;
 
 export interface MapWrapperProps {
@@ -80,6 +82,15 @@ export interface MapWrapperProps {
    */
   imageryLayerId?: string | null;
   onImageryClick?: (imageId: string, coord: Coordinate) => void;
+  // ── Road inspector ("Why this road") ──
+  /**
+   * A click on the route line (press and release without moving) inspects
+   * the road there instead of inserting a shaping point; a drag still
+   * reshapes. Without this prop a click inserts, as before.
+   */
+  onInspectLine?: (coord: Coordinate) => void;
+  /** The inspected stretch, drawn as a highlight above the route. */
+  inspectHighlight?: Coordinate[] | null;
   children?: ReactNode;
 }
 
@@ -107,13 +118,17 @@ export function Map({
   clipHighlight = null,
   imageryLayerId = null,
   onImageryClick,
+  onInspectLine,
+  inspectHighlight = null,
   children,
 }: MapWrapperProps) {
   const mapRef = useRef<MapRef | null>(null);
   const dragRef = useRef(false);
-  const lineDragRef = useRef<{ active: boolean; insertAt: number }>({
+  const lineDragRef = useRef<{ active: boolean; insertAt: number; startX: number; startY: number }>({
     active: false,
     insertAt: -1,
+    startX: 0,
+    startY: 0,
   });
   const suppressClickRef = useRef(false);
   // Touch long-press (mobile delete) bookkeeping — one active touch at a time.
@@ -195,7 +210,7 @@ export function Map({
         waypoints.map((w) => w.position),
         point,
       );
-      lineDragRef.current = { active: true, insertAt };
+      lineDragRef.current = { active: true, insertAt, startX: evt.point?.x ?? 0, startY: evt.point?.y ?? 0 };
       setGhost({ coord: point, insertAt });
       mapRef.current?.getMap?.().dragPan.disable();
       evt.preventDefault?.();
@@ -218,15 +233,20 @@ export function Map({
     (evt: MapLayerMouseEvent) => {
       if (!lineDragRef.current.active) return;
       const coord: Coordinate = [evt.lngLat.lng, evt.lngLat.lat];
-      const { insertAt } = lineDragRef.current;
-      lineDragRef.current = { active: false, insertAt: -1 };
+      const { insertAt, startX, startY } = lineDragRef.current;
+      lineDragRef.current = { active: false, insertAt: -1, startX: 0, startY: 0 };
       setGhost(null);
       mapRef.current?.getMap?.().dragPan.enable();
       // The drag ends with a click we don't want to also append a point.
       suppressClickRef.current = true;
+      const moved_px = Math.hypot((evt.point?.x ?? startX) - startX, (evt.point?.y ?? startY) - startY);
+      if (onInspectLine && moved_px < CLICK_SLOP_PX) {
+        onInspectLine(coord);
+        return;
+      }
       void map.handleAddWaypointAtClick(coord, insertAt);
     },
-    [map],
+    [map, onInspectLine],
   );
 
   if (!MAPBOX_TOKEN) {
@@ -361,6 +381,27 @@ export function Map({
       )}
 
       {/* Clip-mode spur highlight (the segment pending removal) */}
+      {inspectHighlight && inspectHighlight.length >= 2 && (
+        <Source
+          id="rb2-inspect-highlight"
+          type="geojson"
+          data={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: inspectHighlight.map((c) => [c[0], c[1]]) } }}
+        >
+          <Layer
+            id="rb2-inspect-highlight-casing"
+            type="line"
+            paint={{ 'line-color': MAP_PALETTE.ink, 'line-width': 10, 'line-opacity': 0.9 }}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          />
+          <Layer
+            id="rb2-inspect-highlight-line"
+            type="line"
+            paint={{ 'line-color': MAP_PALETTE.highlight, 'line-width': 6, 'line-opacity': 1 }}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          />
+        </Source>
+      )}
+
       {clipHighlight && (
         <Source id="rb2-clip-highlight" type="geojson" data={clipHighlight}>
           <Layer

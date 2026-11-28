@@ -106,6 +106,9 @@ export interface FetchCorridorOptions {
   taggedWays?: ReadonlyArray<TaggedWay> | null;
 }
 
+/** Rider-reported surface per way (roadCorrections.ts); wins over the tags. */
+export type SurfaceForWay = (way: TaggedWay) => SurfaceInference | null | undefined;
+
 const cache = new Map<string, CorridorWays>();
 // Stress and surface are measured for the same geometry at the same moment;
 // one network round-trip serves both.
@@ -320,10 +323,11 @@ export async function measureRouteStress(
 export function analyzeRouteSurface(
   coordinates: ReadonlyArray<Coordinate>,
   corridor: CorridorWays,
+  surfaceForWay?: SurfaceForWay | null,
 ): RouteSurfaceResult | null {
   const matched = matchRouteWays(coordinates, corridor.ways) as Array<TaggedWay | null> | null;
   if (!matched) return null;
-  const inferences = matched.map((way) => inferSurface(way?.tags));
+  const inferences = matched.map((way) => (way && surfaceForWay?.(way)) || inferSurface(way?.tags));
   return {
     segments: inferences.map((inf) => inf.category),
     inferences,
@@ -335,11 +339,11 @@ export function analyzeRouteSurface(
 /** Fetch + analyze surface in one call; shares the corridor cache with stress. */
 export async function measureRouteSurface(
   coordinates: ReadonlyArray<Coordinate>,
-  options: FetchCorridorOptions = {},
+  options: FetchCorridorOptions & { surfaceForWay?: SurfaceForWay | null } = {},
 ): Promise<RouteSurfaceResult | null> {
   const corridor = await fetchCorridorWays(coordinates, options);
   if (!corridor) return null;
-  return analyzeRouteSurface(coordinates, corridor);
+  return analyzeRouteSurface(coordinates, corridor, options.surfaceForWay);
 }
 
 /** GeoJSON for the traffic-stress line overlay. */

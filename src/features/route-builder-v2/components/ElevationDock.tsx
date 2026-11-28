@@ -24,6 +24,7 @@ export interface ElevationDockProps {
   cues?: WorkoutCue[] | null;
   onSelectClimb?: (start_km: number, end_km: number) => void;
   onSelectRange?: (start_km: number, end_km: number) => void;
+  onInspectKm?: (km: number) => void;
 }
 
 export function ElevationDock({
@@ -35,6 +36,7 @@ export function ElevationDock({
   cues = null,
   onSelectClimb,
   onSelectRange,
+  onInspectKm,
 }: ElevationDockProps) {
   if (!profile || profile.length < 2) return null;
 
@@ -106,6 +108,7 @@ export function ElevationDock({
           cues={cues}
           onSelectClimb={onSelectClimb}
           onSelectRange={onSelectRange}
+          onInspectKm={onInspectKm}
         />
       </Box>
     </Box>

@@ -53,6 +53,8 @@ export interface ElevationPanelProps {
   onSelectClimb?: (start_km: number, end_km: number) => void;
   /** "Show on map" for a stretch dragged out on the chart (km along the route). */
   onSelectRange?: (start_km: number, end_km: number) => void;
+  /** A plain click (no drag) on the chart: inspect the road at that km. */
+  onInspectKm?: (km: number) => void;
 }
 
 export interface SectionMetrics {
@@ -221,6 +223,7 @@ export function ElevationPanel({
   cues = null,
   onSelectClimb,
   onSelectRange,
+  onInspectKm,
 }: ElevationPanelProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -359,12 +362,16 @@ export function ElevationPanel({
     (evt: React.PointerEvent<SVGSVGElement>) => {
       const drag = dragRef.current;
       dragRef.current = null;
-      if (!drag || !drag.moved) return;
+      if (!drag) return;
+      if (!drag.moved) {
+        onInspectKm?.(drag.startKm);
+        return;
+      }
       const km = kmAtClientX(evt.clientX);
       if (km == null) return;
       setSelection({ start_km: Math.min(drag.startKm, km), end_km: Math.max(drag.startKm, km) });
     },
-    [kmAtClientX],
+    [kmAtClientX, onInspectKm],
   );
 
   const handlePointerMove = useCallback(
