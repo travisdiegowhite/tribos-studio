@@ -44,10 +44,13 @@ export const RETIRED = new Set([
   'user_custom_plans',
 ]);
 
-const CREATE_TABLE = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?([a-z_0-9]+)/gi;
+// Views count too: PostgREST reads them like tables (`.from('a_view')`), and
+// the audit's per-name select checks them the same way. All four views the
+// migrations create were confirmed in production on 2026-11-28.
+const CREATE_TABLE = /CREATE\s+(?:OR\s+REPLACE\s+)?(?:TABLE|VIEW)\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?(?!with\b)([a-z_0-9]+)/gi;
 const FROM_CALL = /\.from\(\s*'([a-z_0-9]+)'\s*\)/g;
 
-/** Every table any migration creates → the migration file that creates it. */
+/** Every table (or view) any migration creates → the migration file that creates it. */
 export function tablesFromMigrations(dir) {
   const out = new Map();
   for (const file of readdirSync(dir).sort()) {

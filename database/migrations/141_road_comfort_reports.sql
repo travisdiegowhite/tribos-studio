@@ -22,8 +22,9 @@
 -- to a rider's own rows; the consensus view is not granted to anon or
 -- authenticated.
 --
--- APPLY BY HAND and confirm. Not yet applied: the 2026-11-28 attempt waited
--- on an approval prompt that timed out, so nothing ran.
+-- APPLY BY HAND and confirm. Applied to production 2026-11-28; table, view,
+-- constraints, RLS and the view's missing anon/authenticated grants were
+-- confirmed with read-only queries.
 
 CREATE TABLE IF NOT EXISTS public.road_comfort_reports (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
