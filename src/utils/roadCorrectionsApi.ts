@@ -61,3 +61,18 @@ export async function reportRoadCorrection(input: ReportInput): Promise<{ agreei
 export async function withdrawRoadCorrection(osmWayId: number, kind: CorrectionKind): Promise<void> {
   await post({ action: 'withdraw', osmWayId, kind }, true);
 }
+
+export interface ReviewItem {
+  osmWayId: number;
+  value: SurfaceValue;
+  reportCount: number;
+  lastReportedAt: string;
+  center: [number, number];
+  editUrl: string;
+}
+
+/** Admin only: surface consensus to check by hand in OpenStreetMap. */
+export async function fetchReviewQueue(): Promise<ReviewItem[]> {
+  const res = await post<{ items?: ReviewItem[] }>({ action: 'review_queue' }, true);
+  return res.items ?? [];
+}

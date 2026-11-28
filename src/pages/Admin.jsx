@@ -31,7 +31,8 @@ import ActivityDashboard from '../components/admin/ActivityDashboard';
 import UserInsights from '../components/admin/UserInsights';
 import EmailCampaigns from '../components/admin/EmailCampaigns';
 import PushNotificationAdmin from '../components/admin/PushNotificationAdmin';
-import { Bell, Bicycle, ChartBar, ChatDots, Envelope, Gear, Layout, Lock, ShieldCheck, TrendUp, Users, WarningCircle, WebhooksLogo } from '@phosphor-icons/react';
+import RoadReportReview from '../components/admin/RoadReportReview';
+import { Bell, Bicycle, ChartBar, MapTrifold, ChatDots, Envelope, Gear, Layout, Lock, ShieldCheck, TrendUp, Users, WarningCircle, WebhooksLogo } from '@phosphor-icons/react';
 
 // SECURITY: This is the ONLY email with admin access
 // This is enforced both here (UI) and in the backend API
@@ -136,6 +137,9 @@ export default function Admin() {
               <Tabs.Tab value="workouts" leftSection={<Bicycle size={16} />}>
                 Workout Library
               </Tabs.Tab>
+              <Tabs.Tab value="roads" leftSection={<MapTrifold size={16} />}>
+                Road Reports
+              </Tabs.Tab>
               <Tabs.Tab value="settings" leftSection={<Gear size={16} />}>
                 Settings
               </Tabs.Tab>
@@ -175,6 +179,10 @@ export default function Admin() {
 
             <Tabs.Panel value="workouts" pt="lg">
               <WorkoutTemplateManager />
+            </Tabs.Panel>
+
+            <Tabs.Panel value="roads" pt="lg">
+              <RoadReportReview />
             </Tabs.Panel>
 
             <Tabs.Panel value="settings" pt="lg">

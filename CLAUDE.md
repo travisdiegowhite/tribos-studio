@@ -418,6 +418,22 @@ unique. Lodging and camping search 2 km off the route; others search
 lists too: the `POILayer` union and `EMPTY_POIS` (`useRouteAnalysis.ts`),
 `POI_LAYERS` (`LayerToggles.tsx`) and the icon maps.
 
+**"Why this road" and rider corrections (Phase 3, 2026-11).** A click on the
+route line inspects (a press that moves under 4 px; a drag still reshapes),
+as do a plain click on the elevation chart and a comfort-strip stretch.
+`src/utils/roadInspection.ts` builds the stretches from the same classifier
+as the comfort check; keep it that way so the card and the strip agree.
+Rider reports live in `road_comfort_reports` (migration 141, applied
+2026-11-28; `api/road-comfort-reports.js`, `user_id` from the token only).
+The rider's own report applies to their routes at once; `road_comfort_consensus`
+applies a value for everyone once 3 riders agree and it beats every other
+value. Corrections enter through `ComfortExtras.surface` / `.felt` and the
+`surfaceForWay` hook (`roadCorrections.ts`, `useRoadCorrections`). BRouter
+can't see them, so they change what we show and validate, not the router's
+choice of road. Nothing writes to OSM: the admin "Road Reports" tab links
+agreed surfaces to the OSM editor for a person to check. The schema contract
+(`scripts/lib/schemaExpectations.js`) counts views a migration creates.
+
 **Street imagery** (`src/utils/mapillary.ts`,
 `layers/MapillaryLayer.tsx`) is hidden unless `VITE_MAPILLARY_TOKEN` (a
 public Mapillary client token) is set.
