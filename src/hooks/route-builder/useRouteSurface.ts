@@ -10,7 +10,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Coordinate } from '../../types/geo';
-import { measureRouteSurface, type RouteSurfaceResult } from '../../utils/roadAttributes';
+import { measureRouteSurface, type RouteSurfaceResult, type SurfaceForWay } from '../../utils/roadAttributes';
 import type { TaggedWay } from '../../utils/wayTags';
 import { geometryKey } from '../../utils/wayTags';
 import { trackRb2 } from '../../features/route-builder-v2/telemetry/trackRb2';
@@ -28,6 +28,8 @@ export const SURFACE_RETRY_MS = 4000;
 export function useRouteSurface(
   geometry: { coordinates: Coordinate[] } | null,
   taggedWays: ReadonlyArray<TaggedWay> | null = null,
+  /** Rider corrections (useRoadCorrections); `key` changes when they do. */
+  corrections: { surfaceForWay: SurfaceForWay; key: string } | null = null,
 ): UseRouteSurfaceReturn {
   const [result, setResult] = useState<RouteSurfaceResult | null>(null);
   const [status, setStatus] = useState<RouteSurfaceStatus>('idle');
@@ -35,8 +37,13 @@ export function useRouteSurface(
   const lastKeyRef = useRef('');
   const taggedWaysRef = useRef(taggedWays);
   taggedWaysRef.current = taggedWays;
+  const correctionsRef = useRef(corrections);
+  correctionsRef.current = corrections;
 
-  const key = geometry && geometry.coordinates.length >= 2 ? geometryKey(geometry.coordinates) : '';
+  const key =
+    geometry && geometry.coordinates.length >= 2
+      ? `${geometryKey(geometry.coordinates)}|${corrections?.key ?? ''}`
+      : '';
 
   useEffect(() => {
     if (!geometry || !key) {
@@ -57,7 +64,11 @@ export function useRouteSurface(
     const attempt = async (retriesLeft: number) => {
       let next: RouteSurfaceResult | null = null;
       try {
-        next = await measureRouteSurface(coords, { taggedWays: taggedWaysRef.current });
+        const surfaceForWay = correctionsRef.current?.surfaceForWay;
+        next = await measureRouteSurface(coords, {
+          taggedWays: taggedWaysRef.current,
+          ...(surfaceForWay ? { surfaceForWay } : {}),
+        });
       } catch {
         next = null;
       }

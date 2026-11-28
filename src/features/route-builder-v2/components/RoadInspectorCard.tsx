@@ -127,6 +127,7 @@ export function RoadInspectorCard({
   const surfaceText = (() => {
     const s = stretch.surface;
     if (s.category === 'unknown') return SURFACE_LABELS.unknown;
+    if (s.evidence === 'rider') return `${SURFACE_LABELS[s.category]} (riders report)`;
     if (s.evidence === 'surface') return SURFACE_LABELS[s.category];
     return `${SURFACE_LABELS[s.category]} (likely, from ${s.detail})`;
   })();

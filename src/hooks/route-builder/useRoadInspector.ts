@@ -71,12 +71,15 @@ export function useRoadInspector(
   optionsRef.current = options;
   const coordsRef = useRef(coords);
   coordsRef.current = coords;
+  /** Where the open card points, so new corrections can refresh it in place. */
+  const lastRef = useRef<{ distance_m: number; source: InspectSource } | null>(null);
 
   const inspectionKey = `${geoKey}|${level}|${options.optionsKey ?? ''}`;
 
   // A new route (or level / corrections) invalidates the model and closes the card.
   useEffect(() => {
     inspectionRef.current = null;
+    lastRef.current = null;
     setSelection(null);
     setUnavailable(false);
   }, [geoKey]);
@@ -114,6 +117,7 @@ export function useRoadInspector(
       setUnavailable(false);
       const stretch = stretchAt(inspection, d);
       if (!stretch) return;
+      lastRef.current = { distance_m: d, source };
       const line = sliceLineByDistance(c, stretch.start_m, stretch.end_m);
       const realId = !!stretch.way && stretch.way.id > 0 && !!stretch.way.tags?.name;
       setSelection({
@@ -153,9 +157,24 @@ export function useRoadInspector(
 
   const clear = useCallback(() => {
     seqRef.current++;
+    lastRef.current = null;
     setLoading(false);
     setSelection(null);
   }, []);
+
+  // New corrections (or a new level) rebuild the model; refresh an open card
+  // so it shows the corrected class and surface.
+  const firstKeyRef = useRef(true);
+  useEffect(() => {
+    if (firstKeyRef.current) {
+      firstKeyRef.current = false;
+      return;
+    }
+    const last = lastRef.current;
+    if (last) void select(() => last.distance_m, last.source);
+    // only on a key change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inspectionKey]);
 
   return { selection, loading, unavailable, inspectAtPoint, inspectAtDistance, clear };
 }

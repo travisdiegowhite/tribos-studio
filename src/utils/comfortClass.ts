@@ -45,6 +45,18 @@ export interface ComfortExtras {
   lanes?: number | null;
   shoulder_ft?: number | null;
   aadt?: number | null;
+  /**
+   * Rider-reported surface (road_comfort_reports, Phase 3). Wins over the
+   * surface tags; gravel or dirt goes through the unpaved cap like a tagged
+   * unpaved road.
+   */
+  surface?: 'paved' | 'gravel' | 'unpaved' | null;
+  /**
+   * Riders say the road felt easier or harder than the class we showed: one
+   * class down or up (clamped 1–5; closed roads stay closed). A report also
+   * settles an unmapped speed limit, since riders have been on it.
+   */
+  felt?: 'easier' | 'harder' | null;
 }
 
 export interface ComfortClassResult {
@@ -103,6 +115,11 @@ export const REASONS = {
   gravelRoad: 'gravel road, light traffic',
   track: 'dirt or farm track',
   speedNotMapped: 'speed limit not mapped',
+  riderGravel: 'riders report gravel',
+  riderDirt: 'riders report dirt',
+  riderPaved: 'riders report pavement',
+  feltHarder: 'riders say it felt busier than mapped',
+  feltEasier: 'riders say it felt calmer than mapped',
 } as const;
 
 const MPH_PER_KPH = 1 / 1.609344;
@@ -170,7 +187,8 @@ function facilityFor(tags: Record<string, string>, extras?: ComfortExtras): Bike
   return f;
 }
 
-function isUnpaved(tags: Record<string, string>): boolean {
+function isUnpaved(tags: Record<string, string>, extras?: ComfortExtras): boolean {
+  if (extras?.surface) return extras.surface !== 'paved';
   const inf = inferSurface(tags);
   if (inf.category !== 'gravel' && inf.category !== 'unpaved') return false;
   // `highway=path|bridleway` alone is a guess about the path, not the road;
@@ -228,6 +246,47 @@ export function comfortClassForTags(
   tags: Record<string, string> | null | undefined,
   extras?: ComfortExtras,
 ): ComfortClassResult | null {
+  const base = baseComfortClass(tags, extras);
+  if (!base) return null;
+  return applyRiderReports(base, extras);
+}
+
+const SURFACE_REASON = {
+  paved: REASONS.riderPaved,
+  gravel: REASONS.riderGravel,
+  unpaved: REASONS.riderDirt,
+} as const;
+
+function shift(cls: ComfortClass, by: number): ComfortClass {
+  if (cls === 'X') return 'X';
+  return Math.min(5, Math.max(1, cls + by)) as 1 | 2 | 3 | 4 | 5;
+}
+
+/** Rider surface and "felt" reports on top of the tag-based class. */
+function applyRiderReports(base: ComfortClassResult, extras?: ComfortExtras): ComfortClassResult {
+  if (!extras?.surface && !extras?.felt) return base;
+  if (base.cls === 'X') return base;
+  const reasons = [...base.reasons];
+  if (extras.surface) reasons.unshift(SURFACE_REASON[extras.surface]);
+  if (!extras.felt) return { ...base, reasons };
+  const by = extras.felt === 'harder' ? 1 : -1;
+  const cls = shift(base.cls, by);
+  reasons.unshift(extras.felt === 'harder' ? REASONS.feltHarder : REASONS.feltEasier);
+  return {
+    ...base,
+    cls,
+    // Riders have been on it: the reported class is what counts, not the
+    // worst case of an unmapped speed limit.
+    confidence: base.confidence === 'unknown' ? 'assumed' : base.confidence,
+    worstCaseCls: base.confidence === 'unknown' ? cls : shift(base.worstCaseCls, by),
+    reasons: reasons.filter((r) => r !== REASONS.speedNotMapped),
+  };
+}
+
+function baseComfortClass(
+  tags: Record<string, string> | null | undefined,
+  extras?: ComfortExtras,
+): ComfortClassResult | null {
   if (!tags) return null;
   const highway = tags.highway;
   if (!highway) return null;
@@ -270,7 +329,7 @@ export function comfortClassForTags(
   const extraMph = typeof extras?.maxspeed_mph === 'number' && extras.maxspeed_mph > 0 ? extras.maxspeed_mph : null;
   const knownMph = extraMph ?? (taggedKph != null ? taggedKph * MPH_PER_KPH : null);
 
-  if (isUnpaved(tags) && !MAIN_HIGHWAYS.has(highway)) {
+  if (isUnpaved(tags, extras) && !MAIN_HIGHWAYS.has(highway)) {
     const mph = knownMph ?? assumedSpeedKph(highway) * MPH_PER_KPH;
     const road = classForRoad(highway, mph, lanes, facility);
     const cap = COMFORT_CLASS_CONFIG.unpavedMaxClass;
