@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import handler, { pickForecastSlot, slotToWeather } from './weather-forecast.js';
+import handler, { pickForecastSlot, slotToWeather, listToSlots } from './weather-forecast.js';
+
+const rateLimit = vi.fn(async () => null);
+vi.mock('./utils/rateLimit.js', () => ({ rateLimitMiddleware: (...a) => rateLimit(...a) }));
 
 const T0 = Date.parse('2026-11-29T15:00:00Z') / 1000;
 const LIST = [0, 1, 2, 3].map((i) => ({
@@ -80,5 +83,54 @@ describe('daily mode fallback', () => {
     expect(res.body.source).toBe('mock');
     vi.unstubAllGlobals();
     delete process.env.OPENWEATHER_API_KEY;
+  });
+});
+
+describe('mode=list', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.OPENWEATHER_API_KEY;
+  });
+
+  function call(query) {
+    const res = {
+      statusCode: 0,
+      body: null,
+      headers: {},
+      setHeader(k, v) { this.headers[k] = v; },
+      status(c) { this.statusCode = c; return this; },
+      json(b) { this.body = b; return this; },
+    };
+    return handler({ method: 'GET', query, headers: {} }, res).then(() => res);
+  }
+
+  it('returns every slot in /api/weather shape with the place offset', async () => {
+    process.env.OPENWEATHER_API_KEY = 'k';
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ list: LIST, city: { name: 'Boulder', timezone: -25200 } }) })));
+    const res = await call({ lat: '40', lon: '-105', mode: 'list' });
+    expect(res.body.source).toBe('openweathermap');
+    expect(res.body.tzOffsetMinutes).toBe(-420);
+    expect(res.body.slots).toHaveLength(4);
+    expect(res.body.slots[1]).toMatchObject({ windDegrees: 190, windSpeed: 18, temperature: 11 });
+    expect(res.headers['Cache-Control']).toBe('public, max-age=1800');
+    expect(listToSlots(null)).toEqual([]);
+  });
+
+  it('marks mock data and never sends the daily dictionary to list or at callers', async () => {
+    expect((await call({ lat: '40', lon: '-105', mode: 'list' })).body).toMatchObject({ source: 'mock', slots: [] });
+    process.env.OPENWEATHER_API_KEY = 'k';
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, text: async () => 'boom' })));
+    const at = await call({ lat: '40', lon: '-105', mode: 'at', time: new Date().toISOString() });
+    expect(at.body.source).toBe('mock');
+    expect(at.body.data).toHaveProperty('windDegrees');
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
+    const list = await call({ lat: '40', lon: '-105', mode: 'list' });
+    expect(list.body).toMatchObject({ source: 'mock', slots: [] });
+  });
+
+  it('is rate limited', async () => {
+    rateLimit.mockImplementationOnce(async (_req, res) => res.status(429).json({ error: 'Too Many Requests' }));
+    const res = await call({ lat: '40', lon: '-105', mode: 'list' });
+    expect(res.statusCode).toBe(429);
   });
 });
