@@ -108,4 +108,13 @@ describe('useWindPlanner', () => {
     });
     expect(fetchForecastList).toHaveBeenCalledTimes(2);
   });
+
+  it('estimates the ride time from distance when nothing else knows it', async () => {
+    fetchForecastList.mockResolvedValue(list(90));
+    const { result } = renderHook(() => useWindPlanner(LINE, null, vi.fn()));
+    await act(async () => {
+      await result.current.find();
+    });
+    expect(result.current.status).toBe('ready');
+  });
 });

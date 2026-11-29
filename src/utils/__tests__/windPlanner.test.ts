@@ -156,7 +156,7 @@ describe('windAdvice', () => {
 
   it('says so when nothing beats the plan', () => {
     const plan = bestWindows(EAST, RIDE_S, steady(0), { isLoop: false, now_ms: T0, current_ms: T0 + 9 * 3600_000 })!;
-    expect(windAdvice(plan)).toMatch(/^Nothing in the forecast beats riding now by much/);
+    expect(windAdvice(plan)).toMatch(/^Nothing in the forecast beats riding now by much: (little wind|about \d+ km\/h (head|tail)wind) on average\.$/);
     expect(isWorthSuggesting(plan)).toBe(false);
     expect(windAdvice(null)).toBeNull();
   });

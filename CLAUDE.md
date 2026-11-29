@@ -434,6 +434,19 @@ choice of road. Nothing writes to OSM: the admin "Road Reports" tab links
 agreed surfaces to the OSM editor for a person to check. The schema contract
 (`scripts/lib/schemaExpectations.js`) counts views a migration creates.
 
+**Best wind (Phase 3, 2026-11).** `src/utils/windPlanner.ts` is the model:
+each stretch takes the forecast wind at the time the rider reaches it
+(rider's ETA, else router duration, else distance at 20 km/h), the score is
+the mean head component with the last third weighted ×1.5, starts are
+daylight hours local to the route, rain ≥ 60% ranks last, and only loops
+(start within 200 m of finish) are offered the other direction. It reads
+`/api/weather-forecast?mode=list` through `src/utils/forecastList.ts` (30 min
+cache per ~1 km cell, shared with the planned-start weather); mock forecasts
+count as unavailable, so it never advises from fake wind. Nothing fetches a
+forecast until the rider asks. Reversing a route is one store write that also
+swaps climbing and clears the turn cues. `analyzeWindForBearing` used to read
+a wind from due north (0°) as calm.
+
 **Street imagery** (`src/utils/mapillary.ts`,
 `layers/MapillaryLayer.tsx`) is hidden unless `VITE_MAPILLARY_TOKEN` (a
 public Mapillary client token) is set.

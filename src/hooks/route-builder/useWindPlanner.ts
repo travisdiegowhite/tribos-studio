@@ -40,6 +40,11 @@ export interface UseWindPlannerReturn {
 
 /** Start and finish within this are a loop (GPX loops rarely close exactly). */
 export const LOOP_CLOSE_M = 200;
+/**
+ * Ride time when neither the rider's ETA nor the router's estimate is known
+ * (an imported GPX before its elevation loads): distance at this speed.
+ */
+export const FALLBACK_SPEED_KMH = 20;
 
 function cellOf(c: Coordinate | undefined): string {
   return c ? `${c[1].toFixed(2)},${c[0].toFixed(2)}` : '';
@@ -108,16 +113,17 @@ export function useWindPlanner(
     setStatus('idle');
   }, [total_km]);
 
+  const ride_s = rideSeconds && rideSeconds > 0 ? rideSeconds : total_km > 0 ? (total_km / FALLBACK_SPEED_KMH) * 3600 : 0;
   const plan = useMemo(() => {
-    if (!forecasts || forecasts.cell !== startCell || !coords || !(rideSeconds && rideSeconds > 0)) return null;
+    if (!forecasts || forecasts.cell !== startCell || !coords || !(ride_s > 0)) return null;
     const now = Date.now();
     const planned = rideStartAt ? Date.parse(rideStartAt) : NaN;
-    return bestWindows(coords, rideSeconds, forecasts.list, {
+    return bestWindows(coords, ride_s, forecasts.list, {
       isLoop,
       now_ms: now,
       current_ms: Number.isFinite(planned) && planned > now ? planned : now,
     });
-  }, [forecasts, startCell, coords, rideSeconds, rideStartAt, isLoop]);
+  }, [forecasts, startCell, coords, ride_s, rideStartAt, isLoop]);
 
   // One event per search (a plan appearing), not per re-score.
   const hadPlan = useRef(false);

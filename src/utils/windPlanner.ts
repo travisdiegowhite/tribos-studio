@@ -372,6 +372,12 @@ export function windPhrase(head_kmh: number): string {
   return `${kmh(head_kmh)} km/h ${head_kmh > 0 ? 'headwind' : 'tailwind'}`;
 }
 
+/** "about 4 km/h headwind on average" / "little wind on average". */
+function onAverage(head_kmh: number): string {
+  const p = windPhrase(head_kmh);
+  return p === 'little wind' ? 'little wind on average' : `about ${p} on average`;
+}
+
 export function directionLabel(d: RideDirection): string {
   return d === 'reversed' ? 'Other way round' : 'As drawn';
 }
@@ -405,12 +411,12 @@ export function windAdvice(plan: WindPlan | null, currentIsPlanned = false): str
     if (homeGain >= WIND_PLANNER.minHomeGainKmh) {
       return `${how}, starting ${best.label}: about the same wind overall, but ${kmh(homeGain)} km/h less headwind over the last third.${rain}`;
     }
-    return `Nothing in the forecast beats ${against} by much: about ${windPhrase(current.wind.avgHead_kmh)} on average.`;
+    return `Nothing in the forecast beats ${against} by much: ${onAverage(current.wind.avgHead_kmh)}.`;
   }
   if (current && gain_kmh != null) {
     return `${how}, starting ${best.label}: about ${kmh(gain_kmh)} km/h less headwind than ${against}${home}.${rain}`;
   }
-  return `${how}, starting ${best.label}: about ${windPhrase(best.wind.avgHead_kmh)} on average${home}.${rain}`;
+  return `${how}, starting ${best.label}: ${onAverage(best.wind.avgHead_kmh)}${home}.${rain}`;
 }
 
 /** Fixed strings shown with the plan (for the no-absolutes copy test). */
