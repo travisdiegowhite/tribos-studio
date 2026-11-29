@@ -28,3 +28,15 @@ describe('sliceLineByDistance', () => {
     expect(sliceLineByDistance([[0, 0]], 0, 10)).toEqual([]);
   });
 });
+
+import { sliceCoordsByDistance3D } from '../lineSlice';
+
+describe('sliceCoordsByDistance3D', () => {
+  it('keeps and interpolates elevation', () => {
+    const coords = [[-105, 40, 1000], [-105, 40.01, 1100], [-105, 40.02, 1200]];
+    const out = sliceCoordsByDistance3D(coords, 556, 1668);
+    expect(out[0][2]).toBeCloseTo(1050, 0);
+    expect(out[out.length - 1][2]).toBeCloseTo(1150, 0);
+    expect(sliceCoordsByDistance3D([[-105, 40], [-105, 40.01]], 0, 500)[0]).toHaveLength(2);
+  });
+});
