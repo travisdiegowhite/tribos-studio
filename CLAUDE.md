@@ -447,6 +447,20 @@ forecast until the rider asks. Reversing a route is one store write that also
 swaps climbing and clears the turn cues. `analyzeWindForBearing` used to read
 a wind from due north (0°) as calm.
 
+**AI routes obey hard limits (Phase 3, 2026-11).** `src/utils/routeLimits.ts`
+decides and `src/utils/routeLimitGate.ts` measures: distance (or ride time)
+within ±10%, climbing ("about N" ±25% or ±100 m, "under", "at least",
+"flat" = 5 m/km), gravel at least 70% of an asked share ≥ 20%, and
+`ComfortValidation.passes` at the rider's level. No road data, a timed-out
+check (20 s), or more than 20% of the route matched to no mapped road fails
+comfort; an unmeasured surface fails a gravel limit. Tier-3 and mock
+stand-in routes never pass. Both AI paths (`useAIGeneration` for the form,
+`handleGenerateFromPrompt` for chat) offer only passing routes; when none
+pass, `limitMiss` drives the "none met" card (show closest, labelled; or the
+non-AI comfort loop via `planLandingRoute`). Don't add a path that shows an
+AI route without going through the gate. The rider's own climbing words win
+over Claude's (`parseClimbAsk`).
+
 **Street imagery** (`src/utils/mapillary.ts`,
 `layers/MapillaryLayer.tsx`) is hidden unless `VITE_MAPILLARY_TOKEN` (a
 public Mapillary client token) is set.
