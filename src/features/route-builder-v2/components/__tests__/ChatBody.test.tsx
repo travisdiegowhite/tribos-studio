@@ -13,6 +13,14 @@ const OPTIONS: RouteOptionSummary[] = [
     direction_label: 'Northeast',
     familiarity_percent: null,
     surface_label: 'gravel-biased',
+    limits: {
+      passes: true,
+      distanceError: 0.01,
+      checks: [
+        { kind: 'distance', ok: true, text: '72 km (asked 72 km)' },
+        { kind: 'comfort', ok: true, text: 'Within Comfort 2' },
+      ],
+    },
   },
   {
     index: 1,
@@ -61,6 +69,13 @@ function renderBody(overrides: Partial<Parameters<typeof ChatBody>[0]> = {}) {
 }
 
 describe('ChatBody — route option cards', () => {
+  it('shows the limits each route was checked against', () => {
+    renderBody();
+    const card = screen.getByTestId('rb2-chat-route-option-0');
+    expect(card).toHaveTextContent('Within Comfort 2');
+    expect(card.querySelectorAll('[data-ok="true"]')).toHaveLength(2);
+  });
+
   it('renders a card per option with metric stats by default', () => {
     renderBody();
     expect(screen.getByTestId('rb2-chat-route-options')).toBeInTheDocument();

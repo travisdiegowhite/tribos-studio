@@ -119,6 +119,9 @@ import {
 } from '../features/route-builder-v2/layers/MapillaryLayer';
 import { mapillaryEnabled } from '../utils/mapillary';
 import { useRoadInspector, type InspectSource } from '../hooks/route-builder/useRoadInspector';
+import type { AiLimitCheck } from '../hooks/route-builder/useAIGeneration';
+import { LimitsMissCard, LimitsResultCard } from '../features/route-builder-v2/components/LimitsCards';
+import { geometryKey } from '../utils/wayTags';
 import { useRoadCorrections } from '../hooks/route-builder/useRoadCorrections';
 import { useWindPlanner } from '../hooks/route-builder/useWindPlanner';
 import { RoadCorrectionControls } from '../features/route-builder-v2/components/RoadCorrectionControls';
@@ -2175,6 +2178,28 @@ export default function RouteBuilder2() {
       </Box>
     ) : null;
 
+  // Hard limits (Phase 3 item 4): the applied AI route's checklist, hidden
+  // once the rider reshapes it by hand (the geometry no longer matches).
+  const aiLimitCheck = useRouteBuilderStore((s) => s.aiLimitCheck) as AiLimitCheck | null;
+  const routeGeomKey = useMemo(
+    () => (geometryForLayers?.coordinates?.length ? geometryKey(geometryForLayers.coordinates) : ''),
+    [geometryForLayers],
+  );
+  const limitsResultNode =
+    aiLimitCheck && aiLimitCheck.geomKey === routeGeomKey ? (
+      <LimitsResultCard result={aiLimitCheck.result} offLimits={aiLimitCheck.offLimits} />
+    ) : null;
+  const limitsMissNode = generation.limitMiss?.closest.limits ? (
+    <LimitsMissCard
+      closest={generation.limitMiss.closest.limits}
+      comfortLoopEligible={generation.limitMiss.comfortLoopEligible}
+      comfortLoopStatus={generation.comfortLoopStatus}
+      onShowClosest={generation.showClosest}
+      onTryComfortLoop={() => void generation.tryComfortLoop()}
+      onChangeLimits={() => formControl.current.expand()}
+    />
+  ) : null;
+
   const loadingMessage = editing.isApplying ? 'Applying edit…' : 'Updating route…';
 
   // Full generation gets the animated building overlay; quick operations
@@ -2426,6 +2451,7 @@ export default function RouteBuilder2() {
               statsNode ? (
                 <>
                   {statsNode}
+                  {limitsResultNode && <Box style={{ marginTop: 8 }}>{limitsResultNode}</Box>}
                   {comfortNode && <Box style={{ marginTop: 8 }}>{comfortNode}</Box>}
                   {visibility.stress && (
                     <Box style={{ marginTop: 8 }}>
@@ -2486,6 +2512,7 @@ export default function RouteBuilder2() {
                     onToggleStress={hasRoute ? handleToggleStress : undefined}
                     stressActive={visibility.stress}
                   />
+                  {limitsMissNode && <Box style={{ width: 360, maxWidth: '90vw' }}>{limitsMissNode}</Box>}
                   {clipMode && pendingClip && (
                     <ClipConfirmCard
                       stats={pendingClip.stats}
@@ -2609,6 +2636,7 @@ export default function RouteBuilder2() {
       icon: <PencilSimpleLine size={18} />,
       content: (
         <>
+          {limitsMissNode && <Box style={cardStyle}>{limitsMissNode}</Box>}
           <Box style={cardStyle}>
             <LocationSearch onFlyTo={map.flyTo} proximity={viewportCenter} />
           </Box>
@@ -2687,6 +2715,7 @@ export default function RouteBuilder2() {
       icon: <ChartLineUp size={18} />,
       content: hasRoute ? (
         <>
+          {limitsResultNode && <Box style={cardStyle}>{limitsResultNode}</Box>}
           {comfortNode && <Box style={cardStyle}>{comfortNode}</Box>}
           <Box style={cardStyle}>
             <WeatherPanel weather={weather} isImperial={isImperial} windPlanner={isRun ? null : windPlanner} />

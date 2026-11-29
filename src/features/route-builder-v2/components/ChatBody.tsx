@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Text, Textarea, UnstyledButton } from '@mantine/core';
 import { PaperPlaneRight } from '@phosphor-icons/react';
 import { RB2, RB2_FONT } from './brand';
+import { LimitsChecklist } from './LimitsChecklist';
 import { CoachMarkdown } from '../../../components/coach/CoachMarkdown';
 import { formatDistance, formatElevation } from '../../../utils/units';
 import { trackRb2 } from '../telemetry/trackRb2';
@@ -451,6 +452,11 @@ function RouteOptionCards({
                 ? ` · ${option.familiarity_percent}% familiar`
                 : ''}
             </Text>
+            {option.limits ? (
+              <Box mt={4}>
+                <LimitsChecklist result={option.limits} compact />
+              </Box>
+            ) : null}
             {option.rationale ? (
               <Text
                 style={{
