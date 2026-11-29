@@ -12,6 +12,7 @@ import {
   ActionIcon,
   Box,
   Button,
+  Checkbox,
   Divider,
   Group,
   Loader,
@@ -69,7 +70,42 @@ export interface RouteActionsPanelProps {
    */
   openSaveSignal?: number;
   isMobile?: boolean;
+  /**
+   * The route passes its comfort check at the rider's level: after a save of
+   * a private route, offer once to share it to Discover.
+   */
+  comfortPasses?: boolean;
+  /** Put the saved route in a collection (Discover). */
+  onAddToCollection?: (route: { id: string; name: string }) => void;
 }
+
+/** Remembered per browser: the rider said "Not now" to the Discover nudge. */
+export const DISCOVER_NUDGE_KEY = 'rb2.discoverNudgeDismissed';
+
+function nudgeDismissed(): boolean {
+  try {
+    return localStorage.getItem(DISCOVER_NUDGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function dismissNudge() {
+  try {
+    localStorage.setItem(DISCOVER_NUDGE_KEY, '1');
+  } catch {
+    /* private window: it just comes back next session */
+  }
+}
+
+export const SHARE_COPY = {
+  public: 'Public routes appear in Discover for riders nearby, and anyone can view them.',
+  unlisted: 'Only people you send the link to can view this route. No account needed.',
+  hideEnds: 'Hide the first and last 300 m',
+  hideEndsHelp: 'Other riders see the route start and finish a little way from where you do.',
+  nudge: 'Share to Discover? Riders nearby could ride it.',
+  hidden: 'Hidden from Discover after rider reports; an admin will review it. The link still works.',
+} as const;
 
 const buttonStyles = {
   root: {
@@ -96,6 +132,8 @@ export function RouteActionsPanel({
   onImported,
   openSaveSignal = 0,
   isMobile = false,
+  comfortPasses = false,
+  onAddToCollection,
 }: RouteActionsPanelProps) {
   const { user } = useAuth() as { user: { id: string } | null };
   const [saveOpen, setSaveOpen] = useState(false);
@@ -116,6 +154,9 @@ export function RouteActionsPanel({
   // Unlisted (anyone with the link) is the default; public is opt-in.
   const [shareVisibility, setShareVisibility] = useState<ShareVisibility>('unlisted');
   const [sharedUrl, setSharedUrl] = useState<string | null>(null);
+  const routeSharing = persistence.sharing ?? { visibility: 'private', hideEnds: true, discoverHidden: false };
+  const [hideEnds, setHideEnds] = useState(routeSharing.hideEnds);
+  const [nudgeOpen, setNudgeOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Check device connections once on mount so the "Send to …" items only
@@ -194,8 +235,13 @@ export function RouteActionsPanel({
     if (saved) {
       setSaveOpen(false);
       if (onSaved) onSaved(saved.id);
+      // Cold start for Discover: a comfortable private route is worth offering.
+      if (comfortPasses && routeSharing.visibility === 'private' && !nudgeDismissed()) {
+        setNudgeOpen(true);
+        trackRb2('discover_nudge_shown', {});
+      }
     }
-  }, [name, description, persistence, onSaved]);
+  }, [name, description, persistence, onSaved, comfortPasses, routeSharing.visibility]);
 
   const handleOpenLoad = useCallback(async () => {
     setLoadOpen(true);
@@ -335,13 +381,24 @@ export function RouteActionsPanel({
       handleOpenSave();
       return;
     }
+    // Reopen on what the route already is, so a public route isn't flipped back.
+    setShareVisibility(routeSharing.visibility === 'public' ? 'public' : 'unlisted');
+    setHideEnds(routeSharing.hideEnds);
     setShareConfirmOpen(true);
-  }, [persistence, handleOpenSave]);
+  }, [persistence, handleOpenSave, routeSharing.visibility, routeSharing.hideEnds]);
+
+  const handleNudgeShare = useCallback(() => {
+    setNudgeOpen(false);
+    trackRb2('discover_nudge_share', {});
+    setShareVisibility('public');
+    setHideEnds(routeSharing.hideEnds);
+    setShareConfirmOpen(true);
+  }, [routeSharing.hideEnds]);
 
   const handleShareConfirm = useCallback(async () => {
     setSharing(true);
     try {
-      const result = await persistence.shareRoute(shareVisibility);
+      const result = await persistence.shareRoute(shareVisibility, { hideEnds });
       if (result.ok) {
         // Stay open on the result: the link, plus the embed code.
         setSharedUrl(result.url);
@@ -349,7 +406,7 @@ export function RouteActionsPanel({
           title: 'Link copied',
           message:
             shareVisibility === 'public'
-              ? 'This route is public: anyone can view it.'
+              ? 'This route is public: riders nearby can find it in Discover.'
               : 'Anyone with the link can view this route.',
           color: 'green',
           icon: <Check size={16} />,
@@ -367,7 +424,7 @@ export function RouteActionsPanel({
     } finally {
       setSharing(false);
     }
-  }, [persistence, shareVisibility]);
+  }, [persistence, shareVisibility, hideEnds]);
 
   const handleCopyEmbed = useCallback(async () => {
     if (!sharedUrl) return;
@@ -558,6 +615,47 @@ export function RouteActionsPanel({
         >
           Share Link
         </Button>
+        {onAddToCollection && persistence.savedRouteId && user && (
+          <Button
+            data-testid="rb2-add-to-collection-button"
+            variant="subtle"
+            fullWidth
+            onClick={() => onAddToCollection({ id: persistence.savedRouteId!, name: defaultName || 'Untitled Route' })}
+            styles={buttonStyles}
+            mt={4}
+          >
+            Add to collection
+          </Button>
+        )}
+        {nudgeOpen && (
+          <Box
+            data-testid="rb2-discover-nudge"
+            style={{ marginTop: 8, padding: '8px 10px', border: `1px solid ${RB2.border}`, backgroundColor: RB2.bgBase }}
+          >
+            <Text style={{ fontFamily: RB2_FONT.body, fontSize: 13, color: RB2.textPrimary }}>{SHARE_COPY.nudge}</Text>
+            <Group gap={6} mt={6}>
+              <Button size="compact-xs" onClick={handleNudgeShare} data-testid="rb2-discover-nudge-share">
+                Share…
+              </Button>
+              <Button
+                size="compact-xs"
+                variant="default"
+                onClick={() => {
+                  dismissNudge();
+                  setNudgeOpen(false);
+                }}
+                data-testid="rb2-discover-nudge-dismiss"
+              >
+                Not now
+              </Button>
+            </Group>
+          </Box>
+        )}
+        {routeSharing.discoverHidden && persistence.savedRouteId && (
+          <Text data-testid="rb2-discover-hidden" style={{ marginTop: 8, fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.coral }}>
+            {SHARE_COPY.hidden}
+          </Text>
+        )}
         {persistence.lastError && (
           <Text
             style={{
@@ -768,11 +866,17 @@ export function RouteActionsPanel({
             radius={0}
           />
           <Text style={{ fontFamily: RB2_FONT.body, fontSize: 14, color: RB2.textSecondary }}>
-            {shareVisibility === 'public'
-              ? 'Public routes can be viewed by anyone, and may be shown to other riders later.'
-              : 'Only people you send the link to can view this route. No account needed.'}{' '}
+            {shareVisibility === 'public' ? SHARE_COPY.public : SHARE_COPY.unlisted}{' '}
             You can keep editing it; only you can change or delete it.
           </Text>
+          <Checkbox
+            data-testid="rb2-share-hide-ends"
+            checked={hideEnds}
+            onChange={(e) => setHideEnds(e.currentTarget.checked)}
+            label={SHARE_COPY.hideEnds}
+            description={SHARE_COPY.hideEndsHelp}
+            radius={0}
+          />
           <Group justify="flex-end" gap={6}>
             <Button
               variant="outline"

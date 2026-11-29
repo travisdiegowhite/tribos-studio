@@ -47,6 +47,7 @@ const MyRoutes = lazy(() => import('./pages/MyRoutes.jsx'));
 const MetricsCalculatorPage = lazy(() => import('./pages/MetricsCalculatorPage.tsx'));
 const RouteBuilder2 = lazy(() => import('./pages/RouteBuilder2.tsx'));
 const SharedRoute = lazy(() => import('./pages/SharedRoute.tsx'));
+const SharedCollection = lazy(() => import('./pages/SharedCollection.tsx'));
 const RouteBuilder2HarnessDev = lazy(() => import('./pages/RouteBuilder2HarnessDev.tsx'));
 
 // Dev harness gate: only mount when running in dev. The route doesn't exist in
@@ -245,6 +246,8 @@ function AppRoutes() {
       <Route path="/r/:routeId" element={<SharedRoute />} />
       {/* Chrome-less share page for iframes (embed code, api/oembed.js). */}
       <Route path="/r/:routeId/embed" element={<SharedRoute embed />} />
+      {/* Public route collections (Discover, migration 143) — no auth guard. */}
+      <Route path="/c/:collectionId" element={<SharedCollection />} />
       <Route path="/oauth/strava/callback" element={<StravaCallback />} />
       <Route path="/oauth/garmin/callback" element={<GarminCallback />} />
       <Route path="/oauth/google/callback" element={<GoogleCalendarCallback />} />

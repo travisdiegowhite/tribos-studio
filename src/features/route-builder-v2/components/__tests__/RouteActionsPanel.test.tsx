@@ -226,7 +226,7 @@ describe('RouteActionsPanel', () => {
     });
     fireEvent.click(screen.getByTestId('rb2-share-route-button'));
     fireEvent.click(await screen.findByTestId('rb2-share-confirm'));
-    await waitFor(() => expect(persistence.shareRoute).toHaveBeenCalledWith('unlisted'));
+    await waitFor(() => expect(persistence.shareRoute).toHaveBeenCalledWith('unlisted', { hideEnds: true }));
     expect(await screen.findByTestId('rb2-share-result')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('rb2-copy-embed'));
     await waitFor(() =>
@@ -244,7 +244,7 @@ describe('RouteActionsPanel', () => {
     fireEvent.click(screen.getByTestId('rb2-share-route-button'));
     fireEvent.click(await screen.findByRole('radio', { name: 'Public' }));
     fireEvent.click(screen.getByTestId('rb2-share-confirm'));
-    await waitFor(() => expect(persistence.shareRoute).toHaveBeenCalledWith('public'));
+    await waitFor(() => expect(persistence.shareRoute).toHaveBeenCalledWith('public', { hideEnds: true }));
   });
 
   it('shows an error and keeps the confirm open when sharing fails', async () => {

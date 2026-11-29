@@ -18,7 +18,7 @@ import { markSignupFromRoute } from '../telemetry/signupFromRoute';
 export interface GuestSaveModalProps {
   opened: boolean;
   onClose: () => void;
-  trigger: 'save' | 'gen_cap' | 'send' | 'correct';
+  trigger: 'save' | 'gen_cap' | 'send' | 'correct' | 'discover';
 }
 
 const COPY: Record<GuestSaveModalProps['trigger'], { title: string; body: string }> = {
@@ -33,6 +33,10 @@ const COPY: Record<GuestSaveModalProps['trigger'], { title: string; body: string
   send: {
     title: 'Send this route to your Garmin or Wahoo',
     body: "Create a free account to send this route to your Garmin or Wahoo. It's safe right here — after signing up, connect your device in Settings and send it from this page.",
+  },
+  discover: {
+    title: 'Collect and report routes',
+    body: 'Create a free account to keep collections of routes, share them, or report a route. Your route stays right here.',
   },
   correct: {
     title: 'Correct this road',

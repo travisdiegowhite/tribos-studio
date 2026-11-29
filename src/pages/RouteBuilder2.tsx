@@ -62,7 +62,6 @@ import {
   RouteBuildingOverlay,
   ErrorState,
   RouteActionsPanel,
-  DiscoverPanel,
   RaceDetailsCard,
   WorkoutArrivalCard,
   WorkoutArrivalPill,
@@ -128,6 +127,11 @@ import { useWindPlanner } from '../hooks/route-builder/useWindPlanner';
 import { useStagePlan } from '../hooks/route-builder/useStagePlan';
 import { StagePlanPanel } from '../features/route-builder-v2/components/StagePlanPanel';
 import { StageLayer } from '../features/route-builder-v2/layers/StageLayer';
+import { DiscoverPreviewLayer } from '../features/route-builder-v2/layers/DiscoverPreviewLayer';
+import { DiscoverHub, type DiscoverTab } from '../features/route-builder-v2/components/discover/DiscoverHub';
+import { AddToCollectionModal } from '../features/route-builder-v2/components/discover/AddToCollectionModal';
+import { useDiscovery } from '../features/route-builder-v2/discover/useDiscovery';
+import { useCollections } from '../features/route-builder-v2/discover/useCollections';
 import type { DayEta, ProfilePoint } from '../utils/stagePlanner';
 import { RoadCorrectionControls } from '../features/route-builder-v2/components/RoadCorrectionControls';
 import { correctionLine, type CorrectionKind, type FeltValue, type SurfaceValue } from '../utils/roadCorrections';
@@ -1385,14 +1389,69 @@ export default function RouteBuilder2() {
     [persistence, handleLoaded],
   );
 
+  // Public discovery (Phase 3 item 6): routes other riders shared, near the
+  // route's start or the map, ranked by comfort at the rider's level and fit.
+  const discoverOpen = railOpenId === 'discover' || mobileTab === 'discover';
+  const [discoverTab, setDiscoverTab] = useState<DiscoverTab>('near');
+  const [discoverPreview, setDiscoverPreview] = useState<string | null>(null);
+  const [discoverSignupOpen, setDiscoverSignupOpen] = useState(false);
+  // "Add to collection" from the route's own actions panel.
+  const [collectSavedRoute, setCollectSavedRoute] = useState<{ id: string; name: string } | null>(null);
+  const firstWaypoint = (waypoints as Array<{ position?: Coordinate }> | null)?.[0]?.position ?? null;
+  const discoverCenter = (firstWaypoint ?? viewportCenter ?? null) as [number, number] | null;
+  const discovery = useDiscovery({
+    enabled: discoverOpen && discoverTab === 'near',
+    center: discoverCenter,
+    sport,
+    comfortLevel,
+    defaultTargetKm: discoverTargetKm,
+  });
+  const collections = useCollections({
+    enabled: discoverOpen && discoverTab === 'collections',
+    center: discoverCenter,
+    signedIn: !!user,
+    comfortLevel,
+  });
+  useEffect(() => {
+    if (!discoverOpen) setDiscoverPreview(null);
+  }, [discoverOpen]);
+  const handleOpenPublic = useCallback(
+    async (id: string) => {
+      trackRb2('discover_open', { tab: discoverTab });
+      setDiscoverPreview(null);
+      await handlePickDiscover(id);
+    },
+    [discoverTab, handlePickDiscover],
+  );
+
   const discoverPanel = (
-    <DiscoverPanel
-      routes={discoverRoutes.filter((r) => (r.sport ?? 'cycling') === sport)}
-      loading={discoverLoading}
-      targetKm={discoverTargetKm}
-      targetLabel={discoverTargetLabel}
-      onPick={handlePickDiscover}
+    <DiscoverHub
+      tab={discoverTab}
+      onTab={setDiscoverTab}
+      discovery={discovery}
+      collections={collections}
+      own={{
+        routes: discoverRoutes.filter((r) => (r.sport ?? 'cycling') === sport),
+        loading: discoverLoading,
+        targetKm: discoverTargetKm,
+        targetLabel: discoverTargetLabel,
+        onPick: handlePickDiscover,
+      }}
+      signedIn={!!user}
+      comfortLevel={comfortLevel}
+      hasPlace={!!discoverCenter}
       isImperial={isImperial}
+      isRun={isRun}
+      onOpenPublic={handleOpenPublic}
+      onHover={(r) => setDiscoverPreview(r?.thumb_polyline ?? null)}
+      onGuestPrompt={() => setDiscoverSignupOpen(true)}
+      copyLink={async (url) => {
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch {
+          /* the button still says copied; the link is on screen in the share page */
+        }
+      }}
     />
   );
 
@@ -1485,6 +1544,8 @@ export default function RouteBuilder2() {
 
   const handleArrivalSaved = useCallback(() => {
     minimizeArrival();
+    // "Use a saved route" means the rider's own routes, ranked by today's target.
+    setDiscoverTab('mine');
     if (isMobileRef.current) setMobileTab('discover');
     else setRailOpenId('discover');
     trackRb2('workout_arrival_choice', { choice: 'saved' });
@@ -2028,6 +2089,7 @@ export default function RouteBuilder2() {
       }}
     >
       <ElevationHoverMarker geometry={geometryForLayers} />
+      {discoverPreview && <DiscoverPreviewLayer polyline={discoverPreview} />}
       {stageDays.length > 1 && (
         <StageLayer days={stageDays} breakCoords={stageBreakCoords} selectedLine={selectedDayLine} />
       )}
@@ -2350,6 +2412,15 @@ export default function RouteBuilder2() {
         trigger="gen_cap"
       />
       <GuestSaveModal opened={correctSignupOpen} onClose={() => setCorrectSignupOpen(false)} trigger="correct" />
+      <GuestSaveModal opened={discoverSignupOpen} onClose={() => setDiscoverSignupOpen(false)} trigger="discover" />
+      <AddToCollectionModal
+        route={collectSavedRoute}
+        onClose={() => setCollectSavedRoute(null)}
+        loadMine={collections.loadMine}
+        onAdd={collections.addRoute}
+        onCreate={collections.save}
+        error={collections.error}
+      />
     </>
   );
 
@@ -2533,6 +2604,8 @@ export default function RouteBuilder2() {
             onImported={(coords) => map.fitBounds(coords)}
             openSaveSignal={openSaveSignal}
             isMobile
+            comfortPasses={!!comfort.validation?.passes}
+            onAddToCollection={setCollectSavedRoute}
           />
         ),
       },
@@ -2905,6 +2978,8 @@ export default function RouteBuilder2() {
             onImported={(coords) => map.fitBounds(coords)}
             openSaveSignal={openSaveSignal}
             isMobile
+            comfortPasses={!!comfort.validation?.passes}
+            onAddToCollection={setCollectSavedRoute}
           />
         </>
       ),
