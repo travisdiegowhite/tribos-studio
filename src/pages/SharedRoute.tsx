@@ -17,6 +17,7 @@ import { MAPBOX_TOKEN } from '../components/RouteBuilder';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { MAP_PALETTE, getBaseMapStyle } from '../utils/mapPalette';
 import SEO from '../components/SEO';
+import { ReportModal, type ReportTarget } from '../features/route-builder-v2/components/discover/ReportModal';
 
 interface PublicRoute {
   id: string;
@@ -27,7 +28,11 @@ interface PublicRoute {
   estimated_duration_minutes?: number | null;
   geometry?: { type: string; coordinates: number[][] } | null;
   surface_type?: string | null;
+  /** The first and last ~300 m are cut off for privacy (api/utils/routePrivacy.js). */
+  ends_hidden?: boolean;
 }
+
+export const ENDS_HIDDEN_NOTE = 'The start and finish are hidden a little way out, to protect the rider’s privacy.';
 
 const CARD: React.CSSProperties = {
   backgroundColor: 'var(--tribos-bg-card, #FFFFFF)',
@@ -84,6 +89,7 @@ export default function SharedRoute({ embed = false }: SharedRouteProps = {}) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'not_found' | 'error'>('loading');
   const [downloading, setDownloading] = useState<DownloadFormat | null>(null);
   const [downloadError, setDownloadError] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
 
   const handleDownload = async (format: DownloadFormat) => {
     if (!route) return;
@@ -230,6 +236,17 @@ export default function SharedRoute({ embed = false }: SharedRouteProps = {}) {
           >
             {user ? 'Open in Route Builder · send to device' : 'Open in Route Builder'}
           </Button>
+          {user && (
+            <Button
+              variant="subtle"
+              color="gray"
+              radius={0}
+              onClick={() => setReportTarget({ kind: 'route', id: route.id, name: route.name || 'Shared Route' })}
+              data-testid="shared-route-report"
+            >
+              Report
+            </Button>
+          )}
         </Group>
       </Box>
       {downloadError && (
@@ -242,6 +259,12 @@ export default function SharedRoute({ embed = false }: SharedRouteProps = {}) {
           {route.description}
         </Text>
       )}
+      {route.ends_hidden && (
+        <Text data-testid="shared-route-ends-hidden" style={{ padding: '4px 16px 8px', fontSize: 12, color: 'var(--tribos-text-secondary, #6B6B60)' }}>
+          {ENDS_HIDDEN_NOTE}
+        </Text>
+      )}
+      <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
       </>
       )}
       <Box style={{ flex: 1, minHeight: 0 }}>

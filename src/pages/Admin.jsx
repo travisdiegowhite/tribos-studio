@@ -32,6 +32,7 @@ import UserInsights from '../components/admin/UserInsights';
 import EmailCampaigns from '../components/admin/EmailCampaigns';
 import PushNotificationAdmin from '../components/admin/PushNotificationAdmin';
 import RoadReportReview from '../components/admin/RoadReportReview';
+import DiscoverReportReview from '../components/admin/DiscoverReportReview';
 import { Bell, Bicycle, ChartBar, MapTrifold, ChatDots, Envelope, Gear, Layout, Lock, ShieldCheck, TrendUp, Users, WarningCircle, WebhooksLogo } from '@phosphor-icons/react';
 
 // SECURITY: This is the ONLY email with admin access
@@ -140,6 +141,9 @@ export default function Admin() {
               <Tabs.Tab value="roads" leftSection={<MapTrifold size={16} />}>
                 Road Reports
               </Tabs.Tab>
+              <Tabs.Tab value="discover" leftSection={<MapTrifold size={16} />}>
+                Discover Reports
+              </Tabs.Tab>
               <Tabs.Tab value="settings" leftSection={<Gear size={16} />}>
                 Settings
               </Tabs.Tab>
@@ -183,6 +187,10 @@ export default function Admin() {
 
             <Tabs.Panel value="roads" pt="lg">
               <RoadReportReview />
+            </Tabs.Panel>
+
+            <Tabs.Panel value="discover" pt="lg">
+              <DiscoverReportReview />
             </Tabs.Panel>
 
             <Tabs.Panel value="settings" pt="lg">

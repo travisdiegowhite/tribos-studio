@@ -114,3 +114,11 @@ describe('SharedRoute', () => {
     expect(screen.queryByTestId('shared-route-cta')).toBeNull();
   });
 });
+
+describe('SharedRoute privacy note', () => {
+  it('says when the start and finish are hidden', async () => {
+    vi.mocked(getPublicRoute).mockResolvedValue({ ...ROUTE, ends_hidden: true } as never);
+    renderPage();
+    expect(await screen.findByTestId('shared-route-ends-hidden')).toBeInTheDocument();
+  });
+});

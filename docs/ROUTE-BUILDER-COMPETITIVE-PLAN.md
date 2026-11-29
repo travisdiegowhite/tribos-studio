@@ -1,6 +1,6 @@
 # Route Builder — back to our roots
 
-**Status:** plan, 2026-11-28. Phase 0 is done; Phase 1's code is done and its ops steps are pending; Phase 2's code is done (COROS push waits on its API spec; street imagery waits on a Mapillary token). Phase 3 items 1–5 are done.
+**Status:** plan, 2026-11-28. Phase 0 is done; Phase 1's code is done and its ops steps are pending; Phase 2's code is done (COROS push waits on its API spec; street imagery waits on a Mapillary token). Phase 3 items 1–6 are done.
 **Decision owner:** Travis.
 
 ## Contents
@@ -368,7 +368,7 @@ say "everything Ride with GPS's free tier does, plus comfort."
 
 Still to do alongside: persist `gravel_actual_pct` and `surface_mix` on save.
 
-### Phase 3 — Beat them (about 6–10 weeks) — **items 1–5 done 2026-11-29**
+### Phase 3 — Beat them (about 6–10 weeks) — **items 1–6 done 2026-11-29**
 
 In order:
 
@@ -411,11 +411,23 @@ In order:
    resets overnight) and exports on its own (GPX/TCX/FIT with elevation and
    the stop). The split is saved with the route (`routes.stages`, migration
    142, applied).
-6. **Public route discovery:**
-   - only routes riders have made public;
-   - ranked by comfort score and fit to the request;
-   - lets clubs and shops curate collections (this fills the gap Ride Spot
-     left).
+6. Public route discovery. **Done.** Discover's "Near here" tab lists
+   routes other riders shared as Public (unlisted links never appear),
+   starting near the route's start or the map, ranked by the comfort check
+   at the rider's own level (half the score), fit to the distance, surface
+   and climbing they ask for, and nearness (`api/route-discovery.js`,
+   `api/utils/discovery/rank.js`). The comfort check is computed by the
+   owner's browser at every level when the route is saved or shared
+   (`routes.comfort_summary`); unchecked routes say so. Any rider, club or
+   shop can curate collections, public at `/c/:id`. The first and last
+   300 m of a shared route are hidden from other riders by default
+   (`routes.hide_ends`, `api/utils/routePrivacy.js`). Three reports from
+   different riders hide a route or collection until an admin reviews it
+   (admin "Discover Reports"). After saving a comfortable private route,
+   one line offers to share it. Migration 143 (applied) also dropped the RLS
+   policy that let the browser read every column of a public route, and a
+   re-save no longer turns a shared route private. Production had no public
+   routes at launch, so Discover starts empty.
 7. **Personal heatmap** from the rider's own synced activities. A community
    heatmap built from synced data is **out**: the Strava API agreement and the
    Garmin program terms forbid aggregating their data across users.

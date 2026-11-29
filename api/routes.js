@@ -5,9 +5,9 @@ import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { setupCors } from './utils/cors.js';
 import { completeActivationStep } from './utils/activation.js';
 import { rateLimitMiddleware } from './utils/rateLimit.js';
-import { encodeThumbPolyline } from './utils/polylineEncode.js';
 import { optionalColumn } from './utils/optionalColumn.js';
 import { normalizeRouteTags } from './utils/routeTags.js';
+import { normalizeComfortSummary, publicThumbPolyline, publicView } from './utils/routePrivacy.js';
 
 /** Visibility values a rider can set (migration 140 added 'unlisted'). */
 const SHAREABLE_VISIBILITY = new Set(['private', 'unlisted', 'public']);
@@ -28,10 +28,18 @@ const supabase = getSupabaseAdmin();
 const routesSport = optionalColumn('routes', 'sport');
 // routes.stages (migration 142): the multi-day split, same fail-soft rule.
 const routesStages = optionalColumn('routes', 'stages');
+// Discovery columns (migration 143), one group: if any is missing, all are.
+const DISCOVERY_COLUMNS = ['hide_ends', 'comfort_summary', 'published_at', 'discover_hidden_at'];
+const routesDiscovery = optionalColumn('routes', DISCOVERY_COLUMNS);
 
-/** A write that tolerates either hand-applied column being missing. */
+/** A write that tolerates any hand-applied column being missing. */
 function writeRoute(record, run) {
-  return routesStages.write(record, (r) => routesSport.write(r, run));
+  return routesDiscovery.write(record, (d) => routesStages.write(d, (r) => routesSport.write(r, run)));
+}
+
+/** A read that tolerates any hand-applied column being missing. */
+function readRoute(columns, run) {
+  return routesDiscovery.select(columns, (d) => routesStages.select(d, (c) => routesSport.select(c, run)));
 }
 
 const STAGE_MODES = new Set(['days', 'distance', 'climbing', 'time']);
@@ -163,7 +171,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { action, userId, routeId, routeData, visibility, tags } = req.body;
+    const { action, userId, routeId, routeData, visibility, tags, hideEnds, comfortSummary } = req.body;
 
     // Unauthenticated read of an explicitly shared route (public share
     // links). IP rate-limited since there's no user to scope by.
@@ -197,7 +205,7 @@ export default async function handler(req, res) {
         return await deleteRoute(req, res, userId, routeId);
 
       case 'set_route_visibility':
-        return await setRouteVisibility(req, res, userId, routeId, visibility);
+        return await setRouteVisibility(req, res, userId, routeId, visibility, { hideEnds, comfortSummary });
 
       case 'set_route_tags':
         return await setRouteTags(req, res, userId, routeId, tags);
@@ -264,11 +272,28 @@ async function saveRoute(req, res, userId, routeData) {
       generated_by: routeData.generated_by || 'manual',
       ai_prompt: routeData.ai_prompt || null,
       ai_suggestions: routeData.ai_suggestions || null,
-      is_private: routeData.is_private !== false,
-      visibility: routeData.visibility || 'private',
-      thumb_polyline: encodeThumbPolyline(coordinates),
+      thumb_polyline: publicThumbPolyline(coordinates, routeData.hide_ends !== false),
       updated_at: new Date().toISOString()
     };
+    // Visibility only when the caller sends it. Writing the defaults here
+    // made every re-save of a shared route private again (the builder never
+    // sends visibility). A new route starts private.
+    if (routeData.visibility !== undefined && SHAREABLE_VISIBILITY.has(routeData.visibility)) {
+      routeRecord.visibility = routeData.visibility;
+      routeRecord.is_private = routeData.visibility !== 'public';
+    } else if (routeData.is_private !== undefined) {
+      routeRecord.is_private = routeData.is_private !== false;
+    } else if (!routeData.id) {
+      routeRecord.visibility = 'private';
+      routeRecord.is_private = true;
+    }
+    if (typeof routeData.hide_ends === 'boolean') routeRecord.hide_ends = routeData.hide_ends;
+    // The owner's comfort check (migration 143), when the caller sends one.
+    // The route builder always does (null when it has no road data), so an
+    // edit never keeps a check made for the old line.
+    if ('comfort_summary' in routeData) {
+      routeRecord.comfort_summary = normalizeComfortSummary(routeData.comfort_summary);
+    }
     // Tags are written only when the caller sends them. The route builder
     // never does, and writing `routeData.tags || null` here wiped a route's
     // collections on every re-save.
@@ -381,8 +406,9 @@ async function getRoute(req, res, userId, routeId) {
         start_latitude, start_longitude, end_latitude, end_longitude,
         route_type, difficulty_rating, training_goal, surface_type, sport,
         generated_by, is_private, visibility, stages,
+        hide_ends, comfort_summary, published_at, discover_hidden_at,
         created_at, updated_at`,
-      (columns) => routesStages.select(columns, (c) => supabase.from('routes').select(c).eq('id', routeId).single()),
+      (columns) => readRoute(columns, (c) => supabase.from('routes').select(c).eq('id', routeId).single()),
     );
 
     if (error) {
@@ -399,10 +425,19 @@ async function getRoute(req, res, userId, routeId) {
     }
 
     const { user_id: _ownerId, ...routePayload } = route;
+    // Owners keep everything (hide_ends included, for the share control);
+    // anyone else gets the trimmed view and none of the moderation fields.
+    let payload;
+    if (isOwner) {
+      payload = { ...routePayload, ends_hidden: false };
+    } else {
+      const { discover_hidden_at: _h, published_at: _p, ...shown } = publicView(routePayload, { isOwner: false });
+      payload = shown;
+    }
 
     return res.status(200).json({
       success: true,
-      route: { ...withSport(routePayload), is_owner: isOwner }
+      route: { ...withSport(payload), is_owner: isOwner }
     });
 
   } catch (error) {
@@ -428,8 +463,8 @@ async function getPublicRoute(req, res, routeId) {
         geometry,
         start_latitude, start_longitude, end_latitude, end_longitude,
         route_type, difficulty_rating, training_goal, surface_type, sport,
-        is_private, visibility, created_at, updated_at`,
-      (columns) => supabase.from('routes').select(columns).eq('id', routeId).single(),
+        is_private, visibility, hide_ends, comfort_summary, created_at, updated_at`,
+      (columns) => readRoute(columns, (c) => supabase.from('routes').select(c).eq('id', routeId).single()),
     );
 
     if (error) {
@@ -444,7 +479,7 @@ async function getPublicRoute(req, res, routeId) {
       return res.status(404).json({ error: 'Route not found' });
     }
 
-    return res.status(200).json({ success: true, route: withSport(route) });
+    return res.status(200).json({ success: true, route: withSport(publicView(route, { isOwner: false })) });
 
   } catch (error) {
     console.error('Get public route error:', error);
@@ -453,10 +488,15 @@ async function getPublicRoute(req, res, routeId) {
 }
 
 /**
- * Set a route's visibility ('private' | 'public'). Owner only.
+ * Set a route's visibility ('private' | 'unlisted' | 'public'). Owner only:
+ * the user_id filter is the security boundary.
  * Dual-writes the legacy is_private flag so both readers stay consistent.
+ *
+ * Also takes (migration 143) `hide_ends` (hide the first and last 300 m from
+ * other riders) and `comfort_summary` (the owner's comfort check, so Discover
+ * can rank it), and stamps `published_at` the first time a route goes public.
  */
-async function setRouteVisibility(req, res, userId, routeId, visibility) {
+async function setRouteVisibility(req, res, userId, routeId, visibility, extras = {}) {
   if (!routeId) {
     return res.status(400).json({ error: 'routeId required' });
   }
@@ -465,19 +505,42 @@ async function setRouteVisibility(req, res, userId, routeId, visibility) {
   }
 
   try {
-    const { data: route, error } = await supabase
-      .from('routes')
-      .update({
-        visibility,
-        // Unlisted is readable by link but not public: legacy readers that
-        // look only at is_private keep treating it as not public.
-        is_private: visibility !== 'public',
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', routeId)
-      .eq('user_id', userId)
-      .select('id, visibility, is_private')
-      .single();
+    const { data: current, error: readError } = await readRoute(
+      'id, geometry, hide_ends, published_at',
+      (c) => supabase.from('routes').select(c).eq('id', routeId).eq('user_id', userId).single(),
+    );
+    if (readError) {
+      if (readError.code === 'PGRST116') {
+        return res.status(404).json({ error: 'Route not found' });
+      }
+      throw readError;
+    }
+
+    const update = {
+      visibility,
+      // Unlisted is readable by link but not public: legacy readers that
+      // look only at is_private keep treating it as not public.
+      is_private: visibility !== 'public',
+      updated_at: new Date().toISOString(),
+    };
+    const hideEnds = typeof extras.hideEnds === 'boolean' ? extras.hideEnds : current?.hide_ends !== false;
+    if (typeof extras.hideEnds === 'boolean') update.hide_ends = extras.hideEnds;
+    const coords = current?.geometry?.coordinates;
+    if (Array.isArray(coords)) update.thumb_polyline = publicThumbPolyline(coords, hideEnds);
+    if (extras.comfortSummary !== undefined) {
+      update.comfort_summary = normalizeComfortSummary(extras.comfortSummary);
+    }
+    if (visibility === 'public' && !current?.published_at) update.published_at = new Date().toISOString();
+
+    const { data: route, error } = await writeRoute(update, (record) =>
+      supabase
+        .from('routes')
+        .update(record)
+        .eq('id', routeId)
+        .eq('user_id', userId)
+        .select('id, visibility, is_private')
+        .single(),
+    );
 
     if (error) {
       if (error.code === 'PGRST116') {
@@ -488,7 +551,7 @@ async function setRouteVisibility(req, res, userId, routeId, visibility) {
 
     return res.status(200).json({
       success: true,
-      route
+      route: { ...route, hide_ends: hideEnds },
     });
 
   } catch (error) {
