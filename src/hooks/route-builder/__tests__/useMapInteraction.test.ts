@@ -185,6 +185,27 @@ describe('useMapInteraction', () => {
     expect(wps[wps.length - 1].type).toBe('end');
   });
 
+  it('handleReverseRoute flips the line, swaps climbing and drops stale cues in one write', async () => {
+    seedRoute();
+    useRouteBuilderStore.setState({
+      routeGeometry: { type: 'LineString', coordinates: [[-105, 40], [-105.05, 40.05], [-105.1, 40.1]] },
+      routeStats: { distance_km: 10, elevation_gain_m: 300, elevation_loss_m: 120, duration_s: 1800 },
+      routeCues: [{ type: 1, direction: 'depart', instruction: 'Head north', streetNames: [], distance_km: 0, coordinate: [-105, 40] }],
+    });
+    const writes: unknown[] = [];
+    const unsub = useRouteBuilderStore.subscribe((s) => writes.push(s));
+    const { result } = renderHook(() => useMapInteraction());
+    await act(async () => {
+      await result.current.handleReverseRoute();
+    });
+    unsub();
+    const st = useRouteBuilderStore.getState() as any;
+    expect(st.routeGeometry.coordinates[0]).toEqual([-105.1, 40.1]);
+    expect(st.routeStats).toMatchObject({ elevation_gain_m: 120, elevation_loss_m: 300 });
+    expect(st.routeCues).toBeNull();
+    expect(writes).toHaveLength(1);
+  });
+
   it('handleClearRoute wipes the store geometry', async () => {
     seedRoute();
     const { result } = renderHook(() => useMapInteraction());

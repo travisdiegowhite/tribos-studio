@@ -15,6 +15,6 @@ describe('analyzeWindForBearing', () => {
 
   it('feeds the route breakdown', () => {
     const north = [[-105, 40], [-105, 40.01], [-105, 40.02]];
-    expect(analyzeWindForRoute(north, 0, 20).percentages.headwind).toBe(100);
+    expect(analyzeWindForRoute(north, 0, 20).percentages!.headwind).toBe(100);
   });
 });

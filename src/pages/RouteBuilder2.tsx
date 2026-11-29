@@ -361,7 +361,11 @@ export default function RouteBuilder2() {
   const persistence = useRoutePersistence();
   const analysis = useRouteAnalysis();
   const history = useRouteHistory();
-  const weather = useRouteWeather();
+  // The rider's personalized ETA (computed further down) times the planned-
+  // start forecast; the ref lets the weather hook read it without reordering.
+  const rideEtaRef = useRef<number | null>(null);
+  const getRideSeconds = useCallback(() => rideEtaRef.current, []);
+  const weather = useRouteWeather(getRideSeconds);
   const userLocation = useUserLocation();
 
   // Persona (top-bar dropdown)
@@ -1913,6 +1917,7 @@ export default function RouteBuilder2() {
       return null;
     }
   }, [routeStats?.distance_km, analysis.elevationProfile, surface.result, speedProfile, routeProfile, trainingGoal, runThresholdPaceSec]);
+  rideEtaRef.current = personalizedEta?.totalSeconds && personalizedEta.totalSeconds > 0 ? personalizedEta.totalSeconds : null;
 
   // How far the current route sits from what the rider asked for. Recomputed
   // from live stats rather than captured at generation, so the chip keeps
