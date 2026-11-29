@@ -475,6 +475,22 @@ written through `optionalColumn` and validated by `normalizeStages` in
 are recomputed from them. A hand edit to the route changes its `geomKey`
 and asks for a re-split.
 
+**Public route discovery (Phase 3, 2026-11).** `visibility = 'public'` means
+listed in Discover; `unlisted` never is. `api/route-discovery.js` searches by
+start bbox and ranks with `api/utils/discovery/rank.js` (0.5 comfort at the
+rider's level, 0.4 fit, 0.1 nearness); list rows carry the thumbnail only,
+never geometry or the owner. **Every non-owner read of a route's geometry
+goes through `publicView` in `api/utils/routePrivacy.js`**, which cuts the
+first and last 300 m when `routes.hide_ends` (default true); the thumbnail is
+encoded trimmed. Migration 143 (applied 2026-11-29) dropped the RLS policy
+`"Public routes are viewable"` because it let the anon client read whole
+public rows past the trim; do not re-add it. `routes.comfort_summary` is
+computed by the owner's browser (`src/utils/comfortSummary.ts`) and sent with
+saves and public shares; the viewer's builder re-checks on open. Collections
+(`route_collections`, any rider) and reports (`content_reports`, 3 riders hide
+until an admin decides) are API-only. `save_route` writes visibility only
+when sent: writing the default made every re-save private.
+
 **Street imagery** (`src/utils/mapillary.ts`,
 `layers/MapillaryLayer.tsx`) is hidden unless `VITE_MAPILLARY_TOKEN` (a
 public Mapillary client token) is set.

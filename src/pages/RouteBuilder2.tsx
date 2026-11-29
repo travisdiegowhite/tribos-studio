@@ -1374,8 +1374,9 @@ export default function RouteBuilder2() {
   // refresh after a save so a newly-saved route appears.
   useEffect(() => {
     const open = railOpenId === 'discover' || mobileTab === 'discover';
-    if (open && !discoverLoadedRef.current) void loadDiscover();
-  }, [railOpenId, mobileTab, loadDiscover]);
+    // Guests have no saved routes; asking set an "authenticated" error.
+    if (open && user && !discoverLoadedRef.current) void loadDiscover();
+  }, [railOpenId, mobileTab, loadDiscover, user]);
 
   const handlePickDiscover = useCallback(
     async (id: string) => {
