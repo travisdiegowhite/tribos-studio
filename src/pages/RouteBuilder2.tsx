@@ -119,6 +119,9 @@ import {
 } from '../features/route-builder-v2/layers/MapillaryLayer';
 import { mapillaryEnabled } from '../utils/mapillary';
 import { useRoadInspector, type InspectSource } from '../hooks/route-builder/useRoadInspector';
+import type { AiLimitCheck } from '../hooks/route-builder/useAIGeneration';
+import { LimitsMissCard, LimitsResultCard } from '../features/route-builder-v2/components/LimitsCards';
+import { geometryKey } from '../utils/wayTags';
 import { useRoadCorrections } from '../hooks/route-builder/useRoadCorrections';
 import { useWindPlanner } from '../hooks/route-builder/useWindPlanner';
 import { RoadCorrectionControls } from '../features/route-builder-v2/components/RoadCorrectionControls';
@@ -141,7 +144,9 @@ import { rankPastRidesByFit } from '../features/route-builder-v2/arrival/rankPas
 import { calculatePersonalizedETA } from '../utils/personalizedETA';
 import { isCyclingActivity, isRunningActivity } from '../utils/sportType';
 import { isRunProfile, runFlatSpeedKmh } from '../utils/runProfiles';
-import { buildTargetAccuracy, describeTargetMiss } from '../utils/routeTargets.js';
+import { buildTargetAccuracy, describeTargetMiss, flatSpeedKmh } from '../utils/routeTargets.js';
+import { limitsFromChat, missSummary } from '../utils/routeLimits';
+import { gateCandidates } from '../utils/routeLimitGate';
 import RoadPreferencesCard from '../components/settings/RoadPreferencesCard.jsx';
 import BikeInfrastructureLegend from '../components/BikeInfrastructureLegend.jsx';
 import RaceDayGuide from '../components/fueling/RaceDayGuide';
@@ -356,7 +361,10 @@ export default function RouteBuilder2() {
     return undefined;
   }, [attachedWorkout, seedOverride, arrivalCtx, arrivalStartLocation]);
 
-  const generation = useAIGeneration();
+  const generation = useAIGeneration({ imperial: isImperial });
+  // The rider's Comfort 1–5: steers routing, the comfort check, and the
+  // limits every AI route has to meet.
+  const { comfortLevel, setComfortLevel: setRiderComfortLevel } = useRoadComfort();
   const editing = useRouteEditing();
   const map = useMapInteraction();
   const persistence = useRoutePersistence();
@@ -970,6 +978,11 @@ export default function RouteBuilder2() {
   // each, scored best-first. Snapshots land in the suggestions store; the
   // auto-apply effect commits the winner (geometry + stats + resampled
   // editable waypoints) and the chat renders the rest as named option cards.
+  // Rider road corrections, read by the AI limit check (set further down,
+  // where useRoadCorrections runs).
+  const correctionHooksRef = useRef<import('../utils/roadCorrections').CorrectionHooks | null>(null);
+  // The guest daily cap hit from the chat path (the form path has its own flag).
+  const [chatGuestCap, setChatGuestCap] = useState(false);
   const handleGenerateFromPrompt = useCallback(
     async (prompt: string): Promise<GenerateOutcome> => {
       try {
@@ -981,19 +994,95 @@ export default function RouteBuilder2() {
           profile: routeProfile,
           runThresholdPaceSec,
           trafficTolerance,
+          comfortLevel: isRun ? null : comfortLevel,
+          avoid: isRun ? null : routeAvoid ?? null,
           useIterativeBuilder: true,
           accessToken,
         });
-        chatCandidatesRef.current = candidates;
-        setAiSuggestions(candidates.map((c) => c.snapshot));
+        if (candidates.length === 0) return { ok: false, reason: 'no_routes' };
+
+        // Hard limits (Phase 3 item 4): every candidate is measured against
+        // what the rider asked for before it's shown. Passing ones keep the
+        // planner's own order.
+        const asked = candidates[0];
+        const limits = limitsFromChat(
+          prompt,
+          {
+            distance_km: asked.requested.distanceAsked ? asked.requested.distance_km : null,
+            gravelTargetPct: asked.gravel_target_pct,
+            climb_m: asked.requested.climb_m ?? null,
+            climbMode: asked.requested.climbMode ?? null,
+          },
+          isRun ? null : comfortLevel,
+        );
+        const kmh = flatSpeedKmh({ goal: 'endurance', routeProfile, thresholdPaceSec: runThresholdPaceSec });
+        const gated = await gateCandidates(
+          candidates.map((c) => ({
+            coordinates: c.snapshot.geometry,
+            distance_km: c.snapshot.stats.distance_km,
+            elevation_gain_m: c.snapshot.stats.elevation_gain_m,
+            gravelPct: c.gravel_actual_pct,
+            taggedWays: c.tagged_ways?.length ? c.tagged_ways : null,
+            source: c,
+          })),
+          limits,
+          {
+            units: { imperial: isImperial },
+            extrasForWay: correctionHooksRef.current?.extrasForWay,
+            surfaceForWay: correctionHooksRef.current?.surfaceForWay,
+          },
+        );
+        // (`Map` here is the map component, so no Map lookup.)
+        for (const g of gated) g.candidate.source.snapshot = { ...g.candidate.source.snapshot, limits: g.limits };
+        const passing = candidates.filter((c) => c.snapshot.limits?.passes);
+        trackRb2('ai_limits_checked', {
+          path: 'chat',
+          candidates: gated.length,
+          passed: passing.length,
+          misses: gated.flatMap((g) => g.limits.checks.filter((x) => !x.ok).map((x) => x.kind)).join(','),
+        });
         // Fresh generation replaces the route — old checkpoints are for a
         // dead route.
         clearCheckpoints();
 
-        const best = candidates[0];
+        if (passing.length === 0) {
+          chatCandidatesRef.current = [];
+          const closest = gated[0].candidate.source;
+          const targetKm = limits.distance_km ?? closest.requested.distance_km;
+          const loopAsk = closest.snapshot.shape !== 'out_back' && closest.snapshot.shape !== 'point_to_point';
+          // Same start the planner used: a placed start, else the rider, else the map.
+          const loopStart = (waypoints?.[0]?.position ?? userLocation.coord ?? viewportCenter ?? null) as
+            | [number, number]
+            | null;
+          generation.reportLimitMiss(
+            closest.snapshot,
+            !isRun && loopAsk && loopStart
+              ? {
+                  start: [loopStart[0], loopStart[1]],
+                  targetDistance_km: targetKm,
+                  level: comfortLevel,
+                  surface: routeProfile === 'gravel' || routeProfile === 'mountain' ? 'gravel' : 'road',
+                  limits,
+                  durationMinutes: kmh > 0 ? (targetKm / kmh) * 60 : 0,
+                  kmh,
+                }
+              : null,
+          );
+          trackRb2('ai_limits_none_met', { path: 'chat', candidates: gated.length });
+          return {
+            ok: false,
+            reason: 'limits_none_met',
+            summary: closest.snapshot.limits ? missSummary(closest.snapshot.limits) : undefined,
+          };
+        }
+
+        chatCandidatesRef.current = passing;
+        setAiSuggestions(passing.map((c) => c.snapshot));
+        const candidatesShown = passing;
+        const best = candidatesShown[0];
         const options: RouteOptionSummary[] | undefined =
-          candidates.length > 1
-            ? candidates.map((c, index) => ({
+          candidatesShown.length > 1
+            ? candidatesShown.map((c, index) => ({
                 index,
                 name: c.name,
                 distance_km: c.snapshot.stats.distance_km,
@@ -1007,10 +1096,12 @@ export default function RouteBuilder2() {
                 quiet_pct: c.stress_summary?.quietPct ?? null,
                 bike_lane_pct: c.facility_summary?.facilityPct ?? null,
                 rationale: c.rationale,
+                limits: c.snapshot.limits,
               }))
             : undefined;
         return {
           ok: true,
+          limits_checked: true,
           distance_km: best.snapshot.stats.distance_km,
           elevation_gain_m: best.snapshot.stats.elevation_gain_m,
           name: best.name,
@@ -1023,6 +1114,10 @@ export default function RouteBuilder2() {
         };
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
+        if (message === 'guest_generation_cap') {
+          setChatGuestCap(true);
+          return { ok: false, reason: 'guest_cap' };
+        }
         return { ok: false, reason: message === 'NO_START' ? 'no_start' : message };
       }
     },
@@ -1035,6 +1130,12 @@ export default function RouteBuilder2() {
       routeProfile,
       runThresholdPaceSec,
       setAiSuggestions,
+      isRun,
+      comfortLevel,
+      routeAvoid,
+      isImperial,
+      generation,
+      trafficTolerance,
     ],
   );
 
@@ -1590,6 +1691,7 @@ export default function RouteBuilder2() {
   // 3-rider consensus feed the surface layer, comfort check and inspector.
   const roadCorrections = useRoadCorrections(geometryForLayers, user?.id ?? null);
   const correctionHooks = roadCorrections.hooks;
+  correctionHooksRef.current = correctionHooks;
   const surface = useRouteSurface(
     geometryForLayers,
     null,
@@ -1598,7 +1700,6 @@ export default function RouteBuilder2() {
   const surfaceSegments = surface.result?.segments ?? null;
   // Comfort check: the route against the rider's Comfort 1–5, from the same
   // cached corridor ways. Not for runs (a cycling comfort scale).
-  const { comfortLevel, setComfortLevel: setRiderComfortLevel } = useRoadComfort();
   const comfort = useRouteComfort(
     isRun ? null : geometryForLayers,
     comfortLevel,
@@ -2077,6 +2178,28 @@ export default function RouteBuilder2() {
       </Box>
     ) : null;
 
+  // Hard limits (Phase 3 item 4): the applied AI route's checklist, hidden
+  // once the rider reshapes it by hand (the geometry no longer matches).
+  const aiLimitCheck = useRouteBuilderStore((s) => s.aiLimitCheck) as AiLimitCheck | null;
+  const routeGeomKey = useMemo(
+    () => (geometryForLayers?.coordinates?.length ? geometryKey(geometryForLayers.coordinates) : ''),
+    [geometryForLayers],
+  );
+  const limitsResultNode =
+    aiLimitCheck && aiLimitCheck.geomKey === routeGeomKey ? (
+      <LimitsResultCard result={aiLimitCheck.result} offLimits={aiLimitCheck.offLimits} />
+    ) : null;
+  const limitsMissNode = generation.limitMiss?.closest.limits ? (
+    <LimitsMissCard
+      closest={generation.limitMiss.closest.limits}
+      comfortLoopEligible={generation.limitMiss.comfortLoopEligible}
+      comfortLoopStatus={generation.comfortLoopStatus}
+      onShowClosest={generation.showClosest}
+      onTryComfortLoop={() => void generation.tryComfortLoop()}
+      onChangeLimits={() => formControl.current.expand()}
+    />
+  ) : null;
+
   const loadingMessage = editing.isApplying ? 'Applying edit…' : 'Updating route…';
 
   // Full generation gets the animated building overlay; quick operations
@@ -2113,8 +2236,11 @@ export default function RouteBuilder2() {
   const guestCapModal = (
     <>
       <GuestSaveModal
-        opened={generation.guestCapHit}
-        onClose={generation.clearSuggestions}
+        opened={generation.guestCapHit || chatGuestCap}
+        onClose={() => {
+          setChatGuestCap(false);
+          generation.clearSuggestions();
+        }}
         trigger="gen_cap"
       />
       <GuestSaveModal opened={correctSignupOpen} onClose={() => setCorrectSignupOpen(false)} trigger="correct" />
@@ -2325,6 +2451,7 @@ export default function RouteBuilder2() {
               statsNode ? (
                 <>
                   {statsNode}
+                  {limitsResultNode && <Box style={{ marginTop: 8 }}>{limitsResultNode}</Box>}
                   {comfortNode && <Box style={{ marginTop: 8 }}>{comfortNode}</Box>}
                   {visibility.stress && (
                     <Box style={{ marginTop: 8 }}>
@@ -2385,6 +2512,7 @@ export default function RouteBuilder2() {
                     onToggleStress={hasRoute ? handleToggleStress : undefined}
                     stressActive={visibility.stress}
                   />
+                  {limitsMissNode && <Box style={{ width: 360, maxWidth: '90vw' }}>{limitsMissNode}</Box>}
                   {clipMode && pendingClip && (
                     <ClipConfirmCard
                       stats={pendingClip.stats}
@@ -2508,6 +2636,7 @@ export default function RouteBuilder2() {
       icon: <PencilSimpleLine size={18} />,
       content: (
         <>
+          {limitsMissNode && <Box style={cardStyle}>{limitsMissNode}</Box>}
           <Box style={cardStyle}>
             <LocationSearch onFlyTo={map.flyTo} proximity={viewportCenter} />
           </Box>
@@ -2586,6 +2715,7 @@ export default function RouteBuilder2() {
       icon: <ChartLineUp size={18} />,
       content: hasRoute ? (
         <>
+          {limitsResultNode && <Box style={cardStyle}>{limitsResultNode}</Box>}
           {comfortNode && <Box style={cardStyle}>{comfortNode}</Box>}
           <Box style={cardStyle}>
             <WeatherPanel weather={weather} isImperial={isImperial} windPlanner={isRun ? null : windPlanner} />

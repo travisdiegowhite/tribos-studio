@@ -7,6 +7,11 @@ vi.mock('../../../utils/aiRouteGenerator.js', () => ({
   generateAIRoutes: vi.fn(),
 }));
 
+const planLandingRoute = vi.fn();
+vi.mock('../../../features/routing-landing/landingEngine', () => ({
+  planLandingRoute: (...a: unknown[]) => planLandingRoute(...a),
+}));
+
 vi.mock('../useSpeedProfile', () => ({
   loadSpeedProfile: vi.fn().mockResolvedValue({ road_speed: 28, average_speed: 27 }),
 }));
@@ -127,7 +132,8 @@ describe('useAIGeneration', () => {
     await act(async () => {
       await result.current.generate({
         goal: 'endurance',
-        duration_minutes: 90,
+        target_mode: 'distance',
+        distance_km: 40,
         start_coord: [-105, 40],
       });
     });
@@ -148,22 +154,24 @@ describe('useAIGeneration', () => {
     }
   });
 
-  it('returns 3 suggestions when count is 3, padding if v1 returns fewer', async () => {
-    mockGenerate.mockResolvedValue([makeRb1Route(20, 100), makeRb1Route(22, 110)]);
+  it('keeps every route that meets the limits, without padding', async () => {
+    mockGenerate.mockResolvedValue([makeRb1Route(20, 100), makeRb1Route(21, 110), makeRb1Route(35, 110)]);
     const { result } = renderHook(() => useAIGeneration());
 
     await act(async () => {
       await result.current.generate(
         {
           goal: 'endurance',
-          duration_minutes: 60,
+          target_mode: 'distance',
+          distance_km: 20,
           start_coord: [-105, 40],
         },
         3,
       );
     });
 
-    expect(result.current.suggestions.length).toBe(3);
+    expect(result.current.suggestions.map((s) => s.stats.distance_km)).toEqual([20, 21]);
+    expect(result.current.suggestions.every((s) => s.limits?.passes)).toBe(true);
   });
 
   it('clearSuggestions empties the list and resets the error', async () => {
@@ -302,7 +310,8 @@ describe('selecting a suggestion commits its own shape', () => {
       await result.current.generate(
         {
           goal: 'endurance',
-          duration_minutes: 60,
+          target_mode: 'distance',
+          distance_km: 21,
           start_coord: [-105, 40],
           route_shape: 'round_trip',
         },
@@ -356,5 +365,113 @@ describe('store sync for the displayed ETA', () => {
     });
 
     expect(useRouteBuilderStore.getState().trainingGoal).toBe('endurance');
+  });
+});
+
+describe('hard limits', () => {
+  // Dense enough (≈100 m spacing) for the way matcher.
+  const dense: [number, number][] = Array.from({ length: 60 }, (_, i) => [-105 + i * 0.001, 40]);
+  const routeOf = (distance: number) => ({ ...makeRb1Route(distance, 300), coordinates: dense });
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useRouteBuilderStore.setState({ aiSuggestions: [], aiLimitCheck: null } as never);
+  });
+
+  const quiet = vi.fn(async (coords: ReadonlyArray<readonly [number, number]>) => ({
+    ways: [{ id: 1, geometry: coords as [number, number][], tags: { highway: 'residential' } }],
+    source: 'overpass' as const,
+  }));
+  const busy = vi.fn(async (coords: ReadonlyArray<readonly [number, number]>) => ({
+    ways: [{ id: 1, geometry: coords as [number, number][], tags: { highway: 'primary', maxspeed: '55 mph' } }],
+    source: 'overpass' as const,
+  }));
+  const ask = { goal: 'endurance', target_mode: 'distance' as const, distance_km: 40, start_coord: [-105, 40] as [number, number], route_profile: 'road' as const, route_shape: 'loop' as const, comfort_level: 2 as const, traffic_tolerance: 'low' as const };
+
+  it('checks comfort before offering a route and records the check when applied', async () => {
+    mockGenerate.mockResolvedValue([routeOf(41)]);
+    const { result } = renderHook(() => useAIGeneration({ gateDeps: { fetchCorridorWays: quiet } }));
+    await act(async () => {
+      await result.current.generate(ask);
+    });
+    expect(result.current.suggestions).toHaveLength(1);
+    act(() => {
+      result.current.selectSuggestion(0);
+    });
+    const check = useRouteBuilderStore.getState().aiLimitCheck as { result: { passes: boolean }; offLimits: boolean };
+    expect(check.result.passes).toBe(true);
+    expect(check.offLimits).toBe(false);
+  });
+
+  it('offers nothing when no route meets the limits, then shows the closest on request', async () => {
+    mockGenerate.mockResolvedValue([routeOf(60), routeOf(43)]);
+    const { result } = renderHook(() => useAIGeneration({ gateDeps: { fetchCorridorWays: busy } }));
+    await act(async () => {
+      await result.current.generate(ask);
+    });
+    expect(result.current.suggestions).toEqual([]);
+    expect(result.current.limitMiss?.closest.stats.distance_km).toBe(43);
+    expect(result.current.limitMiss?.summary).toMatch(/Comfort 2/);
+    expect(result.current.limitMiss?.comfortLoopEligible).toBe(true);
+    act(() => {
+      result.current.showClosest();
+    });
+    expect(result.current.suggestions).toHaveLength(1);
+    expect(result.current.limitMiss).toBeNull();
+    act(() => {
+      result.current.selectSuggestion(0);
+    });
+    expect((useRouteBuilderStore.getState().aiLimitCheck as { offLimits: boolean }).offLimits).toBe(true);
+  });
+
+  it('never offers a stand-in route', async () => {
+    mockGenerate.mockResolvedValue([{ ...routeOf(40), isFallback: true, fallbackTier: 3 }]);
+    const { result } = renderHook(() => useAIGeneration({ gateDeps: { fetchCorridorWays: quiet } }));
+    await act(async () => {
+      await result.current.generate(ask);
+    });
+    expect(result.current.suggestions).toEqual([]);
+    expect(result.current.limitMiss?.summary).toMatch(/stand-in/);
+  });
+
+  it('tries a non-AI comfort loop when nothing met the limits', async () => {
+    mockGenerate.mockResolvedValue([routeOf(60)]);
+    const validation = { level: 2, passes: true, total_m: 40000, flaggedStretches: [], blockedStretches: [], segments: [] };
+    planLandingRoute.mockResolvedValue({
+      outcome: 'ok',
+      level: 2,
+      route: { level: 2, coordinates: dense, waypoints: [dense[0], dense[30]], distance_m: 41000, validation },
+      alternatives: [],
+      refusal: null,
+    });
+    const { result } = renderHook(() => useAIGeneration({ gateDeps: { fetchCorridorWays: busy } }));
+    await act(async () => {
+      await result.current.generate(ask);
+    });
+    expect(result.current.limitMiss?.comfortLoopEligible).toBe(true);
+    await act(async () => {
+      await result.current.tryComfortLoop();
+    });
+    expect(planLandingRoute.mock.calls[0][0]).toMatchObject({ start: [-105, 40], surface: 'road', comfortLevel: 2 });
+    expect(result.current.suggestions).toHaveLength(1);
+    expect(result.current.suggestions[0].nonAi).toBe(true);
+    expect(result.current.limitMiss).toBeNull();
+    act(() => {
+      result.current.selectSuggestion(0);
+    });
+    expect(useRouteBuilderStore.getState().routeOrigin).toBeNull();
+  });
+
+  it('says so when the comfort loop does not fit either', async () => {
+    mockGenerate.mockResolvedValue([routeOf(60)]);
+    planLandingRoute.mockResolvedValue({ outcome: 'refused', level: 2, route: null, alternatives: [], refusal: { message: 'x' } });
+    const { result } = renderHook(() => useAIGeneration({ gateDeps: { fetchCorridorWays: busy } }));
+    await act(async () => {
+      await result.current.generate(ask);
+    });
+    await act(async () => {
+      await result.current.tryComfortLoop();
+    });
+    expect(result.current.comfortLoopStatus).toBe('none');
+    expect(result.current.suggestions).toEqual([]);
   });
 });

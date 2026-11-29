@@ -22,6 +22,11 @@ function makeGen(overrides: Partial<UseAIGenerationReturn> = {}): UseAIGeneratio
     generate: vi.fn().mockResolvedValue(undefined),
     selectSuggestion: vi.fn(),
     clearSuggestions: vi.fn(),
+    limitMiss: null,
+    showClosest: vi.fn(),
+    tryComfortLoop: vi.fn(),
+    comfortLoopStatus: 'idle',
+    reportLimitMiss: vi.fn(),
     ...overrides,
   };
 }

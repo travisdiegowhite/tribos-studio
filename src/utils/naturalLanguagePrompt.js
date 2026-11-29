@@ -338,6 +338,9 @@ RULES:
    surfaceType: "gravel" — the router needs the gravel profile to find unpaved roads. Use "mixed"
    only when the rider explicitly wants a balance with no gravel emphasis, and "paved" for road-only.
 7. Give each plan a short human name and a one-line rationale.
+8. Extract the climbing the rider asked for, in meters, when stated ("about 800 m of climbing" →
+   climb_m: 800, climbMode: "about"; "under 2000 ft" → climb_m: 610, climbMode: "max"; "at least
+   1000 m" → climbMode: "min"), else climb_m: null and climbMode: null. Pick waypoints that fit it.
 
 Return ONLY this JSON (no prose):
 {
@@ -345,6 +348,8 @@ Return ONLY this JSON (no prose):
   "distance_km": number or null,
   "surfaceType": "gravel|paved|mixed",
   "gravelTargetPct": number 0-100 or null,
+  "climb_m": number or null,
+  "climbMode": "about|max|min or null",
   "routeType": "loop|out_back|point_to_point",
   "routes": [
     {
@@ -362,6 +367,8 @@ User: "Loop heading east and north, 50% gravel, 40-50 miles" (starting near Long
   "distance_km": 72.4,
   "surfaceType": "gravel",
   "gravelTargetPct": 50,
+  "climb_m": null,
+  "climbMode": null,
   "routeType": "loop",
   "routes": [
     { "name": "Hygiene–Berthoud Gravel", "rationale": "County gravel north to Hygiene then Berthoud, paved return.", "waypoints": ["Hygiene", "Berthoud", "Campion"] },
@@ -378,7 +385,7 @@ User: "Loop heading east and north, 50% gravel, 40-50 miles" (starting near Long
  *
  * @param {string} responseText
  * @returns {{direction: string|null, distance_km: number|null, surfaceType: string,
- *   gravelTargetPct: number|null, routeType: string, routes: Array<{name: string, rationale: string, waypoints: string[]}>}}
+ *   gravelTargetPct: number|null, climb_m: number|null, climbMode: 'about'|'max'|'min'|null, routeType: string, routes: Array<{name: string, rationale: string, waypoints: string[]}>}}
  */
 export function parseRoutePlanningResponse(responseText) {
   const jsonMatch = responseText.match(/\{[\s\S]*\}/);
@@ -411,6 +418,11 @@ export function parseRoutePlanningResponse(responseText) {
         : null,
     surfaceType: typeof parsed.surfaceType === 'string' ? parsed.surfaceType : 'mixed',
     gravelTargetPct,
+    climb_m:
+      typeof parsed.climb_m === 'number' && Number.isFinite(parsed.climb_m) && parsed.climb_m > 0
+        ? Math.round(parsed.climb_m)
+        : null,
+    climbMode: ['about', 'max', 'min'].includes(parsed.climbMode) ? parsed.climbMode : null,
     routeType: typeof parsed.routeType === 'string' ? parsed.routeType : 'loop',
     routes,
   };

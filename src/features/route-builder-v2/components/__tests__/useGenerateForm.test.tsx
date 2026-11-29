@@ -10,6 +10,11 @@ const generation = {
   generate: vi.fn(),
   selectSuggestion: vi.fn(),
   clearSuggestions: vi.fn(),
+  limitMiss: null,
+  showClosest: vi.fn(),
+  tryComfortLoop: vi.fn(),
+  comfortLoopStatus: 'idle',
+  reportLimitMiss: vi.fn(),
 } as unknown as UseAIGenerationReturn;
 
 describe('useGenerateForm summary surface label', () => {

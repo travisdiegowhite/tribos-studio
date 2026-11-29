@@ -342,6 +342,33 @@ describe('generatePlannedRouteCandidates', () => {
     expect(generateIterativeRoute).toHaveBeenCalledTimes(1);
   });
 
+  it('steers the router with the rider’s comfort level and avoid settings', async () => {
+    mockClaudePlan();
+    routeThroughWaypoints.mockImplementation(async (_s: unknown, names: string[]) => plannedRouteOf(72, names));
+    await generatePlannedRouteCandidates('ne loop', {
+      biasCoord: [-105, 40],
+      trafficTolerance: 'low',
+      comfortLevel: 2,
+      avoid: { unpaved: false, mainRoads: true },
+    });
+    const opts = routeThroughWaypoints.mock.calls[0][2] as { preferences: Record<string, unknown> };
+    expect(opts.preferences).toMatchObject({
+      comfortLevel: 2,
+      avoid: { unpaved: false, mainRoads: true },
+      routingPreferences: { trafficTolerance: 'low', comfortLevel: 2 },
+    });
+  });
+
+  it('stops at the guest daily cap instead of a second Claude call', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({ error: 'guest_generation_cap' }),
+    });
+    await expect(generatePlannedRouteCandidates('ne loop', { biasCoord: [-105, 40] })).rejects.toThrow('guest_generation_cap');
+    expect(parseRouteRequest).not.toHaveBeenCalled();
+  });
+
   it('throws NO_START when no start can be resolved', async () => {
     await expect(generatePlannedRouteCandidates('ne loop', {})).rejects.toThrow('NO_START');
   });

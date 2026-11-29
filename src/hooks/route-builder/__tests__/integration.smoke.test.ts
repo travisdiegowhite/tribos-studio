@@ -55,6 +55,9 @@ const mockGenerate = generateAIRoutes as unknown as ReturnType<typeof vi.fn>;
 function rb1Route() {
   return {
     name: 'AI Route',
+    // The generator reports how close it landed to the asked ride time; the
+    // limit check reads it (Phase 3 hard limits).
+    targetAccuracy: { mode: 'time', targetKm: null, achievedKm: 42, targetMinutes: 120, achievedMinutes: 118, error: 0.017, withinTolerance: true },
     distance: 42,
     elevationGain: 500,
     elevationLoss: 480,

@@ -610,3 +610,26 @@ describe('submitChatMessage — missed gravel ask', () => {
     expect(lastCall.text).not.toContain('short of');
   });
 });
+
+describe('submitChatMessage — hard limits', () => {
+  async function run(result: unknown) {
+    const onGenerateFromPrompt = vi.fn().mockResolvedValue(result);
+    const { args, append } = makeArgs({ input: 'build me a 60 km loop', hasRoute: false, onGenerateFromPrompt });
+    await submitChatMessage(args);
+    return append.mock.calls[append.mock.calls.length - 1][0].text as string;
+  }
+
+  it('says plainly when no route met the limits', async () => {
+    const text = await run({ ok: false, reason: 'limits_none_met', summary: 'Closest: 71 km (asked 60 km).' });
+    expect(text).toMatch(/^None of the routes met your limits\. Closest: 71 km \(asked 60 km\)\./);
+    expect(text).toMatch(/show the closest anyway/);
+  });
+
+  it('tells a guest at the daily cap to create an account', async () => {
+    expect(await run({ ok: false, reason: 'guest_cap' })).toMatch(/free account/);
+  });
+
+  it('notes that the route met the limits', async () => {
+    expect(await run({ ok: true, distance_km: 60, elevation_gain_m: 500, limits_checked: true })).toMatch(/It met your limits\./);
+  });
+});
