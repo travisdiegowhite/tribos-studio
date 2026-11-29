@@ -55,6 +55,14 @@ export interface ElevationPanelProps {
   onSelectRange?: (start_km: number, end_km: number) => void;
   /** A plain click (no drag) on the chart: inspect the road at that km. */
   onInspectKm?: (km: number) => void;
+  /** Labelled bands across the chart, e.g. the days of a multi-day split. */
+  bands?: ChartBand[] | null;
+}
+
+export interface ChartBand {
+  start_km: number;
+  end_km: number;
+  label: string;
 }
 
 export interface SectionMetrics {
@@ -224,6 +232,7 @@ export function ElevationPanel({
   onSelectClimb,
   onSelectRange,
   onInspectKm,
+  bands = null,
 }: ElevationPanelProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -510,6 +519,23 @@ export function ElevationPanel({
               />
             ))}
           </g>
+          {bands && bands.length > 1 && (
+            <g data-testid="rb2-elevation-day-bands">
+              {bands.map((b, i) => {
+                const x1 = scales.toX(Math.max(0, Math.min(b.start_km, scales.totalKm)));
+                const x2 = scales.toX(Math.max(0, Math.min(b.end_km, scales.totalKm)));
+                if (x2 - x1 <= 0) return null;
+                return (
+                  <g key={i}>
+                    <rect x={x1} y={0} width={x2 - x1} height={VIEW_H} fill={MAP_PALETTE.ink} fillOpacity={i % 2 === 0 ? 0.04 : 0.09} stroke="none" />
+                    {i > 0 && (
+                      <line x1={x1} y1={0} x2={x1} y2={VIEW_H} stroke={MAP_PALETTE.ink} strokeOpacity={0.55} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          )}
           {cues && cues.length > 0 && (
             <g data-testid="rb2-elevation-interval-bands">
               {cues.map((cue, i) => {
@@ -588,6 +614,27 @@ export function ElevationPanel({
             </g>
           )}
         </svg>
+
+        {/* Day labels for a multi-day split (HTML, like the altitude labels). */}
+        {bands && bands.length > 1 &&
+          bands.map((b, i) => (
+            <Text
+              key={`band-${i}`}
+              data-testid="rb2-elevation-day-label"
+              style={{
+                position: 'absolute',
+                top: 2,
+                left: `calc(${(Math.max(0, b.start_km) / scales.totalKm) * 100}% + 3px)`,
+                fontFamily: RB2_FONT.mono,
+                fontSize: 9,
+                fontWeight: 700,
+                color: RB2.textSecondary,
+                pointerEvents: 'none',
+              }}
+            >
+              {b.label}
+            </Text>
+          ))}
 
         {/* Altitude tick labels — HTML overlay (SVG text would stretch with
             preserveAspectRatio="none"). Sit just above their gridline. */}

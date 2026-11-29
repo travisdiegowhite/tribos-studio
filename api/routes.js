@@ -26,6 +26,71 @@ const supabase = getSupabaseAdmin();
 // routes.sport (migration 135) is applied by hand: every read and write of it
 // retries without the column if it is missing.
 const routesSport = optionalColumn('routes', 'sport');
+// routes.stages (migration 142): the multi-day split, same fail-soft rule.
+const routesStages = optionalColumn('routes', 'stages');
+
+/** A write that tolerates either hand-applied column being missing. */
+function writeRoute(record, run) {
+  return routesStages.write(record, (r) => routesSport.write(r, run));
+}
+
+const STAGE_MODES = new Set(['days', 'distance', 'climbing', 'time']);
+const STAGE_OVERNIGHT = new Set(['either', 'lodging', 'camping']);
+const STAGE_PLACE_CATEGORIES = new Set(['lodging', 'camping', 'groceries', 'water']);
+const MAX_STAGE_PLACES = 400;
+const MAX_STAGE_BREAKS = 30;
+
+const finite = (v) => typeof v === 'number' && Number.isFinite(v);
+const shortText = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : null);
+
+/**
+ * The multi-day split a client sent, trimmed to what we store
+ * (migration 142), or null when it's malformed.
+ */
+export function normalizeStages(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const st = raw.settings;
+  if (!st || !STAGE_MODES.has(st.mode) || !finite(st.value) || st.value <= 0 || st.value > 100000) return null;
+  const overnight = STAGE_OVERNIGHT.has(st.overnight) ? st.overnight : 'either';
+  let places = null;
+  if (Array.isArray(raw.places)) {
+    places = raw.places
+      .filter(
+        (p) =>
+          p &&
+          STAGE_PLACE_CATEGORIES.has(p.category) &&
+          finite(p.lat) && Math.abs(p.lat) <= 90 &&
+          finite(p.lon) && Math.abs(p.lon) <= 180 &&
+          finite(p.km) && p.km >= 0 &&
+          finite(p.offRoute_m) && p.offRoute_m >= 0,
+      )
+      .slice(0, MAX_STAGE_PLACES)
+      .map((p) => ({
+        id: shortText(String(p.id ?? ''), 64) || '',
+        name: shortText(p.name, 120) || '',
+        category: p.category,
+        lat: p.lat,
+        lon: p.lon,
+        km: Math.round(p.km * 1000) / 1000,
+        offRoute_m: Math.round(p.offRoute_m),
+        openingHours: shortText(p.openingHours, 200),
+        website: shortText(p.website, 300),
+      }));
+  }
+  const failedBreaks = Array.isArray(raw.failedBreaks)
+    ? raw.failedBreaks.filter((i) => Number.isInteger(i) && i >= 0 && i < MAX_STAGE_BREAKS).slice(0, MAX_STAGE_BREAKS)
+    : [];
+  const overrides = {};
+  if (raw.overrides && typeof raw.overrides === 'object') {
+    for (const [k, v] of Object.entries(raw.overrides).slice(0, MAX_STAGE_BREAKS)) {
+      const i = Number(k);
+      if (Number.isInteger(i) && i >= 0 && i < MAX_STAGE_BREAKS && finite(v) && v >= 0) overrides[String(i)] = v;
+    }
+  }
+  const geomKey = shortText(raw.geomKey, 64);
+  if (!geomKey) return null;
+  return { settings: { mode: st.mode, value: st.value, overnight }, places, failedBreaks, overrides, geomKey };
+}
 
 const RUN_SURFACES = new Set(['run', 'trail_run']);
 
@@ -210,12 +275,20 @@ async function saveRoute(req, res, userId, routeData) {
     if (Array.isArray(routeData.tags)) {
       routeRecord.tags = normalizeRouteTags(routeData.tags);
     }
+    // The multi-day split, like tags, only when the caller sends it: null
+    // clears it; a malformed one is ignored rather than failing the save.
+    if (routeData.stages === null) {
+      routeRecord.stages = null;
+    } else if (routeData.stages !== undefined) {
+      const stages = normalizeStages(routeData.stages);
+      if (stages) routeRecord.stages = stages;
+    }
 
     let result;
 
     if (routeData.id) {
       // Update existing route
-      const { data, error } = await routesSport.write(routeRecord, (record) =>
+      const { data, error } = await writeRoute(routeRecord, (record) =>
         supabase
           .from('routes')
           .update(record)
@@ -230,7 +303,7 @@ async function saveRoute(req, res, userId, routeData) {
       console.log(`✅ Updated route: ${result.id}`);
     } else {
       // Insert new route
-      const { data, error } = await routesSport.write(routeRecord, (record) =>
+      const { data, error } = await writeRoute(routeRecord, (record) =>
         supabase
           .from('routes')
           .insert(record)
@@ -307,9 +380,9 @@ async function getRoute(req, res, userId, routeId) {
         geometry, waypoints,
         start_latitude, start_longitude, end_latitude, end_longitude,
         route_type, difficulty_rating, training_goal, surface_type, sport,
-        generated_by, is_private, visibility,
+        generated_by, is_private, visibility, stages,
         created_at, updated_at`,
-      (columns) => supabase.from('routes').select(columns).eq('id', routeId).single(),
+      (columns) => routesStages.select(columns, (c) => supabase.from('routes').select(c).eq('id', routeId).single()),
     );
 
     if (error) {

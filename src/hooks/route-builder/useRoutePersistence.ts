@@ -7,6 +7,7 @@
  * persistence never went through the executor adapter.
  */
 import { useCallback, useState } from 'react';
+import { geometryKey } from '../../utils/wayTags';
 import { useRouteBuilderStore } from '../../stores/routeBuilderStore';
 import * as routesService from '../../utils/routesService';
 import { exportAndDownloadRoute, generateFIT } from '../../utils/routeExport';
@@ -59,6 +60,16 @@ interface SavedRouteRow {
   /** routes.sport (migration 135); the API infers it when the column is missing. */
   sport?: string | null;
   generated_by?: string | null;
+  /** routes.stages (migration 142): the multi-day split, when saved. */
+  stages?: unknown;
+}
+
+/** The store's multi-day split, if it was made for this geometry (else null: cleared on save). */
+function stagesForSave(geometry: unknown): unknown {
+  const plan = useRouteBuilderStore.getState().stagePlan as { geomKey?: string } | null;
+  const coords = (geometry as { coordinates?: number[][] } | null)?.coordinates;
+  if (!plan || !Array.isArray(coords) || coords.length < 2) return null;
+  return plan.geomKey === geometryKey(coords) ? plan : null;
 }
 
 const saveRoute = routesService.saveRoute as (data: unknown) => Promise<SavedRouteRow>;
@@ -250,6 +261,7 @@ export function useRoutePersistence(): UseRoutePersistenceReturn {
           sport,
           generated_by: generatedByForOrigin(routeOrigin),
           waypoints: waypoints?.length ? waypoints : null,
+          stages: stagesForSave(routeGeometry),
         };
         const saved = await saveRoute(routeData);
         const isNew = !savedRouteId;
@@ -312,6 +324,8 @@ export function useRoutePersistence(): UseRoutePersistenceReturn {
           waypoints: route.waypoints ?? [],
           source: 'loaded',
           origin: route.generated_by === 'ai' ? 'ai' : null,
+          // The saved multi-day split, or none.
+          stagePlan: route.stages ?? null,
         });
         // Reopen on the route's own profile and sport, so a saved run is
         // edited as a run (the store kept whatever was last used before).

@@ -87,7 +87,7 @@ import {
   type FormPanelControl,
   type RouteCheckpoint,
 } from '../features/route-builder-v2/chat';
-import { Stack as StackIcon, MapPin, FolderOpen, MagnifyingGlass, CloudSun, ForkKnife, Gauge, Barbell, PencilSimpleLine, ChartLineUp, FloppyDisk, ChatCircleDots, Compass, SlidersHorizontal, Signpost, ArrowsClockwise } from '@phosphor-icons/react';
+import { Stack as StackIcon, MapPin, FolderOpen, MagnifyingGlass, CloudSun, ForkKnife, Gauge, Barbell, PencilSimpleLine, ChartLineUp, FloppyDisk, ChatCircleDots, Compass, SlidersHorizontal, Signpost, ArrowsClockwise, CalendarDots } from '@phosphor-icons/react';
 import { CuesPanel } from '../features/route-builder-v2/components/CuesPanel';
 import { GuestSaveModal } from '../features/route-builder-v2/components/GuestSaveModal';
 import type { RouteCue as RouteCueType } from '../utils/routeCues';
@@ -109,6 +109,7 @@ import {
   type OutAndBackStats,
 } from '../features/route-builder-v2/edit/outAndBack';
 import { sliceLineByDistance } from '../utils/lineSlice';
+import { haversineMeters } from '../utils/distanceUnits';
 import { consumeSignupFromRoute } from '../features/route-builder-v2/telemetry/signupFromRoute';
 import { GradientLayer } from '../features/route-builder-v2/layers/GradientLayer';
 import { POILayer } from '../features/route-builder-v2/layers/POILayer';
@@ -124,6 +125,10 @@ import { LimitsMissCard, LimitsResultCard } from '../features/route-builder-v2/c
 import { geometryKey } from '../utils/wayTags';
 import { useRoadCorrections } from '../hooks/route-builder/useRoadCorrections';
 import { useWindPlanner } from '../hooks/route-builder/useWindPlanner';
+import { useStagePlan } from '../hooks/route-builder/useStagePlan';
+import { StagePlanPanel } from '../features/route-builder-v2/components/StagePlanPanel';
+import { StageLayer } from '../features/route-builder-v2/layers/StageLayer';
+import type { DayEta, ProfilePoint } from '../utils/stagePlanner';
 import { RoadCorrectionControls } from '../features/route-builder-v2/components/RoadCorrectionControls';
 import { correctionLine, type CorrectionKind, type FeltValue, type SurfaceValue } from '../utils/roadCorrections';
 import { RoadInspectorCard } from '../features/route-builder-v2/components/RoadInspectorCard';
@@ -196,7 +201,7 @@ const DEFAULT_VISIBILITY: LayerVisibilityState = {
 
 
 /** Rail panels that only make sense on a bike; hidden for a run. */
-const RIDE_ONLY_RAIL_IDS = new Set(['fuel', 'tire', 'roadprefs', 'loop']);
+const RIDE_ONLY_RAIL_IDS = new Set(['fuel', 'tire', 'roadprefs', 'loop', 'days']);
 
 const STATIC_RUN_OPENING: ChatMessage = {
   id: 'opening',
@@ -1904,6 +1909,82 @@ export default function RouteBuilder2() {
     />
   ) : null;
 
+  const speedProfile = useSpeedProfile();
+  // Multi-day split (Phase 3 item 5): each day's ETA from its own start, at
+  // the rider's pace, so fatigue resets overnight.
+  const stageEta = useCallback<DayEta>(
+    (p: ProfilePoint[]) => {
+      if (p.length < 2) return null;
+      try {
+        return calculatePersonalizedETA({
+          distanceKm: p[p.length - 1].distance_km,
+          elevationProfile: p.map((x) => ({ distance: x.distance_km, elevation: x.elevation_m })),
+          surfaceDistribution: surface.result?.summary.distribution,
+          speedProfile: (speedProfile ?? undefined) as object | undefined,
+          routeProfile,
+          trainingGoal,
+          thresholdPaceSec: runThresholdPaceSec,
+        }) as ReturnType<DayEta>;
+      } catch {
+        return null;
+      }
+    },
+    [surface.result, speedProfile, routeProfile, trainingGoal, runThresholdPaceSec],
+  );
+  // Elevation for the split: the analysed profile, else the route's own
+  // elevations (an imported GPX carries them even when the lookup fails).
+  const stageProfile = useMemo((): ProfilePoint[] | null => {
+    if (analysis.elevationProfile && analysis.elevationProfile.length >= 2) return analysis.elevationProfile;
+    const c = geometryForLayers?.coordinates as ReadonlyArray<readonly number[]> | undefined;
+    if (!c || c.length < 2 || !c.every((p) => Number.isFinite(p[2]))) return null;
+    const out: ProfilePoint[] = [{ distance_km: 0, elevation_m: c[0][2] }];
+    let km = 0;
+    for (let i = 1; i < c.length; i++) {
+      km += haversineMeters(c[i - 1][1], c[i - 1][0], c[i][1], c[i][0]) / 1000;
+      out.push({ distance_km: km, elevation_m: c[i][2] });
+    }
+    return out;
+  }, [analysis.elevationProfile, geometryForLayers]);
+  const stagePlan = useStagePlan({
+    geometry: isRun ? null : geometryForLayers,
+    profile: stageProfile,
+    total_km: routeStats?.distance_km ?? 0,
+    eta: stageEta,
+    routeName,
+  });
+  const [selectedStageDay, setSelectedStageDay] = useState<number | null>(null);
+  const stageDays = stagePlan.active ? stagePlan.days : [];
+  const stageCoords = geometryForLayers?.coordinates ?? null;
+  const stageBreakCoords = useMemo(
+    () =>
+      stageCoords
+        ? stagePlan.breaks_km
+            .map((km) => {
+              const part = sliceLineByDistance(stageCoords, 0, km * 1000);
+              return part[part.length - 1];
+            })
+            .filter((c): c is Coordinate => !!c)
+        : [],
+    [stageCoords, stagePlan.breaks_km],
+  );
+  const selectedDay = selectedStageDay != null ? stageDays[selectedStageDay] : null;
+  const selectedDayLine = useMemo(
+    () => (selectedDay && stageCoords ? sliceLineByDistance(stageCoords, selectedDay.start_km * 1000, selectedDay.end_km * 1000) : null),
+    [selectedDay, stageCoords],
+  );
+  const stageBands = stageDays.length > 1 ? stageDays.map((d) => ({ start_km: d.start_km, end_km: d.end_km, label: `D${d.index + 1}` })) : null;
+  const handleSelectStageDay = useCallback(
+    (index: number | null) => {
+      setSelectedStageDay(index);
+      const d = index != null ? stagePlan.days[index] : null;
+      if (d) fitRouteSlice(d.start_km * 1000, d.end_km * 1000);
+    },
+    [stagePlan.days, fitRouteSlice],
+  );
+  useEffect(() => {
+    if (selectedStageDay != null && selectedStageDay >= stageDays.length) setSelectedStageDay(null);
+  }, [selectedStageDay, stageDays.length]);
+
   // The map + its layers — shared by both layouts. Fills its container.
   const mapElement = (
     <Map
@@ -1934,6 +2015,9 @@ export default function RouteBuilder2() {
       }}
     >
       <ElevationHoverMarker geometry={geometryForLayers} />
+      {stageDays.length > 1 && (
+        <StageLayer days={stageDays} breakCoords={stageBreakCoords} selectedLine={selectedDayLine} />
+      )}
       <MapillaryLayer
         visible={imageryOn}
         selected={imagerySelection}
@@ -1997,7 +2081,6 @@ export default function RouteBuilder2() {
   // The rider's Strava speed profile personalizes the ETA (v1 parity). Shared
   // with AI generation's target-distance model via useSpeedProfile, so both
   // reason about the same pace; null until loaded.
-  const speedProfile = useSpeedProfile();
 
   // Terrain-, surface- and (when available) rider-speed-adjusted ride time
   // (v1 parity) — better than the router's raw duration. Falls back to the raw
@@ -2086,6 +2169,16 @@ export default function RouteBuilder2() {
     [map],
   );
   const quickLoopStart: Coordinate | null = (userLocation.coord as Coordinate | null) ?? (viewportCenter as Coordinate | null) ?? null;
+  const stageNode = (
+    <StagePlanPanel
+      plan={stagePlan}
+      hasRoute={hasRoute}
+      isImperial={isImperial}
+      selectedDay={selectedStageDay}
+      onSelectDay={handleSelectStageDay}
+    />
+  );
+
   const quickLoopNode = (
     <QuickLoopPanel
       start={quickLoopStart}
@@ -2398,6 +2491,13 @@ export default function RouteBuilder2() {
         panel: quickLoopNode,
       },
       {
+        id: 'days',
+        label: 'Days',
+        icon: <CalendarDots size={20} weight="duotone" />,
+        badge: stageDays.length > 1 ? stageDays.length : undefined,
+        panel: stageNode,
+      },
+      {
         id: 'roadprefs',
         label: 'Road prefs',
         icon: <SlidersHorizontal size={20} weight="duotone" />,
@@ -2566,6 +2666,7 @@ export default function RouteBuilder2() {
                       onSelectClimb={handleSelectClimb}
                       onSelectRange={handleSelectRange}
                       onInspectKm={handleInspectKm}
+                      bands={stageBands}
                     />
                   )}
                 </>
@@ -2772,6 +2873,7 @@ export default function RouteBuilder2() {
               onSelectClimb={handleSelectClimb}
                       onSelectRange={handleSelectRange}
                       onInspectKm={handleInspectKm}
+                      bands={stageBands}
             />
           )}
           {hasRoute && !!routeCues?.length && (
@@ -2779,6 +2881,7 @@ export default function RouteBuilder2() {
               <CuesPanel cues={routeCues as RouteCueType[] | null} isImperial={isImperial} />
             </Box>
           )}
+          {hasRoute && !isRun && <Box style={cardStyle}>{stageNode}</Box>}
           <RouteActionsPanel
             persistence={persistence}
             defaultName={routeName}

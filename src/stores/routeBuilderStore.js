@@ -23,6 +23,7 @@ const CLEARED_ROUTE = {
   routeCues: null,
   aiSuggestions: [],
   aiLimitCheck: null,
+  stagePlan: null,
   routingSource: null,
   routeOrigin: null,
   explicitDistanceKm: null,
@@ -115,6 +116,11 @@ const initialState = {
   // How the applied AI route measured against the rider's limits
   // ({ result: LimitResult, geomKey, offLimits }); not persisted.
   aiLimitCheck: null,
+
+  // Multi-day split (stagePlanner.ts / useStagePlan): settings, places found
+  // near the breaks, manual moves, and the geometry it was made for.
+  // Persisted, and saved with the route (routes.stages).
+  stagePlan: null,
 
   // Selected workout ID (we store ID, not the full object)
   selectedWorkoutId: null,
@@ -270,6 +276,7 @@ export const useRouteBuilderStore = create(
         lastSaved: Date.now()
       }),
       setAiLimitCheck: (check) => set({ aiLimitCheck: check }),
+      setStagePlan: (plan) => set({ stagePlan: plan, lastSaved: Date.now() }),
 
       // === Workout Actions ===
       setSelectedWorkoutId: (id) => set({
@@ -314,6 +321,9 @@ export const useRouteBuilderStore = create(
         waypoints: routeData.waypoints || [],
         routeCues: Array.isArray(routeData.cues) && routeData.cues.length > 0 ? routeData.cues : null,
         routingSource: routeData.source || null,
+        // A loaded route brings its saved multi-day split (routes.stages);
+        // history restores and other callers leave the current one alone.
+        ...(routeData.stagePlan !== undefined ? { stagePlan: routeData.stagePlan } : {}),
         // Only a caller that knows where the route came from (load, import,
         // draft restore) passes `origin`; history restores leave it alone.
         ...(routeData.origin !== undefined
@@ -412,6 +422,7 @@ export const useRouteBuilderStore = create(
         routeOrigin: state.routeOrigin,
         routeAvoid: state.routeAvoid,
         rideStartAt: state.rideStartAt,
+        stagePlan: state.stagePlan,
         builderMode: state.builderMode,
         lastSaved: state.lastSaved,
       }),
