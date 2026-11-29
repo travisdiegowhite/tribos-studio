@@ -356,7 +356,7 @@ export default function RouteBuilder2() {
     return undefined;
   }, [attachedWorkout, seedOverride, arrivalCtx, arrivalStartLocation]);
 
-  const generation = useAIGeneration();
+  const generation = useAIGeneration({ imperial: isImperial });
   const editing = useRouteEditing();
   const map = useMapInteraction();
   const persistence = useRoutePersistence();

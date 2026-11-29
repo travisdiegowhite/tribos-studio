@@ -22,6 +22,7 @@ const CLEARED_ROUTE = {
   waypoints: [],
   routeCues: null,
   aiSuggestions: [],
+  aiLimitCheck: null,
   routingSource: null,
   routeOrigin: null,
   explicitDistanceKm: null,
@@ -110,6 +111,10 @@ const initialState = {
 
   // AI suggestions (the generated route options)
   aiSuggestions: [],
+
+  // How the applied AI route measured against the rider's limits
+  // ({ result: LimitResult, geomKey, offLimits }); not persisted.
+  aiLimitCheck: null,
 
   // Selected workout ID (we store ID, not the full object)
   selectedWorkoutId: null,
@@ -264,6 +269,7 @@ export const useRouteBuilderStore = create(
         aiSuggestions: suggestions,
         lastSaved: Date.now()
       }),
+      setAiLimitCheck: (check) => set({ aiLimitCheck: check }),
 
       // === Workout Actions ===
       setSelectedWorkoutId: (id) => set({

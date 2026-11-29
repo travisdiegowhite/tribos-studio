@@ -12,9 +12,11 @@ import {
   type RouteLimits,
 } from '../routeLimits';
 
-const comfortOk = { passes: true, flaggedStretches: [], blockedStretches: [] } as unknown as ComfortValidation;
-const comfortFlagged = { passes: false, flaggedStretches: [{}, {}], blockedStretches: [] } as unknown as ComfortValidation;
-const comfortBlocked = { passes: false, flaggedStretches: [], blockedStretches: [{}] } as unknown as ComfortValidation;
+const seg = (confidence: string) => ({ length_m: 100, confidence });
+const v = (o: object) => ({ total_m: 1000, segments: Array.from({ length: 10 }, () => seg('tagged')), ...o }) as unknown as ComfortValidation;
+const comfortOk = v({ passes: true, flaggedStretches: [], blockedStretches: [] });
+const comfortFlagged = v({ passes: false, flaggedStretches: [{}, {}], blockedStretches: [] });
+const comfortBlocked = v({ passes: false, flaggedStretches: [], blockedStretches: [{}] });
 
 const base: RouteLimits = { distance_km: 60, duration_min: null, tolerance: 0.1, climb: null, minGravelPct: null, comfortLevel: 2 };
 
@@ -102,6 +104,20 @@ describe('checkRouteLimits', () => {
     expect(t.passes).toBe(true);
     expect(t.checks[0].text).toBe('2h 05m (asked 2h 00m)');
     expect(checkRouteLimits({ distance_km: 96.6, elevation_gain_m: 0, gravelPct: null, comfort: comfortOk }, base, { imperial: true }).checks[0].text).toMatch(/mi \(asked 37 mi\)/);
+  });
+
+  it('fails comfort when too much of the route matched no mapped road', () => {
+    const mostlyUnmatched = v({
+      passes: true,
+      flaggedStretches: [],
+      blockedStretches: [],
+      segments: [...Array.from({ length: 7 }, () => seg('tagged')), ...Array.from({ length: 3 }, () => seg('unmatched'))],
+    });
+    const r = checkRouteLimits({ distance_km: 60, elevation_gain_m: 0, gravelPct: null, comfort: mostlyUnmatched }, base);
+    expect(r.passes).toBe(false);
+    expect(r.checks[1].text).toBe('Couldn’t check comfort for 30% of the route');
+    const unmapped = v({ passes: true, flaggedStretches: [], blockedStretches: [], segments: Array.from({ length: 10 }, () => seg('unknown')) });
+    expect(checkRouteLimits({ distance_km: 60, elevation_gain_m: 0, gravelPct: null, comfort: unmapped }, base).passes).toBe(true);
   });
 
   it('never passes a stand-in route', () => {

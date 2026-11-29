@@ -38,6 +38,8 @@ export interface GateCandidate<T = unknown> {
   gravelPct?: number | null;
   taggedWays?: ReadonlyArray<TaggedWay> | null;
   isFallback?: boolean;
+  /** Already validated at the rider's level (the comfort ladder's own check). */
+  knownComfort?: ComfortValidation | null;
   /** The caller's own object, handed back untouched. */
   source: T;
 }
@@ -74,20 +76,21 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
 }
 
 async function measure<T>(c: GateCandidate<T>, limits: RouteLimits, deps: GateDeps) {
-  const needComfort = limits.comfortLevel != null;
+  const needComfort = limits.comfortLevel != null && !(c.knownComfort && c.knownComfort.level === limits.comfortLevel);
   const needGravel = limits.minGravelPct != null && c.gravelPct == null;
+  const known = c.knownComfort && c.knownComfort.level === limits.comfortLevel ? c.knownComfort : null;
   if (c.isFallback || (!needComfort && !needGravel) || c.coordinates.length < 2) {
-    return { comfort: null, gravelPct: c.gravelPct ?? null };
+    return { comfort: c.isFallback ? null : known, gravelPct: c.gravelPct ?? null };
   }
   const fetchWays = deps.fetchCorridorWays ?? defaultFetchCorridorWays;
   const corridor = await fetchWays(c.coordinates, { taggedWays: c.taggedWays ?? undefined });
-  if (!corridor || corridor.ways.length === 0) return { comfort: null, gravelPct: c.gravelPct ?? null };
-  const comfort = needComfort
-    ? validateComfortRoute(c.coordinates, corridor.ways, {
+  if (!corridor || corridor.ways.length === 0) return { comfort: known, gravelPct: c.gravelPct ?? null };
+  const comfort = !needComfort
+    ? known
+    : validateComfortRoute(c.coordinates, corridor.ways, {
         level: limits.comfortLevel!,
         extrasForWay: deps.extrasForWay,
-      })
-    : null;
+      });
   let gravelPct = c.gravelPct ?? null;
   if (needGravel) {
     const surface = analyzeRouteSurface(c.coordinates, corridor, deps.surfaceForWay ?? null);

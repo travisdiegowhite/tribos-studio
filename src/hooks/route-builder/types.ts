@@ -49,6 +49,10 @@ export interface RouteSnapshot {
    * and the shape that gets persisted must be the one the rider picked.
    */
   shape?: ResolvedRouteShape;
+  /** How the route measured against the rider's limits (AI generation, routeLimits.ts). */
+  limits?: import('../../utils/routeLimits').LimitResult;
+  /** A non-AI comfort loop offered when no AI route met the limits. */
+  nonAi?: boolean;
 }
 
 /**

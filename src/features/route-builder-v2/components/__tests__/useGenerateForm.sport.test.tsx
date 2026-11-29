@@ -12,6 +12,10 @@ function makeGeneration() {
     generate: vi.fn(),
     selectSuggestion: vi.fn(),
     clearSuggestions: vi.fn(),
+    limitMiss: null,
+    showClosest: vi.fn(),
+    tryComfortLoop: vi.fn(),
+    comfortLoopStatus: 'idle',
   } as unknown as UseAIGenerationReturn & { generate: ReturnType<typeof vi.fn> };
 }
 

@@ -9,7 +9,10 @@
  *   gravel     at least 70% of the asked share (asks of 20% or more);
  *              a surface we couldn't measure fails
  *   comfort    the comfort validator passes at the rider's level; no road
- *              data fails (decision 2026-11-29: missing data is never a pass)
+ *              data fails (decision 2026-11-29: missing data is never a pass),
+ *              and so does a route with more than 20% matched to no mapped
+ *              road. Roads whose speed limit isn't mapped stay "flag, don't
+ *              block" as in the validator (decision 2026-11-02).
  *
  * The gate (`routeLimitGate.ts`) measures; this module decides and words it.
  * Copy rule: no absolutes. Pure; browser and Node.
@@ -66,6 +69,8 @@ export const ROUTE_LIMIT_RULES = {
   climbAboutMinM: 100,
   flatMPerKm: 5,
   gravelShareOfAsk: 0.7,
+  /** Share of the route matched to no mapped road above which comfort can't be checked. */
+  maxUnmatchedShare: 0.2,
   gravelMinAskPct: 20,
 } as const;
 
@@ -251,8 +256,17 @@ export function checkRouteLimits(measure: RouteMeasure, limits: RouteLimits, uni
 
   if (limits.comfortLevel != null) {
     const v = measure.comfort;
+    const unmatched_m = v
+      ? v.segments.reduce((sum, s) => (s.confidence === 'unmatched' ? sum + s.length_m : sum), 0)
+      : 0;
     if (!v) {
       checks.push({ kind: 'comfort', ok: false, text: `Couldn’t check comfort (not enough road data)` });
+    } else if (v.total_m > 0 && unmatched_m / v.total_m > ROUTE_LIMIT_RULES.maxUnmatchedShare) {
+      checks.push({
+        kind: 'comfort',
+        ok: false,
+        text: `Couldn’t check comfort for ${Math.round((unmatched_m / v.total_m) * 100)}% of the route`,
+      });
     } else if (v.passes) {
       checks.push({ kind: 'comfort', ok: true, text: `Within Comfort ${limits.comfortLevel}` });
     } else {

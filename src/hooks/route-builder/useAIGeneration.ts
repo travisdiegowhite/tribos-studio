@@ -5,9 +5,16 @@
  * S2 rewire: replaces the previous executor-adapter call path with a
  * direct v1 service call. Elevation enrichment runs after generation
  * so Stadia/Mapbox-sourced routes don't surface 0m of climbing.
+ *
+ * Hard limits (Phase 3 item 4): every route the generator returns is
+ * measured against the rider's limits (routeLimits.ts, via the gate in
+ * routeLimitGate.ts) before it is offered. Only routes that meet them become
+ * suggestions. When none do, `limitMiss` says what missed and offers the
+ * closest (`showClosest`, labelled as not meeting the limits) and, for a
+ * loop, a non-AI comfort loop (`tryComfortLoop`, the landing's ladder).
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useRouteBuilderStore } from '../../stores/routeBuilderStore';
 import { generateAIRoutes } from '../../utils/aiRouteGenerator.js';
 import { supabase } from '../../lib/supabase';
@@ -18,6 +25,12 @@ import { loadSpeedProfile } from './useSpeedProfile';
 import { loadRunThresholdPace } from './useRunPace';
 import { isRunProfile } from '../../utils/runProfiles.js';
 import { flatSpeedKmh } from '../../utils/routeTargets.js';
+import { limitsFromForm, missSummary, type LimitResult, type RouteLimits } from '../../utils/routeLimits';
+import { gateCandidates, MAX_GATED, type GateDeps } from '../../utils/routeLimitGate';
+import { planLandingRoute } from '../../features/routing-landing/landingEngine';
+import { geometryKey } from '../../utils/wayTags';
+import type { ComfortLevel } from '../../utils/comfortLevels';
+import type { TaggedWay } from '../../utils/wayTags';
 import type {
   GenerationFormInput,
   ResolvedRouteShape,
@@ -40,6 +53,46 @@ interface Rb1RouteResult {
   routeType?: string | null;
   /** How close it landed to the requested time or distance. */
   targetAccuracy?: TargetAccuracy | null;
+  taggedWays?: TaggedWay[] | null;
+  /** Set by the heuristic fallback (routeGenerationFallback.ts). */
+  isFallback?: boolean;
+  fallbackTier?: number;
+  source?: string;
+}
+
+/**
+ * A route the generator made up rather than routed: the tier-3 straight-line
+ * out-and-back and the mock routes. Tier 1 and 2 fallbacks are real routed
+ * loops and are checked like any other route.
+ */
+export function isStandInRoute(route: Rb1RouteResult): boolean {
+  if (route.isFallback && route.fallbackTier === 3) return true;
+  return /mock/i.test(route.source ?? '');
+}
+
+/** The applied AI route's check, tied to its geometry so a hand edit hides it. */
+export interface AiLimitCheck {
+  result: LimitResult;
+  geomKey: string;
+  /** True for "Show closest anyway": the route doesn't meet the limits. */
+  offLimits: boolean;
+}
+
+export interface LimitMiss {
+  closest: RouteSnapshot;
+  summary: string;
+  /** A non-AI comfort loop can be tried (loop asks, rides, start known). */
+  comfortLoopEligible: boolean;
+}
+
+interface ComfortLoopRequest {
+  start: [number, number];
+  targetDistance_km: number;
+  level: ComfortLevel;
+  surface: 'road' | 'gravel';
+  limits: RouteLimits;
+  durationMinutes: number;
+  kmh: number;
 }
 
 /**
@@ -129,9 +182,29 @@ export interface UseAIGenerationReturn {
   generate: (input: GenerationFormInput, count?: 1 | 3) => Promise<void>;
   selectSuggestion: (index: number) => RouteSnapshot | null;
   clearSuggestions: () => void;
+  /** Set when no route met the rider's limits. */
+  limitMiss: LimitMiss | null;
+  /** Apply the closest route anyway, labelled as not meeting the limits. */
+  showClosest: () => void;
+  /** Try a non-AI comfort loop (no Claude call) for the same ask. */
+  tryComfortLoop: () => Promise<void>;
+  comfortLoopStatus: 'idle' | 'running' | 'none';
 }
 
-export function useAIGeneration(): UseAIGenerationReturn {
+export interface UseAIGenerationOptions {
+  /** Rider's units, for the limit check wording. */
+  imperial?: boolean;
+  /** Test seam / rider corrections for the gate. */
+  gateDeps?: GateDeps;
+}
+
+export function useAIGeneration(options: UseAIGenerationOptions = {}): UseAIGenerationReturn {
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const [limitMiss, setLimitMiss] = useState<LimitMiss | null>(null);
+  const [comfortLoopStatus, setComfortLoopStatus] = useState<'idle' | 'running' | 'none'>('idle');
+  const loopRequestRef = useRef<ComfortLoopRequest | null>(null);
+  const setAiLimitCheck = useRouteBuilderStore((s) => s.setAiLimitCheck) as (c: AiLimitCheck | null) => void;
   const [isGenerating, setIsGenerating] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   const [guestCapHit, setGuestCapHit] = useState(false);
@@ -157,6 +230,9 @@ export function useAIGeneration(): UseAIGenerationReturn {
       setIsGenerating(true);
       setLastError(null);
       setGuestCapHit(false);
+      setLimitMiss(null);
+      setComfortLoopStatus('idle');
+      loopRequestRef.current = null;
       const startedAt = Date.now();
       trackRb2('generation_started', { count });
 
@@ -219,9 +295,11 @@ export function useAIGeneration(): UseAIGenerationReturn {
 
       try {
         const rb1Routes = (await generateAIRoutes(params, null)) as Rb1RouteResult[];
-        const snapshots = (rb1Routes ?? [])
-          .map((r) => toRouteSnapshot(r, durationMinutes, input.route_shape))
-          .filter((s): s is RouteSnapshot => s !== null);
+        const built = (rb1Routes ?? [])
+          .slice(0, MAX_GATED)
+          .map((r) => ({ route: r, snapshot: toRouteSnapshot(r, durationMinutes, input.route_shape) }))
+          .filter((x): x is { route: Rb1RouteResult; snapshot: RouteSnapshot } => x.snapshot !== null);
+        const snapshots = built.map((x) => x.snapshot);
 
         if (snapshots.length === 0) {
           const message = 'No routes generated — try a different start point or duration.';
@@ -234,14 +312,61 @@ export function useAIGeneration(): UseAIGenerationReturn {
           return;
         }
 
-        const toKeep = count === 3 ? snapshots.slice(0, 3) : snapshots.slice(0, 1);
-        // Pad to `count` if v1 returned fewer.
-        while (toKeep.length < count) toKeep.push(toKeep[toKeep.length - 1]);
-
-        const enriched = await Promise.all(
-          toKeep.map((s) => enrichRouteElevation(s)),
+        // Every route is measured against the rider's limits; only the ones
+        // that meet them are offered (Phase 3 item 4).
+        const enriched = await Promise.all(snapshots.map((s) => enrichRouteElevation(s)));
+        const kmh = flatSpeedKmh({ goal: input.goal, routeProfile: input.route_profile ?? 'road', thresholdPaceSec: runThresholdPaceSec });
+        const limits = limitsFromForm(input, isRun ? null : input.comfort_level ?? null);
+        const gated = await gateCandidates(
+          enriched.map((snap, i) => {
+            const route = built[i].route;
+            return {
+              coordinates: snap.geometry,
+              distance_km: snap.stats.distance_km,
+              elevation_gain_m: snap.stats.elevation_gain_m,
+              duration_min: route.targetAccuracy?.achievedMinutes ?? (kmh > 0 ? (snap.stats.distance_km / kmh) * 60 : null),
+              taggedWays: route.taggedWays ?? null,
+              isFallback: isStandInRoute(route),
+              source: snap,
+            };
+          }),
+          limits,
+          { units: { imperial: !!optionsRef.current.imperial }, ...optionsRef.current.gateDeps },
         );
-        setAiSuggestions(enriched);
+        const withLimits = gated.map((g) => ({ ...g.candidate.source, limits: g.limits }));
+        const passing = withLimits.filter((s) => s.limits.passes);
+        trackRb2('ai_limits_checked', {
+          path: 'form',
+          candidates: gated.length,
+          passed: passing.length,
+          misses: gated.flatMap((g) => g.limits.checks.filter((c) => !c.ok).map((c) => c.kind)).join(','),
+        });
+        const loopAsk = !input.route_shape || input.route_shape === 'loop' || input.route_shape === 'round_trip';
+        const targetKm = limits.distance_km ?? (kmh > 0 ? (durationMinutes / 60) * kmh : null);
+        if (!isRun && loopAsk && targetKm && input.comfort_level) {
+          loopRequestRef.current = {
+            start: [input.start_coord[0], input.start_coord[1]],
+            targetDistance_km: targetKm,
+            level: input.comfort_level,
+            surface: input.route_profile === 'gravel' || input.route_profile === 'mtb' ? 'gravel' : 'road',
+            limits,
+            durationMinutes,
+            kmh,
+          };
+        }
+        if (passing.length === 0) {
+          setAiSuggestions([]);
+          const closest = withLimits[0];
+          setLimitMiss({
+            closest,
+            summary: missSummary(closest.limits),
+            comfortLoopEligible: !!loopRequestRef.current,
+          });
+          trackRb2('ai_limits_none_met', { path: 'form', candidates: gated.length });
+        }
+        const keep = count === 3 ? passing.slice(0, 3) : passing;
+        if (keep.length > 0) setAiSuggestions(keep);
+        const enrichedFirst = keep[0] ?? null;
         // Keep the store profile in sync with what generation actually used —
         // the summary chip reads it, and manual edit re-snaps route with it.
         if (input.route_profile) {
@@ -277,7 +402,8 @@ export function useAIGeneration(): UseAIGenerationReturn {
           sport: isRun ? 'running' : 'cycling',
           duration_ms: Date.now() - startedAt,
           provider_used: 'rb1-generator',
-          successes: enriched.length,
+          successes: keep.length,
+          met_limits: !!enrichedFirst,
           failures: 0,
           is_guest: !userId,
           // How close the route landed to what was asked for. The builder
@@ -333,18 +459,91 @@ export function useAIGeneration(): UseAIGenerationReturn {
       );
       setRouteCues(chosen.cues ?? null);
       if (chosen.shape) setRouteType(chosen.shape);
-      // Saved as routes.generated_by = 'ai' so the library can tell.
-      setRouteOrigin('ai');
+      // Saved as routes.generated_by = 'ai' so the library can tell; a
+      // non-AI comfort loop is not.
+      setRouteOrigin(chosen.nonAi ? null : 'ai');
       setBuilderMode('editing');
+      setAiLimitCheck(
+        chosen.limits
+          ? { result: chosen.limits, geomKey: geometryKey(chosen.geometry), offLimits: !chosen.limits.passes }
+          : null,
+      );
       return chosen;
     },
-    [suggestions, setRouteGeometry, setRouteStats, setWaypoints, setRouteCues, setRouteType, setRouteOrigin, setBuilderMode],
+    [suggestions, setRouteGeometry, setRouteStats, setWaypoints, setRouteCues, setRouteType, setRouteOrigin, setBuilderMode, setAiLimitCheck],
   );
+
+  const showClosest = useCallback(() => {
+    const miss = limitMiss;
+    if (!miss) return;
+    // As the only suggestion, so the auto-apply and the switcher see it.
+    setAiSuggestions([miss.closest]);
+    setLimitMiss(null);
+    trackRb2('ai_limits_show_closest', {});
+  }, [limitMiss, setAiSuggestions]);
+
+  const tryComfortLoop = useCallback(async () => {
+    const req = loopRequestRef.current;
+    if (!req) return;
+    setComfortLoopStatus('running');
+    try {
+      const plan = await planLandingRoute({
+        start: req.start,
+        distanceMi: req.targetDistance_km / 1.609344,
+        surface: req.surface,
+        comfortLevel: req.level,
+      });
+      const options_ = [plan.route, ...plan.alternatives].filter(
+        (c): c is NonNullable<typeof c> => !!c && c.level === req.level,
+      );
+      const snaps = await Promise.all(
+        options_.map(async (c) => {
+          const snap = snapshotFromGeneratedRoute({
+            coordinates: c.coordinates.map(([lng, lat]) => [lng, lat] as [number, number]),
+            distance_km: c.distance_m / 1000,
+            elevation_gain_m: 0,
+            elevation_loss_m: 0,
+            duration_s: req.kmh > 0 ? (c.distance_m / 1000 / req.kmh) * 3600 : 0,
+            cues: null,
+            shape: 'loop',
+          });
+          return snap ? { c, snap: await enrichRouteElevation(snap) } : null;
+        }),
+      );
+      const valid = snaps.filter((x): x is NonNullable<typeof x> => !!x);
+      const gated = await gateCandidates(
+        valid.map(({ c, snap }) => ({
+          coordinates: snap.geometry,
+          distance_km: snap.stats.distance_km,
+          elevation_gain_m: snap.stats.elevation_gain_m,
+          duration_min: snap.stats.duration_s / 60,
+          knownComfort: c.validation,
+          source: snap,
+        })),
+        req.limits,
+        { units: { imperial: !!optionsRef.current.imperial }, ...optionsRef.current.gateDeps },
+      );
+      const best = gated.find((g) => g.limits.passes);
+      trackRb2('ai_limits_comfort_loop', { outcome: best ? 'ok' : plan.outcome });
+      if (!best) {
+        setComfortLoopStatus('none');
+        return;
+      }
+      setLimitMiss(null);
+      setComfortLoopStatus('idle');
+      setAiSuggestions([{ ...best.candidate.source, limits: best.limits, nonAi: true }]);
+    } catch {
+      setComfortLoopStatus('none');
+      trackRb2('ai_limits_comfort_loop', { outcome: 'error' });
+    }
+  }, [setAiSuggestions]);
 
   const clearSuggestions = useCallback(() => {
     setAiSuggestions([]);
     setLastError(null);
     setGuestCapHit(false);
+    setLimitMiss(null);
+    setComfortLoopStatus('idle');
   }, [setAiSuggestions]);
 
   return {
@@ -355,5 +554,9 @@ export function useAIGeneration(): UseAIGenerationReturn {
     generate,
     selectSuggestion,
     clearSuggestions,
+    limitMiss,
+    showClosest,
+    tryComfortLoop,
+    comfortLoopStatus,
   };
 }
