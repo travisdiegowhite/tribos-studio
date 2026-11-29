@@ -14,6 +14,7 @@ const generation = {
   showClosest: vi.fn(),
   tryComfortLoop: vi.fn(),
   comfortLoopStatus: 'idle',
+  reportLimitMiss: vi.fn(),
 } as unknown as UseAIGenerationReturn;
 
 describe('useGenerateForm summary surface label', () => {

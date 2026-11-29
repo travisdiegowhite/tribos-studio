@@ -85,7 +85,7 @@ export interface LimitMiss {
   comfortLoopEligible: boolean;
 }
 
-interface ComfortLoopRequest {
+export interface ComfortLoopRequest {
   start: [number, number];
   targetDistance_km: number;
   level: ComfortLevel;
@@ -189,6 +189,8 @@ export interface UseAIGenerationReturn {
   /** Try a non-AI comfort loop (no Claude call) for the same ask. */
   tryComfortLoop: () => Promise<void>;
   comfortLoopStatus: 'idle' | 'running' | 'none';
+  /** The chat path's way into the same miss state (no route met the limits). */
+  reportLimitMiss: (closest: RouteSnapshot, loop: ComfortLoopRequest | null) => void;
 }
 
 export interface UseAIGenerationOptions {
@@ -538,6 +540,16 @@ export function useAIGeneration(options: UseAIGenerationOptions = {}): UseAIGene
     }
   }, [setAiSuggestions]);
 
+  const reportLimitMiss = useCallback((closest: RouteSnapshot, loop: ComfortLoopRequest | null) => {
+    loopRequestRef.current = loop;
+    setComfortLoopStatus('idle');
+    setLimitMiss({
+      closest,
+      summary: closest.limits ? missSummary(closest.limits) : '',
+      comfortLoopEligible: !!loop,
+    });
+  }, []);
+
   const clearSuggestions = useCallback(() => {
     setAiSuggestions([]);
     setLastError(null);
@@ -558,5 +570,6 @@ export function useAIGeneration(options: UseAIGenerationOptions = {}): UseAIGene
     showClosest,
     tryComfortLoop,
     comfortLoopStatus,
+    reportLimitMiss,
   };
 }

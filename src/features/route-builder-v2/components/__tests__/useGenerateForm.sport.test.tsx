@@ -16,6 +16,7 @@ function makeGeneration() {
     showClosest: vi.fn(),
     tryComfortLoop: vi.fn(),
     comfortLoopStatus: 'idle',
+    reportLimitMiss: vi.fn(),
   } as unknown as UseAIGenerationReturn & { generate: ReturnType<typeof vi.fn> };
 }
 

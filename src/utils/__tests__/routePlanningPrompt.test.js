@@ -69,3 +69,16 @@ describe('parseRoutePlanningResponse', () => {
     expect(() => parseRoutePlanningResponse('no json here')).toThrow();
   });
 });
+
+describe('climbing in the plan (hard limits)', () => {
+  it('asks for climb_m / climbMode and parses them', () => {
+    const prompt = buildRoutePlanningPrompt('60 km loop under 800 m of climbing', {});
+    expect(prompt).toContain('climb_m');
+    const plan = parseRoutePlanningResponse(JSON.stringify({ distance_km: 60, climb_m: 812.4, climbMode: 'max', routes: [{ name: 'A', waypoints: ['X'] }] }));
+    expect(plan.climb_m).toBe(812);
+    expect(plan.climbMode).toBe('max');
+    const none = parseRoutePlanningResponse(JSON.stringify({ climb_m: -3, climbMode: 'lots', routes: [{ name: 'A', waypoints: ['X'] }] }));
+    expect(none.climb_m).toBeNull();
+    expect(none.climbMode).toBeNull();
+  });
+});

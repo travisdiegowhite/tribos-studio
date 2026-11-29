@@ -49,8 +49,16 @@ export type GenerateOutcome =
        * Indexes line up with the `aiSuggestions` store.
        */
       options?: RouteOptionSummary[];
+      /** Every route shown met the rider's limits (routeLimits.ts). */
+      limits_checked?: boolean;
     }
-  | { ok: false; reason: 'no_start' | string };
+  | {
+      ok: false;
+      /** 'limits_none_met': routes were built but none met the rider's limits. */
+      reason: 'no_start' | 'guest_cap' | 'limits_none_met' | string;
+      /** For limits_none_met: what the closest missed. */
+      summary?: string;
+    };
 
 export interface SubmitChatMessageArgs {
   input: string;
@@ -165,13 +173,18 @@ export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<vo
             })()
           : '';
         const hasAlternatives = (result.options?.length ?? 0) > 1;
+        const limitsNote = result.limits_checked
+          ? hasAlternatives
+            ? ' Each one met your limits.'
+            : ' It met your limits.'
+          : '';
 
         if (hasAlternatives && result.options) {
           const heading = result.options[0].direction_label
             ? ` heading ${result.options[0].direction_label.toLowerCase()}`
             : '';
           const appliedName = result.name ? ` '${result.name}'` : ' the best match';
-          const assistantText = `Planned ${result.options.length} routes${heading} — applied${appliedName} (${appliedStats})${familiarityNote}. Tap a card to switch.${shortfallNote}`;
+          const assistantText = `Planned ${result.options.length} routes${heading} — applied${appliedName} (${appliedStats})${familiarityNote}.${limitsNote} Tap a card to switch.${shortfallNote}`;
           append({
             role: 'assistant',
             text: assistantText,
@@ -200,7 +213,7 @@ export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<vo
         } else {
           const assistantText = result.gravel_shortfall
             ? `Built you a ${fmtKm(result.distance_km)} route — ${fmtM(result.elevation_gain_m)} climbing${gravelNote}${familiarityNote}.${shortfallNote}`
-            : `Built you a ${fmtKm(result.distance_km)} route — ${fmtM(result.elevation_gain_m)} climbing${gravelNote}${familiarityNote}. Want me to tweak it?`;
+            : `Built you a ${fmtKm(result.distance_km)} route — ${fmtM(result.elevation_gain_m)} climbing${gravelNote}${familiarityNote}.${limitsNote} Want me to tweak it?`;
           append({ role: 'assistant', text: assistantText });
           trackRb2('chat_route_generated', {
             input_length: trimmed.length,
@@ -209,6 +222,18 @@ export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<vo
           });
           if (persistTurn) await persistTurn(trimmed, assistantText);
         }
+      } else if (result.reason === 'limits_none_met') {
+        const text = `None of the routes met your limits. ${result.summary ?? ''} You can show the closest anyway, try a comfort loop, or loosen a limit.`.replace(/\s+/g, ' ').trim();
+        append({ role: 'assistant', text });
+        trackRb2('chat_route_generation_failed', { failure_reason: 'limits_none_met' });
+        if (persistTurn) await persistTurn(trimmed, text);
+      } else if (result.reason === 'guest_cap') {
+        append({
+          role: 'assistant',
+          kind: 'refusal',
+          text: "You've used today's free generations. Create a free account to keep generating routes.",
+        });
+        trackRb2('chat_route_generation_failed', { failure_reason: 'guest_cap' });
       } else if (result.reason === 'no_start') {
         append({
           role: 'assistant',

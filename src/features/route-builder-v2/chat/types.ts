@@ -28,6 +28,8 @@ export interface RouteOptionSummary {
   bike_lane_pct?: number | null;
   /** One-line "why this route" from the planner. */
   rationale?: string;
+  /** How the route measured against the rider's limits (routeLimits.ts). */
+  limits?: import('../../../utils/routeLimits').LimitResult;
 }
 
 export interface ChatMessage {

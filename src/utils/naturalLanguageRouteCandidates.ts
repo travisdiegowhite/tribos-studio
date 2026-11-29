@@ -82,7 +82,15 @@ export interface RouteCandidate {
   familiarity_percent: number | null;
   /** Fidelity-to-request score in [0, 1]; candidates are returned best-first. */
   score: number;
-  requested: { distance_km: number; bearing: number | null };
+  requested: {
+    distance_km: number;
+    bearing: number | null;
+    /** Climbing the planner read from the ask (the rider's own words win; routeLimits.ts). */
+    climb_m?: number | null;
+    climbMode?: 'about' | 'max' | 'min' | null;
+    /** The rider (or Claude reading them) named a distance; else it's a default. */
+    distanceAsked?: boolean;
+  };
   /** Raw Claude parse result (surface prefs etc.) — same for all candidates. */
   parsed: unknown;
 }
@@ -283,12 +291,24 @@ interface ParsedRequest {
   gravelTargetPct?: number | null;
   /** The rider's "Road comfort" setting; shapes routing costing and ranking. */
   trafficTolerance?: TrafficTolerance | null;
+  /** Comfort 1–5: steers the Tribos BRouter profile, as on the Build form. */
+  comfortLevel?: 1 | 2 | 3 | 4 | 5 | null;
+  /** The rider's Avoid toggles (routeAvoid.ts). */
+  avoid?: { unpaved: boolean; mainRoads: boolean } | null;
 }
 
-/** Router `preferences` for a request (the shape stadiaMapsRouter reads). */
-function routerPreferences(request: Pick<ParsedRequest, 'trafficTolerance'>) {
+/** Router `preferences` for a request (the shape stadiaMapsRouter and brouter read). */
+function routerPreferences(request: Pick<ParsedRequest, 'trafficTolerance' | 'comfortLevel' | 'avoid'>) {
   const t = request.trafficTolerance ?? null;
-  return t ? { trafficTolerance: t, routingPreferences: { trafficTolerance: t } } : null;
+  const comfortLevel = request.comfortLevel ?? null;
+  const avoid = request.avoid ?? null;
+  if (!t && comfortLevel == null && !avoid) return null;
+  return {
+    ...(t ? { trafficTolerance: t } : {}),
+    comfortLevel,
+    avoid,
+    routingPreferences: { ...(t ? { trafficTolerance: t } : {}), comfortLevel, avoid },
+  };
 }
 
 interface GeneratedRouteResult {
@@ -456,6 +476,10 @@ export async function generateRouteCandidatesFromNaturalLanguage(
 ): Promise<RouteCandidate[]> {
   const request = (await parseRouteRequest(userRequest, context)) as ParsedRequest;
   request.trafficTolerance = (context.trafficTolerance as TrafficTolerance | undefined) ?? null;
+  if (!isRunProfile(request.routeProfile)) {
+    request.comfortLevel = (context.comfortLevel as ParsedRequest['comfortLevel']) ?? null;
+    request.avoid = (context.avoid as ParsedRequest['avoid']) ?? null;
+  }
   const accessToken = (context.accessToken as string | null) ?? null;
   const onProgress = context.onProgress as ((stage: string) => void) | undefined;
   const progress = (stage: string) => {
@@ -606,8 +630,14 @@ export async function generatePlannedRouteCandidates(
     if (response.ok) {
       const data = await response.json();
       if (data.success) plan = parseRoutePlanningResponse(data.content);
+    } else if (response.status === 429) {
+      // The guest daily cap: say so rather than spend a second Claude call
+      // in the fallback and then fail with a generic error.
+      const body = await response.json().catch(() => ({}));
+      if (body?.error === 'guest_generation_cap') throw new Error('guest_generation_cap');
     }
   } catch (e) {
+    if (e instanceof Error && e.message === 'guest_generation_cap') throw e;
     console.warn('[planning] Claude planning failed, falling back to geometric:', e);
   }
 
@@ -632,6 +662,8 @@ export async function generatePlannedRouteCandidates(
     ? (plan.surfaceType === 'gravel' ? 'trail_run' : (context.profile as string))
     : wantsGravel ? 'gravel' : (context.profile as string) || 'road';
   const trafficTolerance = (context.trafficTolerance as TrafficTolerance | undefined) ?? null;
+  const comfortLevel = isRun ? null : ((context.comfortLevel as ParsedRequest['comfortLevel']) ?? null);
+  const avoid = isRun ? null : ((context.avoid as ParsedRequest['avoid']) ?? null);
 
   const request: ParsedRequest = {
     parsed: { waypoints: [], preferences: { surfaceType: plan.surfaceType } },
@@ -645,6 +677,8 @@ export async function generatePlannedRouteCandidates(
     direction: plan.direction,
     gravelTargetPct,
     trafficTolerance,
+    comfortLevel,
+    avoid,
   };
 
   const directionLabel =
@@ -670,6 +704,15 @@ export async function generatePlannedRouteCandidates(
       candidate.score = scoreCandidate(candidate, requestedBearing, startLocation, trafficTolerance);
     }
     guarded.sort((a, b) => b.score - a.score);
+    // What the rider asked to climb, for the limit check (routeLimits.ts).
+    for (const c of guarded) {
+      c.requested = {
+        ...c.requested,
+        climb_m: plan?.climb_m ?? null,
+        climbMode: plan?.climbMode ?? null,
+        distanceAsked: plan?.distance_km != null,
+      };
+    }
     return guarded;
   };
 
