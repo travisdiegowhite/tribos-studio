@@ -47,6 +47,7 @@ function makePersistence(
     checkWahooConnection: vi.fn().mockResolvedValue(false),
     pushToWahoo: vi.fn().mockResolvedValue({ ok: true, message: 'Sent.' }),
     shareRoute: vi.fn().mockResolvedValue({ ok: true, url: 'http://x/routes/r-1' }),
+    sharing: { visibility: 'private', hideEnds: true, discoverHidden: false },
     ...overrides,
   };
 }

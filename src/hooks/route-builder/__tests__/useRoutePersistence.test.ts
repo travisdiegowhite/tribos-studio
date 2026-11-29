@@ -218,11 +218,12 @@ describe('useRoutePersistence', () => {
     expect(vi.mocked(routesService.setRouteVisibility)).toHaveBeenCalledWith(
       'route-abc',
       'unlisted',
+      { hideEnds: true },
     );
     await act(async () => {
       await result.current.shareRoute('public');
     });
-    expect(vi.mocked(routesService.setRouteVisibility)).toHaveBeenLastCalledWith('route-abc', 'public');
+    expect(vi.mocked(routesService.setRouteVisibility)).toHaveBeenLastCalledWith('route-abc', 'public', { hideEnds: true });
   });
 
   describe('route origin → generated_by', () => {

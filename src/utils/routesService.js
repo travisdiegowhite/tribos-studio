@@ -133,9 +133,10 @@ export async function getRouteForViewer(routeId) {
  * Unlisted (migration 140) is readable by link but never listed.
  * @param {string} routeId - Route UUID
  * @param {'private'|'unlisted'|'public'} visibility
- * @returns {Promise<Object>} - { id, visibility, is_private }
+ * @param {{ hideEnds?: boolean, comfortSummary?: object|null }} [extras]
+ * @returns {Promise<Object>} - { id, visibility, is_private, hide_ends }
  */
-export async function setRouteVisibility(routeId, visibility) {
+export async function setRouteVisibility(routeId, visibility, extras = {}) {
   const userId = await getCurrentUserId();
   if (!userId) {
     throw new Error('User must be authenticated');
@@ -150,7 +151,11 @@ export async function setRouteVisibility(routeId, visibility) {
       action: 'set_route_visibility',
       userId,
       routeId,
-      visibility
+      visibility,
+      // Migration 143: hide the first and last 300 m from other riders, and
+      // the owner's comfort check for Discover. Sent only when given.
+      ...(typeof extras.hideEnds === 'boolean' ? { hideEnds: extras.hideEnds } : {}),
+      ...(extras.comfortSummary !== undefined ? { comfortSummary: extras.comfortSummary } : {})
     })
   });
 

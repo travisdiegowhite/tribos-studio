@@ -6,7 +6,8 @@
  * executor-type imports; otherwise behavior is the same as P1.2 since
  * persistence never went through the executor adapter.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import type { ComfortSummary } from '../../utils/comfortSummary';
 import { geometryKey } from '../../utils/wayTags';
 import { useRouteBuilderStore } from '../../stores/routeBuilderStore';
 import * as routesService from '../../utils/routesService';
@@ -62,6 +63,10 @@ interface SavedRouteRow {
   generated_by?: string | null;
   /** routes.stages (migration 142): the multi-day split, when saved. */
   stages?: unknown;
+  /** Migration 143 (owner reads only). */
+  visibility?: string | null;
+  hide_ends?: boolean | null;
+  discover_hidden_at?: string | null;
 }
 
 /** The store's multi-day split, if it was made for this geometry (else null: cleared on save). */
@@ -80,7 +85,52 @@ const deleteRouteSvc = routesService.deleteRoute as (id: string) => Promise<unkn
 const setRouteVisibilitySvc = routesService.setRouteVisibility as (
   id: string,
   visibility: ShareVisibility | 'private',
+  extras?: { hideEnds?: boolean; comfortSummary?: ComfortSummary | null },
 ) => Promise<unknown>;
+
+/** How long a save waits for the comfort summary before saving without it. */
+export const COMFORT_SUMMARY_TIMEOUT_MS = 4000;
+const NO_SUMMARY = Symbol('no-summary');
+
+/** The summary, null (no road data), or NO_SUMMARY (no provider, failed or slow: leave the stored one). */
+async function resolveSummary(
+  provider: (() => Promise<ComfortSummary | null>) | undefined,
+): Promise<ComfortSummary | null | typeof NO_SUMMARY> {
+  if (!provider) return NO_SUMMARY;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      provider(),
+      new Promise<typeof NO_SUMMARY>((resolve) => {
+        timer = setTimeout(() => resolve(NO_SUMMARY), COMFORT_SUMMARY_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    return NO_SUMMARY;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** The saved route's sharing, as the owner last set it. */
+export interface RouteSharing {
+  visibility: 'private' | 'unlisted' | 'public';
+  /** The first and last 300 m are hidden from other riders. */
+  hideEnds: boolean;
+  /** Hidden from Discover after rider reports or by an admin. */
+  discoverHidden: boolean;
+}
+
+const PRIVATE_SHARING: RouteSharing = { visibility: 'private', hideEnds: true, discoverHidden: false };
+
+export interface UseRoutePersistenceOptions {
+  /**
+   * The route's comfort check at every level (comfortSummary.ts), sent with
+   * saves and shares so Discover can rank a public route. RouteBuilder2
+   * builds it from the cached corridor ways.
+   */
+  getComfortSummary?: () => Promise<ComfortSummary | null>;
+}
 
 /** Who can open a shared link: anyone with it (unlisted) or anyone (public). */
 export type ShareVisibility = 'unlisted' | 'public';
@@ -202,10 +252,15 @@ export interface UseRoutePersistenceReturn {
    * public) and copy its `/r/:id` link. Requires the route to be saved;
    * returns `not_saved` otherwise so the caller can prompt a save.
    */
-  shareRoute: (visibility?: ShareVisibility) => Promise<ShareResult>;
+  shareRoute: (visibility?: ShareVisibility, options?: { hideEnds?: boolean }) => Promise<ShareResult>;
+  /** The open route's sharing (private for an unsaved route or another rider's copy). */
+  sharing: RouteSharing;
 }
 
-export function useRoutePersistence(): UseRoutePersistenceReturn {
+export function useRoutePersistence(options: UseRoutePersistenceOptions = {}): UseRoutePersistenceReturn {
+  const summaryRef = useRef(options.getComfortSummary);
+  summaryRef.current = options.getComfortSummary;
+  const [sharing, setSharing] = useState<RouteSharing>(PRIVATE_SHARING);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
@@ -262,10 +317,15 @@ export function useRoutePersistence(): UseRoutePersistenceReturn {
           generated_by: generatedByForOrigin(routeOrigin),
           waypoints: waypoints?.length ? waypoints : null,
           stages: stagesForSave(routeGeometry),
-        };
+        } as Record<string, unknown>;
+        // A changed line needs a new comfort check: send the current one
+        // (null when there's no road data), or nothing to keep the stored one.
+        const summary = await resolveSummary(summaryRef.current);
+        if (summary !== NO_SUMMARY) routeData.comfort_summary = summary;
         const saved = await saveRoute(routeData);
         const isNew = !savedRouteId;
         setSavedRouteId(saved.id);
+        if (isNew) setSharing(PRIVATE_SHARING);
         trackRb2('route_saved', {
           is_new: isNew,
           sport,
@@ -335,6 +395,16 @@ export function useRoutePersistence(): UseRoutePersistenceReturn {
         // its id would make Save attempt an update the API rejects.
         const isOwner = route.is_owner !== false;
         setSavedRouteId(isOwner ? route.id : null);
+        setSharing(
+          isOwner
+            ? {
+                visibility:
+                  route.visibility === 'public' || route.visibility === 'unlisted' ? route.visibility : 'private',
+                hideEnds: route.hide_ends !== false,
+                discoverHidden: !!route.discover_hidden_at,
+              }
+            : PRIVATE_SHARING,
+        );
         trackRb2('route_loaded', { route_id: route.id, is_owner: isOwner });
         return true;
       } catch (e) {
@@ -705,15 +775,26 @@ export function useRoutePersistence(): UseRoutePersistenceReturn {
     }
   }, [routeGeometry, routeCues, routeName, routeDescription, routeStats, savedRouteId]);
 
-  const shareRoute = useCallback(async (visibility: ShareVisibility = 'unlisted'): Promise<ShareResult> => {
+  const shareRoute = useCallback(async (
+    visibility: ShareVisibility = 'unlisted',
+    shareOptions: { hideEnds?: boolean } = {},
+  ): Promise<ShareResult> => {
     if (!savedRouteId) {
       return { ok: false, reason: 'not_saved' };
     }
     // Route reads are owner-scoped by default; the link is only useful to a
     // recipient once the route is marked shareable (unlisted or public,
-    // migration 140).
+    // migration 140). A public route is listed in Discover, which ranks it
+    // by its comfort check.
+    const hideEnds = shareOptions.hideEnds ?? sharing.hideEnds;
     try {
-      await setRouteVisibilitySvc(savedRouteId, visibility);
+      const extras: { hideEnds: boolean; comfortSummary?: ComfortSummary | null } = { hideEnds };
+      if (visibility === 'public') {
+        const summary = await resolveSummary(summaryRef.current);
+        if (summary !== NO_SUMMARY) extras.comfortSummary = summary;
+      }
+      await setRouteVisibilitySvc(savedRouteId, visibility, extras);
+      setSharing((prev) => ({ ...prev, visibility, hideEnds }));
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       trackRb2('route_share_failed', { error_message: message.slice(0, 200) });
@@ -737,9 +818,9 @@ export function useRoutePersistence(): UseRoutePersistenceReturn {
         // caller can surface it for manual copy.
       }
     }
-    trackRb2('route_shared', { route_id: savedRouteId, visibility });
+    trackRb2('route_shared', { route_id: savedRouteId, visibility, hide_ends: hideEnds });
     return { ok: true, url };
-  }, [savedRouteId]);
+  }, [savedRouteId, sharing.hideEnds]);
 
   return {
     isSaving,
@@ -759,5 +840,6 @@ export function useRoutePersistence(): UseRoutePersistenceReturn {
     checkWahooConnection,
     pushToWahoo,
     shareRoute,
+    sharing,
   };
 }

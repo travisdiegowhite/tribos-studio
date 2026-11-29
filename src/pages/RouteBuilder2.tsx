@@ -169,7 +169,8 @@ import {
   generatePlannedRouteCandidates,
   type RouteCandidate,
 } from '../utils/naturalLanguageRouteCandidates';
-import { measureRouteSurface } from '../utils/roadAttributes';
+import { fetchCorridorWays, measureRouteSurface } from '../utils/roadAttributes';
+import { summarizeComfort, type ComfortSummary } from '../utils/comfortSummary';
 import { removeSegmentAndReroute } from '../utils/routeEditor';
 import { polylineLengthKm } from '../utils/gravelRouteBuilder';
 import {
@@ -372,7 +373,22 @@ export default function RouteBuilder2() {
   const { comfortLevel, setComfortLevel: setRiderComfortLevel } = useRoadComfort();
   const editing = useRouteEditing();
   const map = useMapInteraction();
-  const persistence = useRoutePersistence();
+  // Rider road corrections, read by the AI limit check and the comfort
+  // summary (set further down, where useRoadCorrections runs).
+  const correctionHooksRef = useRef<import('../utils/roadCorrections').CorrectionHooks | null>(null);
+  // The comfort check at every level, sent with saves and shares so Discover
+  // can rank a public route (comfortSummary.ts). Same cached corridor ways as
+  // the comfort strip; none for runs (a cycling comfort scale).
+  const getComfortSummary = useCallback(async (): Promise<ComfortSummary | null> => {
+    const st = useRouteBuilderStore.getState();
+    if (st.sport === 'running') return null;
+    const coords = (st.routeGeometry as { coordinates?: Coordinate[] } | null)?.coordinates;
+    if (!coords || coords.length < 2) return null;
+    const corridor = await fetchCorridorWays(coords);
+    if (!corridor || corridor.ways.length === 0) return null;
+    return summarizeComfort(coords, corridor.ways, correctionHooksRef.current?.extrasForWay);
+  }, []);
+  const persistence = useRoutePersistence({ getComfortSummary });
   const analysis = useRouteAnalysis();
   const history = useRouteHistory();
   // The rider's personalized ETA (computed further down) times the planned-
@@ -983,9 +999,6 @@ export default function RouteBuilder2() {
   // each, scored best-first. Snapshots land in the suggestions store; the
   // auto-apply effect commits the winner (geometry + stats + resampled
   // editable waypoints) and the chat renders the rest as named option cards.
-  // Rider road corrections, read by the AI limit check (set further down,
-  // where useRoadCorrections runs).
-  const correctionHooksRef = useRef<import('../utils/roadCorrections').CorrectionHooks | null>(null);
   // The guest daily cap hit from the chat path (the form path has its own flag).
   const [chatGuestCap, setChatGuestCap] = useState(false);
   const handleGenerateFromPrompt = useCallback(
