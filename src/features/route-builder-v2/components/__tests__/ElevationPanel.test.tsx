@@ -220,3 +220,21 @@ describe('ElevationPanel section select', () => {
     expect(onInspectKm).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ElevationPanel — day bands', () => {
+  it('draws a band and a label per day', () => {
+    render(
+      <MantineProvider>
+        <ElevationPanel
+          profile={CLIMB}
+          bands={[
+            { start_km: 0, end_km: 4, label: 'D1' },
+            { start_km: 4, end_km: 10, label: 'D2' },
+          ]}
+        />
+      </MantineProvider>,
+    );
+    expect(screen.getByTestId('rb2-elevation-day-bands').querySelectorAll('rect')).toHaveLength(2);
+    expect(screen.getAllByTestId('rb2-elevation-day-label').map((l) => l.textContent)).toEqual(['D1', 'D2']);
+  });
+});

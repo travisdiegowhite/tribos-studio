@@ -25,6 +25,7 @@ export interface ElevationDockProps {
   onSelectClimb?: (start_km: number, end_km: number) => void;
   onSelectRange?: (start_km: number, end_km: number) => void;
   onInspectKm?: (km: number) => void;
+  bands?: import('./ElevationPanel').ChartBand[] | null;
 }
 
 export function ElevationDock({
@@ -37,6 +38,7 @@ export function ElevationDock({
   onSelectClimb,
   onSelectRange,
   onInspectKm,
+  bands,
 }: ElevationDockProps) {
   if (!profile || profile.length < 2) return null;
 
@@ -109,6 +111,7 @@ export function ElevationDock({
           onSelectClimb={onSelectClimb}
           onSelectRange={onSelectRange}
           onInspectKm={onInspectKm}
+          bands={bands}
         />
       </Box>
     </Box>
