@@ -461,6 +461,20 @@ non-AI comfort loop via `planLandingRoute`). Don't add a path that shows an
 AI route without going through the gate. The rider's own climbing words win
 over Claude's (`parseClimbAsk`).
 
+**Multi-day split (Phase 3, 2026-11).** `src/utils/stagePlanner.ts` is the
+model: "N days" means equal effort (km + climbing ÷ 100 m); km, climbing and
+hours per day are the other modes (hours use each day's own ETA,
+`planBreaksByTime`, so fatigue resets overnight). `snapBreaks` moves a break
+to the nearest lodging or camping in a window (15% of the day, 5–25 km),
+counting the detour off the route there and back; days stay ≥ 10 km.
+`stagePlaces.ts` queries Overpass once per break, only when the rider asks
+— never one box over the whole route. The split lives in the store's
+`stagePlan` and in `routes.stages` (migration 142, applied 2026-11-29,
+written through `optionalColumn` and validated by `normalizeStages` in
+`api/routes.js`); it stores settings, places and manual moves, and the days
+are recomputed from them. A hand edit to the route changes its `geomKey`
+and asks for a re-split.
+
 **Street imagery** (`src/utils/mapillary.ts`,
 `layers/MapillaryLayer.tsx`) is hidden unless `VITE_MAPILLARY_TOKEN` (a
 public Mapillary client token) is set.

@@ -109,6 +109,7 @@ import {
   type OutAndBackStats,
 } from '../features/route-builder-v2/edit/outAndBack';
 import { sliceLineByDistance } from '../utils/lineSlice';
+import { haversineMeters } from '../utils/distanceUnits';
 import { consumeSignupFromRoute } from '../features/route-builder-v2/telemetry/signupFromRoute';
 import { GradientLayer } from '../features/route-builder-v2/layers/GradientLayer';
 import { POILayer } from '../features/route-builder-v2/layers/POILayer';
@@ -1930,9 +1931,23 @@ export default function RouteBuilder2() {
     },
     [surface.result, speedProfile, routeProfile, trainingGoal, runThresholdPaceSec],
   );
+  // Elevation for the split: the analysed profile, else the route's own
+  // elevations (an imported GPX carries them even when the lookup fails).
+  const stageProfile = useMemo((): ProfilePoint[] | null => {
+    if (analysis.elevationProfile && analysis.elevationProfile.length >= 2) return analysis.elevationProfile;
+    const c = geometryForLayers?.coordinates as ReadonlyArray<readonly number[]> | undefined;
+    if (!c || c.length < 2 || !c.every((p) => Number.isFinite(p[2]))) return null;
+    const out: ProfilePoint[] = [{ distance_km: 0, elevation_m: c[0][2] }];
+    let km = 0;
+    for (let i = 1; i < c.length; i++) {
+      km += haversineMeters(c[i - 1][1], c[i - 1][0], c[i][1], c[i][0]) / 1000;
+      out.push({ distance_km: km, elevation_m: c[i][2] });
+    }
+    return out;
+  }, [analysis.elevationProfile, geometryForLayers]);
   const stagePlan = useStagePlan({
     geometry: isRun ? null : geometryForLayers,
-    profile: analysis.elevationProfile,
+    profile: stageProfile,
     total_km: routeStats?.distance_km ?? 0,
     eta: stageEta,
     routeName,
