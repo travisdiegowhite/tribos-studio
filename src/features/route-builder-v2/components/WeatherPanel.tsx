@@ -21,10 +21,14 @@ import {
   getWeatherSeverity,
 } from '../../../utils/weather.js';
 import type { UseRouteWeatherReturn } from '../../../hooks/route-builder';
+import type { UseWindPlannerReturn } from '../../../hooks/route-builder/useWindPlanner';
+import { WindPlanSection } from './WindPlanSection';
 
 export interface WeatherPanelProps {
   weather: UseRouteWeatherReturn;
   isImperial?: boolean;
+  /** Best start and direction for the wind (cycling routes only). */
+  windPlanner?: UseWindPlannerReturn | null;
 }
 
 /** Tomorrow at 08:00 local, as an ISO string: a sensible first planned start. */
@@ -98,7 +102,7 @@ const WIND_BAR_COLORS: Record<string, string> = {
   crosswind: RB2.gold,
 };
 
-export function WeatherPanel({ weather, isImperial = false }: WeatherPanelProps) {
+export function WeatherPanel({ weather, isImperial = false, windPlanner = null }: WeatherPanelProps) {
   const { status, error, weather: data, wind, hasRoute, refresh, timeline, forecastNote } = weather;
   // Planned start (store rideStartAt): null = now. Changing it re-fetches.
   const rideStartAt = useRouteBuilderStore((s) => (s.rideStartAt as string | null) ?? null);
@@ -341,6 +345,8 @@ export function WeatherPanel({ weather, isImperial = false }: WeatherPanelProps)
               </Group>
             </Box>
           )}
+
+          {windPlanner && hasRoute && <WindPlanSection planner={windPlanner} />}
 
           {/* Rider-tolerance verdict + preset selector */}
           {severity && (

@@ -120,6 +120,7 @@ import {
 import { mapillaryEnabled } from '../utils/mapillary';
 import { useRoadInspector, type InspectSource } from '../hooks/route-builder/useRoadInspector';
 import { useRoadCorrections } from '../hooks/route-builder/useRoadCorrections';
+import { useWindPlanner } from '../hooks/route-builder/useWindPlanner';
 import { RoadCorrectionControls } from '../features/route-builder-v2/components/RoadCorrectionControls';
 import { correctionLine, type CorrectionKind, type FeltValue, type SurfaceValue } from '../utils/roadCorrections';
 import { RoadInspectorCard } from '../features/route-builder-v2/components/RoadInspectorCard';
@@ -361,7 +362,11 @@ export default function RouteBuilder2() {
   const persistence = useRoutePersistence();
   const analysis = useRouteAnalysis();
   const history = useRouteHistory();
-  const weather = useRouteWeather();
+  // The rider's personalized ETA (computed further down) times the planned-
+  // start forecast; the ref lets the weather hook read it without reordering.
+  const rideEtaRef = useRef<number | null>(null);
+  const getRideSeconds = useCallback(() => rideEtaRef.current, []);
+  const weather = useRouteWeather(getRideSeconds);
   const userLocation = useUserLocation();
 
   // Persona (top-bar dropdown)
@@ -1880,8 +1885,9 @@ export default function RouteBuilder2() {
       {visibility.wind && weather.weather && geometryForLayers && (
         <WindArrowsLayer
           coordinates={geometryForLayers.coordinates}
-          windDegrees={weather.weather.windDegrees}
-          windSpeed={weather.weather.windSpeed}
+          // With a planned start the bar uses the midway forecast; so do the arrows.
+          windDegrees={(weather.timeline?.[1]?.weather ?? weather.weather).windDegrees}
+          windSpeed={(weather.timeline?.[1]?.weather ?? weather.weather).windSpeed}
         />
       )}
     </Map>
@@ -1913,6 +1919,15 @@ export default function RouteBuilder2() {
       return null;
     }
   }, [routeStats?.distance_km, analysis.elevationProfile, surface.result, speedProfile, routeProfile, trainingGoal, runThresholdPaceSec]);
+  rideEtaRef.current = personalizedEta?.totalSeconds && personalizedEta.totalSeconds > 0 ? personalizedEta.totalSeconds : null;
+
+  // Best start time and loop direction for the wind (on demand; rides only).
+  const handleReverseForWind = useCallback(() => map.handleReverseRoute(), [map]);
+  const windPlanner = useWindPlanner(
+    isRun ? null : geometryForLayers,
+    rideEtaRef.current ?? routeStats?.duration_s ?? null,
+    handleReverseForWind,
+  );
 
   // How far the current route sits from what the rider asked for. Recomputed
   // from live stats rather than captured at generation, so the chip keeps
@@ -2213,7 +2228,7 @@ export default function RouteBuilder2() {
         label: 'Weather',
         icon: <CloudSun size={20} weight="duotone" />,
         disabled: !hasRoute,
-        panel: <WeatherPanel weather={weather} isImperial={isImperial} />,
+        panel: <WeatherPanel weather={weather} isImperial={isImperial} windPlanner={isRun ? null : windPlanner} />,
       },
       {
         id: 'cues',
@@ -2573,7 +2588,7 @@ export default function RouteBuilder2() {
         <>
           {comfortNode && <Box style={cardStyle}>{comfortNode}</Box>}
           <Box style={cardStyle}>
-            <WeatherPanel weather={weather} isImperial={isImperial} />
+            <WeatherPanel weather={weather} isImperial={isImperial} windPlanner={isRun ? null : windPlanner} />
           </Box>
           {!isRun && (
             <>

@@ -5,6 +5,14 @@
 // field shape, for the route builder's "weather at your start time" (Phase 2,
 // docs/ROUTE-BUILDER-COMPETITIVE-PLAN.md §3.9). Beyond the 5-day window the
 // answer is `data: null, reason: 'out_of_range'`.
+//
+// mode=list: every 3-hour slot of the 5-day forecast in that same shape, plus
+// the place's UTC offset, for the route builder's wind planner (Phase 3,
+// src/utils/windPlanner.ts). One call instead of one per point in time.
+//
+// Mock data is always marked `source: 'mock'`; the wind planner ignores it.
+
+import { rateLimitMiddleware } from './utils/rateLimit.js';
 
 const DEG_TO_CARDINAL = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 const SLOT_HALF_WIDTH_MS = 90 * 60 * 1000;
@@ -42,17 +50,36 @@ export function slotToWeather(slot, city) {
   };
 }
 
+/** Every forecast slot in /api/weather's shape, oldest first. */
+export function listToSlots(list, city) {
+  if (!Array.isArray(list)) return [];
+  return list.map((slot) => slotToWeather(slot, city));
+}
+
+/** Mode-appropriate mock answer: the daily dictionary is only for the default mode. */
+function mockResponse(mode, targetMs, tzOffsetMinutes, warning) {
+  const extra = warning ? { warning } : {};
+  if (mode === 'at') return { success: true, data: getMockAtWeather(targetMs), source: 'mock', ...extra };
+  if (mode === 'list') return { success: true, slots: [], tzOffsetMinutes: 0, source: 'mock', ...extra };
+  return { success: true, data: getMockForecastData(tzOffsetMinutes), source: 'mock', ...extra };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  // Every request costs an upstream call; it had no limit before.
+  if ((await rateLimitMiddleware(req, res, 'WEATHER_FORECAST', 120, 60)) !== null) return;
+
   // Declared outside the try: the catch below uses it for the mock fallback
   // (it used to be try-scoped, so an error threw a ReferenceError instead).
   const tzOffsetMinutes = parseInt(req.query?.tz, 10) || 0;
+  const mode = req.query?.mode;
+  const targetMsForMock = mode === 'at' ? Date.parse(req.query?.time) : NaN;
 
   try {
-    const { lat, lon, mode, time } = req.query;
+    const { lat, lon, time } = req.query;
     const targetMs = mode === 'at' ? Date.parse(time) : NaN;
     if (mode === 'at' && !Number.isFinite(targetMs)) {
       return res.status(400).json({ error: 'mode=at needs an ISO time' });
@@ -67,14 +94,7 @@ export default async function handler(req, res) {
 
     if (!API_KEY) {
       console.warn('[weather-forecast] OpenWeather API key not configured');
-      if (mode === 'at') {
-        return res.status(200).json({ success: true, data: getMockAtWeather(targetMs), source: 'mock' });
-      }
-      return res.status(200).json({
-        success: true,
-        data: getMockForecastData(tzOffsetMinutes),
-        source: 'mock'
-      });
+      return res.status(200).json(mockResponse(mode, targetMs, tzOffsetMinutes));
     }
 
     const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
@@ -89,15 +109,21 @@ export default async function handler(req, res) {
     if (!response.ok) {
       const errorText = await response.text();
       console.error('[weather-forecast] OpenWeather error:', response.status, errorText);
-      return res.status(200).json({
-        success: true,
-        data: getMockForecastData(tzOffsetMinutes),
-        source: 'mock',
-        warning: 'Using mock data due to API error'
-      });
+      return res.status(200).json(mockResponse(mode, targetMs, tzOffsetMinutes, 'Using mock data due to API error'));
     }
 
     const data = await response.json();
+
+    if (mode === 'list') {
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+      return res.status(200).json({
+        success: true,
+        slots: listToSlots(data.list, data.city),
+        // OpenWeather's city.timezone is the place's UTC offset in seconds.
+        tzOffsetMinutes: Number.isFinite(data.city?.timezone) ? Math.round(data.city.timezone / 60) : 0,
+        source: 'openweathermap',
+      });
+    }
 
     if (mode === 'at') {
       const slot = pickForecastSlot(data.list, targetMs);
@@ -124,12 +150,7 @@ export default async function handler(req, res) {
 
   } catch (error) {
     console.error('[weather-forecast] Error:', error);
-    return res.status(200).json({
-      success: true,
-      data: getMockForecastData(tzOffsetMinutes),
-      source: 'mock',
-      warning: 'Using mock data due to error'
-    });
+    return res.status(200).json(mockResponse(mode, targetMsForMock, tzOffsetMinutes, 'Using mock data due to error'));
   }
 }
 

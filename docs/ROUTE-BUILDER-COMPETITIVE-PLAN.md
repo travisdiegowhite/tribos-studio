@@ -1,6 +1,6 @@
 # Route Builder — back to our roots
 
-**Status:** plan, 2026-11-28. Phase 0 is done; Phase 1's code is done and its ops steps are pending; Phase 2's code is done (COROS push waits on its API spec; street imagery waits on a Mapillary token). Phase 3 items 1–2 are done.
+**Status:** plan, 2026-11-28. Phase 0 is done; Phase 1's code is done and its ops steps are pending; Phase 2's code is done (COROS push waits on its API spec; street imagery waits on a Mapillary token). Phase 3 items 1–3 are done.
 **Decision owner:** Travis.
 
 ## Contents
@@ -368,7 +368,7 @@ say "everything Ride with GPS's free tier does, plus comfort."
 
 Still to do alongside: persist `gravel_actual_pct` and `surface_mix` on save.
 
-### Phase 3 — Beat them (about 6–10 weeks) — **items 1–2 done 2026-11-28**
+### Phase 3 — Beat them (about 6–10 weeks) — **items 1–3 done 2026-11-29**
 
 In order:
 
@@ -386,7 +386,13 @@ In order:
    BRouter's own choice of road. Toward OSM: an admin "Road Reports" tab
    lists agreed surfaces with an OSM editor link for a human to check; no
    automated edits (OSM policy).
-3. Wind-optimized direction and start time.
+3. Wind-optimized direction and start time. **Done.** "Best wind" in the
+   Weather panel: on request, the best start in the 5-day forecast and, for
+   a loop, which way round to ride it, plus the best start each day. "Use
+   this" plans the start and reverses the loop if needed (one undo). The
+   model (`src/utils/windPlanner.ts`) rides the route through the forecast
+   at the rider's pace and weights the last third ×1.5, so a tailwind home
+   wins. One forecast read per point (`/api/weather-forecast?mode=list`).
 4. AI generation with hard limits, checked by the validator.
 5. Multi-day splitter.
 6. **Public route discovery:**

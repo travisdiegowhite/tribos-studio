@@ -186,7 +186,8 @@ export function calculateBearing(lat1, lon1, lat2, lon2) {
  * @returns 'tailwind' | 'headwind' | 'crosswind' | 'neutral'
  */
 export function analyzeWindForBearing(routeBearing, windDegrees, windSpeed) {
-  if (!windDegrees || !windSpeed || windSpeed < 5) {
+  // A wind from due north is 0°, which is falsy: test for a number, not truthiness.
+  if (!Number.isFinite(windDegrees) || !Number.isFinite(windSpeed) || windSpeed < 5) {
     return { type: 'neutral', factor: 1.0, description: 'Light wind - minimal effect' };
   }
 

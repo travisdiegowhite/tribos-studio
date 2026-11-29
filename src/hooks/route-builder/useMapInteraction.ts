@@ -483,7 +483,32 @@ export function useMapInteraction(): UseMapInteractionReturn {
     setLastError(null);
     const startedAt = Date.now();
     try {
-      manip.reverseRoute({ silent: true });
+      // One store write (one undo step): waypoints, line, climbing and the
+      // turn cues all flip together. Gain and loss swap; the cues are
+      // cleared so the page rebuilds them for the new direction.
+      const state = useRouteBuilderStore.getState() as {
+        routeGeometry: { coordinates?: Coordinate[] } | null;
+        routeStats: { elevation_gain_m?: number; elevation_loss_m?: number } | null;
+      };
+      const reversed = reassignTypes([...waypoints].reverse().map((wp) => ({ ...wp })));
+      const geometry = state.routeGeometry?.coordinates
+        ? { ...state.routeGeometry, coordinates: [...state.routeGeometry.coordinates].reverse() }
+        : state.routeGeometry;
+      const stats = state.routeStats
+        ? {
+            ...state.routeStats,
+            ...(state.routeStats.elevation_loss_m != null
+              ? { elevation_gain_m: state.routeStats.elevation_loss_m, elevation_loss_m: state.routeStats.elevation_gain_m }
+              : {}),
+          }
+        : state.routeStats;
+      useRouteBuilderStore.setState({
+        waypoints: reversed,
+        routeGeometry: geometry,
+        routeStats: stats,
+        routeCues: null,
+        lastSaved: Date.now(),
+      });
       trackRb2('manual_action_applied', {
         action: 'reverse_route',
         duration_ms: Date.now() - startedAt,
@@ -501,7 +526,7 @@ export function useMapInteraction(): UseMapInteractionReturn {
     } finally {
       setIsApplying(false);
     }
-  }, [manip, waypoints]);
+  }, [waypoints]);
 
   const handleClearRoute = useCallback(async (): Promise<MapActionResult> => {
     manip.clearRoute({ silent: true });
