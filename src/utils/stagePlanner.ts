@@ -191,6 +191,62 @@ export function planBreaks(profile: ReadonlyArray<ProfilePoint>, options: PlanOp
   return out;
 }
 
+/** The profile between two km, rebased to start at 0 (interpolated ends). */
+export function sliceProfile(profile: ReadonlyArray<ProfilePoint>, from_km: number, to_km: number): ProfilePoint[] {
+  if (profile.length < 2 || !(to_km > from_km)) return [];
+  const kms = profile.map((p) => p.distance_km);
+  const els = profile.map((p) => p.elevation_m);
+  const out: ProfilePoint[] = [{ distance_km: 0, elevation_m: valueAt(kms, els, from_km) }];
+  for (const p of profile) {
+    if (p.distance_km > from_km && p.distance_km < to_km) out.push({ distance_km: p.distance_km - from_km, elevation_m: p.elevation_m });
+  }
+  out.push({ distance_km: to_km - from_km, elevation_m: valueAt(kms, els, to_km) });
+  return out;
+}
+
+/** The rider's ETA for a (rebased) profile: total and per-segment cumulative seconds. */
+export type DayEta = (
+  profile: ProfilePoint[],
+) => { totalSeconds: number; segments: Array<{ distanceKm: number; cumulativeSeconds: number }> } | null;
+
+/**
+ * Hours-per-day breaks with each day's ETA computed from that day's own
+ * start, so fatigue resets overnight (the ETA's fatigue factor builds over
+ * the distance it's given).
+ */
+export function planBreaksByTime(profile: ReadonlyArray<ProfilePoint>, hours: number, eta: DayEta): number[] {
+  if (profile.length < 2 || !(hours > 0)) return [];
+  const total_km = profile[profile.length - 1].distance_km;
+  const target = hours * 3600;
+  const out: number[] = [];
+  let start = 0;
+  while (out.length < STAGE_RULES.maxDays - 1) {
+    const rest = sliceProfile(profile, start, total_km);
+    const r = rest.length >= 2 ? eta(rest) : null;
+    if (!r || !(r.totalSeconds > 0)) break;
+    if (r.totalSeconds <= target) {
+      // What's left fits in a day; a short one joins the day before.
+      if (out.length > 0 && r.totalSeconds < target * STAGE_RULES.minLastDayShare) out.pop();
+      break;
+    }
+    const rest_km = total_km - start;
+    let day_km: number;
+    if (r.segments.length > 0) {
+      day_km = invert(
+        [0, ...r.segments.map((x) => x.distanceKm)],
+        [0, ...r.segments.map((x) => x.cumulativeSeconds)],
+        target,
+      );
+    } else {
+      day_km = rest_km * (target / r.totalSeconds);
+    }
+    if (!(day_km > 0)) break;
+    start += day_km;
+    out.push(start);
+  }
+  return out;
+}
+
 /** Days from breaks, with distance and climbing for each. */
 export function daysFromBreaks(profile: ReadonlyArray<ProfilePoint>, breaks_km: ReadonlyArray<number>): StageDay[] {
   if (profile.length < 2) return [];

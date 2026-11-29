@@ -6,6 +6,8 @@ import {
   flatProfile,
   moveBreak,
   planBreaks,
+  planBreaksByTime,
+  sliceProfile,
   resupplyNear,
   snapBreaks,
   type ProfilePoint,
@@ -128,5 +130,39 @@ describe('resupplyNear / moveBreak', () => {
 
   it('copy has no absolutes', () => {
     for (const s of allStageCopy()) expect(s).not.toMatch(/\b(never|always|guarantee[sd]?)\b/i);
+  });
+});
+
+describe('planBreaksByTime / sliceProfile', () => {
+  // 20 km/h flat, with a fatigue factor that slows after 100 km of the day.
+  const eta = (p: ProfilePoint[]) => {
+    let t = 0;
+    const segments = [];
+    for (let i = 1; i < p.length; i++) {
+      const d = p[i].distance_km - p[i - 1].distance_km;
+      const speed = p[i].distance_km > 100 ? 15 : 20;
+      t += (d / speed) * 3600;
+      segments.push({ distanceKm: p[i].distance_km, cumulativeSeconds: t });
+    }
+    return { totalSeconds: t, segments };
+  };
+  const long = Array.from({ length: 301 }, (_, i) => ({ distance_km: i, elevation_m: 0 }));
+
+  it('resets fatigue each day', () => {
+    // 5 h at 20 km/h = 100 km per day, each day from its own start.
+    expect(planBreaksByTime(long, 5, eta).map(Math.round)).toEqual([100, 200]);
+  });
+
+  it('merges a short last day and handles no ETA', () => {
+    // 7.5 h: 100 km in 5 h, then 37.5 km at 15 km/h; the last 25 km (1.25 h) joins day 2.
+    expect(planBreaksByTime(long, 7.5, eta).map(Math.round)).toEqual([138]);
+    expect(planBreaksByTime(long, 5, () => null)).toEqual([]);
+  });
+
+  it('slices and rebases the profile', () => {
+    const s = sliceProfile(hilly, 140.5, 160.5);
+    expect(s[0]).toEqual({ distance_km: 0, elevation_m: 100 });
+    expect(s[s.length - 1].distance_km).toBeCloseTo(20);
+    expect(s[s.length - 1].elevation_m).toBeCloseTo(310);
   });
 });
