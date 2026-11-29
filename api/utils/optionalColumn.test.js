@@ -50,3 +50,20 @@ describe('optionalColumn (routes.sport, migration 135 unapplied)', () => {
     ).toBe(false);
   });
 });
+
+describe('optionalColumn with a column group (migration 143)', () => {
+  it('drops every column of the group when one is reported missing', async () => {
+    const group = optionalColumn('routes', ['hide_ends', 'comfort_summary']);
+    const calls = [];
+    const run = async (cols) => {
+      calls.push(cols);
+      return calls.length === 1
+        ? { data: null, error: { message: "Could not find the 'comfort_summary' column of 'routes' in the schema cache" } }
+        : { data: [], error: null };
+    };
+    await group.select('id, hide_ends, comfort_summary, name', run);
+    expect(calls[1]).toBe('id, name');
+    expect(group.stripField({ id: 1, hide_ends: true, comfort_summary: {}, name: 'x' })).toEqual({ id: 1, name: 'x' });
+    expect(group.available()).toBe(false);
+  });
+});

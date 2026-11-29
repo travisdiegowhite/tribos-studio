@@ -15,15 +15,20 @@
 
 /**
  * @param {string} table
- * @param {string} column
+ * @param {string | string[]} column  One column, or a group added by the same
+ *   migration: a missing-column error for any of them drops them all.
  */
 export function optionalColumn(table, column) {
   let missing = false;
+  const columns = Array.isArray(column) ? column : [column];
+  const label = columns.join('+');
   // "column routes.sport does not exist" or 'column "sport" of relation
   // "routes" does not exist' (Postgres, read and write forms), or "Could not
   // find the 'sport' column of 'routes' in the schema cache" (PostgREST).
   const qualified = new RegExp(
-    `${table}\\.${column}\\b|'${column}' column of '${table}'|column "${column}" of relation "${table}"`,
+    columns
+      .map((c) => `${table}\\.${c}\\b|'${c}' column of '${table}'|column "${c}" of relation "${table}"`)
+      .join('|'),
   );
 
   /** True for PostgREST's "<table> has no <column> column" errors. */
@@ -33,19 +38,20 @@ export function optionalColumn(table, column) {
   }
 
   /** A comma-separated column list without the column. */
-  function stripColumn(columns) {
-    return columns
+  function stripColumn(list) {
+    return list
       .split(',')
       .map((c) => c.trim())
-      .filter((c) => c && c !== column)
+      .filter((c) => c && !columns.includes(c))
       .join(', ');
   }
 
   /** A row or array of rows without the field. */
   function stripField(payload) {
     const strip = (row) => {
-      if (!row || typeof row !== 'object' || !(column in row)) return row;
-      const { [column]: _dropped, ...rest } = row;
+      if (!row || typeof row !== 'object' || !columns.some((c) => c in row)) return row;
+      const rest = { ...row };
+      for (const c of columns) delete rest[c];
       return rest;
     };
     return Array.isArray(payload) ? payload.map(strip) : strip(payload);
@@ -55,7 +61,7 @@ export function optionalColumn(table, column) {
     if (missing) return;
     missing = true;
     console.warn(
-      `[${table}] ${table}.${column} missing (${where}) — apply its migration. Falling back without it.`,
+      `[${table}] ${table}.${label} missing (${where}) — apply its migration. Falling back without it.`,
       error?.message,
     );
   }
