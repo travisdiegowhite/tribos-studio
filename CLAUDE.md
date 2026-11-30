@@ -491,6 +491,14 @@ saves and public shares; the viewer's builder re-checks on open. Collections
 until an admin decides) are API-only. `save_route` writes visibility only
 when sent: writing the default made every re-save private.
 
+**Personal heatmap — PAUSED (2026-11-30).** `docs/PERSONAL-HEATMAP-PLAN.md`
+is the approved plan. Only `api/utils/rideHeat/grid.js` exists, and migration
+144's `ride_heat_cells` / `ride_heat_state` / `ride_heat_add` are applied but
+unused (empty). Don't query them or drop them; resume from the plan. The
+cells come from the rider's own `activities` only and are never pooled across
+riders (Strava and Garmin terms). Garmin needs 30 days' notice before
+it ships.
+
 **Street imagery** (`src/utils/mapillary.ts`,
 `layers/MapillaryLayer.tsx`) is hidden unless `VITE_MAPILLARY_TOKEN` (a
 public Mapillary client token) is set.

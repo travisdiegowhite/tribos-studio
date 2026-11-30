@@ -428,7 +428,11 @@ In order:
    policy that let the browser read every column of a public route, and a
    re-save no longer turns a shared route private. Production had no public
    routes at launch, so Discover starts empty.
-7. **Personal heatmap** from the rider's own synced activities. A community
+7. **Personal heatmap** from the rider's own synced activities. **Paused
+   2026-11-30** with the plan approved (`docs/PERSONAL-HEATMAP-PLAN.md`): the
+   grid model is built and migration 144 is applied (tables unused), and the
+   API, client and Garmin notice are not started. It ships behind
+   `VITE_RIDE_HEATMAP` with a "% new roads" figure for the route. A community
    heatmap built from synced data is **out**: the Strava API agreement and the
    Garmin program terms forbid aggregating their data across users.
 8. **Phase 3c:** make BRouter the primary road router (`VITE_BROUTER_PRIMARY_ROAD`)
