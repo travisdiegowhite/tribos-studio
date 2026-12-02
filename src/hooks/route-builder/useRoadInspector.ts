@@ -21,7 +21,8 @@ import {
   type InspectionOptions,
   type RouteInspection,
 } from '../../utils/roadInspection';
-import { identifyOsmWay } from '../../utils/osmWayLookup';
+import { lookupOsmWay } from '../../utils/osmWayLookup';
+import { trackRb2 } from '../../features/route-builder-v2/telemetry/trackRb2';
 import { sliceLineByDistance } from '../../utils/lineSlice';
 import { fnv1a32, stableJson } from '../../utils/stableHash';
 
@@ -32,9 +33,19 @@ export interface RoadSelection {
   /** The stretch's line, for the map highlight. */
   line: Coordinate[];
   source: InspectSource;
-  /** The real OSM way, once looked up. */
-  osm: { status: 'loading' | 'found' | 'none'; way: TaggedWay | null };
+  /**
+   * The real OSM way, once looked up. 'error' means OpenStreetMap didn't
+   * answer (worth a retry); 'none' means no road there matched.
+   */
+  osm: { status: 'loading' | 'found' | 'none' | 'error'; way: TaggedWay | null };
 }
+
+/** A click that didn't open a card, said out loud instead of silently. */
+export type InspectStatus =
+  | { state: 'idle' }
+  | { state: 'loading' }
+  /** The route's road data couldn't be loaded. */
+  | { state: 'failed'; reason: 'no_data' };
 
 export interface UseRoadInspectorReturn {
   selection: RoadSelection | null;
@@ -42,13 +53,24 @@ export interface UseRoadInspectorReturn {
   loading: boolean;
   /** No road data for this route (the corridor fetch came back empty). */
   unavailable: boolean;
-  inspectAtPoint: (coord: Coordinate, source?: InspectSource) => void;
+  /** What the rider should see when no card is open: loading or a failure. */
+  status: InspectStatus;
+  /**
+   * Inspect the stretch nearest a clicked point. `maxOffRoute_m` widens the
+   * default 60 m: a click the map already hit-tested on the route line can
+   * land far from it in metres when zoomed out.
+   */
+  inspectAtPoint: (coord: Coordinate, source?: InspectSource, maxOffRoute_m?: number) => void;
   inspectAtDistance: (distance_m: number, source?: InspectSource) => void;
+  /** Try the last inspect again (after a failure). */
+  retry: () => void;
+  /** Ask OpenStreetMap again for the open card's road. */
+  retryOsm: () => void;
   clear: () => void;
 }
 
 /** Clicks further than this from the line are not on the route. */
-const MAX_OFF_ROUTE_M = 60;
+export const MAX_OFF_ROUTE_M = 60;
 
 function geoKeyOf(coords: ReadonlyArray<Coordinate> | null | undefined): string {
   if (!coords || coords.length < 2) return '';
@@ -65,6 +87,8 @@ export function useRoadInspector(
   const [selection, setSelection] = useState<RoadSelection | null>(null);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  /** The last inspect asked for, so a failure can be retried. */
+  const pendingRef = useRef<{ distance_m: number; source: InspectSource } | null>(null);
   const inspectionRef = useRef<{ key: string; value: RouteInspection | null } | null>(null);
   const seqRef = useRef(0);
   const optionsRef = useRef(options);
@@ -95,9 +119,19 @@ export function useRoadInspector(
     const value = corridor && corridor.ways.length > 0
       ? buildRouteInspection(c, corridor.ways, level, optionsRef.current)
       : null;
-    inspectionRef.current = { key: inspectionKey, value };
+    // Only a built model is kept: remembering a failure made every later
+    // click on the route do nothing until it changed.
+    if (value) inspectionRef.current = { key: inspectionKey, value };
     return value;
   }, [inspectionKey, level]);
+
+  /** Look up the real OSM way for the open stretch and fill in the card. */
+  const lookUp = useCallback(async (stretch: InspectedStretch, line: Coordinate[], seq: number) => {
+    const result = await lookupOsmWay(line);
+    if (seq !== seqRef.current) return;
+    trackRb2('road_osm_lookup', { status: result.status });
+    setSelection((prev) => (prev && prev.stretch === stretch ? { ...prev, osm: result } : prev));
+  }, []);
 
   const select = useCallback(
     async (distanceFor: (c: Coordinate[]) => number | null, source: InspectSource) => {
@@ -106,17 +140,24 @@ export function useRoadInspector(
       const d = distanceFor(c);
       if (d == null) return;
       const seq = ++seqRef.current;
+      pendingRef.current = { distance_m: d, source };
       setLoading(true);
+      setUnavailable(false);
       const inspection = await getInspection();
       if (seq !== seqRef.current) return;
       setLoading(false);
       if (!inspection) {
         setUnavailable(true);
+        trackRb2('road_inspect_failed', { reason: 'no_data', source });
         return;
       }
-      setUnavailable(false);
       const stretch = stretchAt(inspection, d);
-      if (!stretch) return;
+      if (!stretch) {
+        setUnavailable(true);
+        trackRb2('road_inspect_failed', { reason: 'no_stretch', source });
+        return;
+      }
+      pendingRef.current = null;
       lastRef.current = { distance_m: d, source };
       const line = sliceLineByDistance(c, stretch.start_m, stretch.end_m);
       const realId = !!stretch.way && stretch.way.id > 0 && !!stretch.way.tags?.name;
@@ -124,25 +165,30 @@ export function useRoadInspector(
         stretch,
         line,
         source,
-        osm: realId ? { status: 'found', way: stretch.way } : { status: stretch.way ? 'loading' : 'none', way: null },
+        osm: realId ? { status: 'found', way: stretch.way } : { status: 'loading', way: null },
       });
-      if (realId || !stretch.way) return;
-      const way = await identifyOsmWay(line);
-      if (seq !== seqRef.current) return;
-      setSelection((prev) =>
-        prev && prev.stretch === stretch
-          ? { ...prev, osm: way ? { status: 'found', way } : { status: 'none', way: null } }
-          : prev,
-      );
+      // A stretch our road data didn't match is still worth a lookup: the
+      // road is often in OpenStreetMap all the same.
+      if (realId || line.length < 2) {
+        if (!realId) setSelection((prev) => (prev && prev.stretch === stretch ? { ...prev, osm: { status: 'none', way: null } } : prev));
+        return;
+      }
+      await lookUp(stretch, line, seq);
     },
-    [getInspection],
+    [getInspection, lookUp],
   );
 
   const inspectAtPoint = useCallback(
-    (coord: Coordinate, source: InspectSource = 'map') => {
+    (coord: Coordinate, source: InspectSource = 'map', maxOffRoute_m: number = MAX_OFF_ROUTE_M) => {
       void select((c) => {
         const pos = positionOnRoute(c, coord);
-        return pos && pos.offRoute_m <= MAX_OFF_ROUTE_M ? pos.distance_m : null;
+        if (pos && pos.offRoute_m <= Math.max(MAX_OFF_ROUTE_M, maxOffRoute_m)) return pos.distance_m;
+        trackRb2('road_inspect_failed', {
+          reason: 'off_route',
+          source,
+          off_route_m: pos ? Math.round(pos.offRoute_m) : null,
+        });
+        return null;
       }, source);
     },
     [select],
@@ -158,9 +204,32 @@ export function useRoadInspector(
   const clear = useCallback(() => {
     seqRef.current++;
     lastRef.current = null;
+    pendingRef.current = null;
     setLoading(false);
+    setUnavailable(false);
     setSelection(null);
   }, []);
+
+  const retry = useCallback(() => {
+    const p = pendingRef.current ?? lastRef.current;
+    if (p) void select(() => p.distance_m, p.source);
+  }, [select]);
+
+  const retryOsm = useCallback(() => {
+    const sel = selection;
+    if (!sel || sel.line.length < 2) return;
+    const seq = seqRef.current;
+    setSelection((prev) => (prev && prev.stretch === sel.stretch ? { ...prev, osm: { status: 'loading', way: null } } : prev));
+    void lookUp(sel.stretch, sel.line, seq);
+  }, [selection, lookUp]);
+
+  const status: InspectStatus = selection
+    ? { state: 'idle' }
+    : loading
+      ? { state: 'loading' }
+      : unavailable
+        ? { state: 'failed', reason: 'no_data' }
+        : { state: 'idle' };
 
   // New corrections (or a new level) rebuild the model; refresh an open card
   // so it shows the corrected class and surface.
@@ -176,7 +245,7 @@ export function useRoadInspector(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inspectionKey]);
 
-  return { selection, loading, unavailable, inspectAtPoint, inspectAtDistance, clear };
+  return { selection, loading, unavailable, status, inspectAtPoint, inspectAtDistance, retry, retryOsm, clear };
 }
 
 export default useRoadInspector;

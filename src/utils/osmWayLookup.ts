@@ -8,8 +8,8 @@
  * stretch, then the same matcher the comfort check uses picks the way most
  * of the stretch runs along.
  *
- * Cached per stretch; never throws (null when nothing is found or Overpass
- * is down).
+ * Answers are cached per stretch; never throws. `lookupOsmWay` says whether
+ * nothing matched or Overpass didn't answer.
  */
 import type { Coordinate } from '../types/geo';
 import type { TaggedWay } from './wayTags';
@@ -64,22 +64,46 @@ function cacheKey(coords: ReadonlyArray<Coordinate>): string {
     .join('|');
 }
 
+export type OsmLookup =
+  | { status: 'found'; way: TaggedWay }
+  /** Overpass answered and no road matches the stretch. */
+  | { status: 'none'; way: null }
+  /** Overpass didn't answer (every mirror failed or timed out): worth retrying. */
+  | { status: 'error'; way: null };
+
+/**
+ * The real OSM way under a stretch, telling "no road there" apart from
+ * "OpenStreetMap didn't answer". Only answers are cached, so a retry after
+ * an outage asks again.
+ */
+export async function lookupOsmWay(
+  coords: ReadonlyArray<Coordinate>,
+  fetchImpl?: typeof fetch,
+): Promise<OsmLookup> {
+  if (!Array.isArray(coords) || coords.length === 0) return { status: 'none', way: null };
+  const key = cacheKey(coords);
+  if (cache.has(key)) {
+    const way = cache.get(key)!;
+    return way ? { status: 'found', way } : { status: 'none', way: null };
+  }
+  let elements;
+  try {
+    elements = await fetchOverpassElements(osmLookupQuery(coords), { timeoutMs: 15000, fetchImpl });
+  } catch {
+    return { status: 'error', way: null };
+  }
+  const way = pickDominantWay(coords, elementsToTaggedWays(elements));
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
+  cache.set(key, way);
+  return way ? { status: 'found', way } : { status: 'none', way: null };
+}
+
+/** The way, or null when there is none or Overpass is down. */
 export async function identifyOsmWay(
   coords: ReadonlyArray<Coordinate>,
   fetchImpl?: typeof fetch,
 ): Promise<TaggedWay | null> {
-  if (!Array.isArray(coords) || coords.length === 0) return null;
-  const key = cacheKey(coords);
-  if (cache.has(key)) return cache.get(key)!;
-  try {
-    const elements = await fetchOverpassElements(osmLookupQuery(coords), { timeoutMs: 15000, fetchImpl });
-    const way = pickDominantWay(coords, elementsToTaggedWays(elements));
-    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
-    cache.set(key, way);
-    return way;
-  } catch {
-    return null;
-  }
+  return (await lookupOsmWay(coords, fetchImpl)).way;
 }
 
 export function clearOsmWayLookupCache(): void {

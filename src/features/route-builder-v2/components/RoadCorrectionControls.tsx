@@ -15,6 +15,8 @@ export const CORRECTION_COPY = {
   feltLabel: 'It felt',
   signIn: 'Sign in to correct this road',
   unidentified: 'Couldn’t identify this road in OpenStreetMap, so it can’t be corrected here.',
+  unreachable: 'Couldn’t reach OpenStreetMap to identify this road.',
+  retry: 'Try again',
   identifying: 'Finding this road in OpenStreetMap…',
   failed: 'That didn’t save. Try again in a moment.',
   undo: 'Undo',
@@ -39,7 +41,9 @@ export function savedMessage(agreeing: number, threshold: number): string {
 }
 
 export interface RoadCorrectionControlsProps {
-  osmStatus: 'loading' | 'found' | 'none';
+  osmStatus: 'loading' | 'found' | 'none' | 'error';
+  /** Ask OpenStreetMap again after it didn't answer. */
+  onRetryLookup?: () => void;
   signedIn: boolean;
   /** The rider's own current answers for this way. */
   own: WayCorrection | null;
@@ -82,7 +86,7 @@ function Chip({
   );
 }
 
-export function RoadCorrectionControls({ osmStatus, signedIn, own, onReport, onWithdraw, onSignIn }: RoadCorrectionControlsProps) {
+export function RoadCorrectionControls({ osmStatus, signedIn, own, onReport, onWithdraw, onSignIn, onRetryLookup }: RoadCorrectionControlsProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [lastKind, setLastKind] = useState<CorrectionKind | null>(null);
@@ -131,7 +135,20 @@ export function RoadCorrectionControls({ osmStatus, signedIn, own, onReport, onW
       <Text style={{ fontFamily: RB2_FONT.body, fontWeight: 700, fontSize: 13, color: RB2.textPrimary }}>
         {CORRECTION_COPY.heading}
       </Text>
-      {osmStatus === 'none' ? (
+      {osmStatus === 'error' ? (
+        <Box data-testid="rb2-road-corrections-unreachable" style={{ marginTop: 4 }}>
+          <Text style={{ fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.textSecondary }}>{CORRECTION_COPY.unreachable}</Text>
+          {onRetryLookup && (
+            <UnstyledButton
+              onClick={onRetryLookup}
+              data-testid="rb2-road-corrections-retry"
+              style={{ fontFamily: RB2_FONT.body, fontSize: 12, textDecoration: 'underline', color: RB2.textPrimary, marginTop: 2 }}
+            >
+              {CORRECTION_COPY.retry}
+            </UnstyledButton>
+          )}
+        </Box>
+      ) : osmStatus === 'none' ? (
         <Text style={{ fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.textSecondary, marginTop: 4 }}>{CORRECTION_COPY.unidentified}</Text>
       ) : osmStatus === 'loading' ? (
         <Text style={{ fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.textSecondary, marginTop: 4 }}>{CORRECTION_COPY.identifying}</Text>
