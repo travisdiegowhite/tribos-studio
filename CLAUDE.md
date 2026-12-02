@@ -419,10 +419,15 @@ lists too: the `POILayer` union and `EMPTY_POIS` (`useRouteAnalysis.ts`),
 `POI_LAYERS` (`LayerToggles.tsx`) and the icon maps.
 
 **"Why this road" and rider corrections (Phase 3, 2026-11).** A click on the
-route line inspects (a press that moves under 4 px; a drag still reshapes),
+route line inspects (a press that moves under 8 px; a drag still reshapes),
 as do a plain click on the elevation chart and a comfort-strip stretch.
 `src/utils/roadInspection.ts` builds the stretches from the same classifier
 as the comfort check; keep it that way so the card and the strip agree.
+A click never does nothing: `useRoadInspector` reports `status` (loading, or
+road data that couldn't load, with a retry, shown by `RoadInspectorStatus`),
+never remembers a failed load, and `lookupOsmWay` tells "OpenStreetMap didn't
+answer" (retry) from "no road there". Failures log `rb2_road_inspect_failed`
+(`no_data` / `no_stretch` / `off_route`) and `rb2_road_osm_lookup` its status.
 Rider reports live in `road_comfort_reports` (migration 141, applied
 2026-11-28; `api/road-comfort-reports.js`, `user_id` from the token only).
 The rider's own report applies to their routes at once; `road_comfort_consensus`

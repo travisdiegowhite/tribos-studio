@@ -120,6 +120,14 @@ describe('Map — click on the route line inspects, drag reshapes', () => {
     expect(handleAddWaypointAtClick).not.toHaveBeenCalled();
   });
 
+  it('a small wobble (trackpad) still inspects rather than adding a point', () => {
+    const { handleAddWaypointAtClick, onInspectLine } = setupLine(true);
+    captured.props!.onMouseDown(onLine(100));
+    captured.props!.onMouseUp(onLine(106));
+    expect(onInspectLine).toHaveBeenCalledTimes(1);
+    expect(handleAddWaypointAtClick).not.toHaveBeenCalled();
+  });
+
   it('a drag still inserts a shaping point', () => {
     const { handleAddWaypointAtClick, onInspectLine } = setupLine(true);
     captured.props!.onMouseDown(onLine(100));

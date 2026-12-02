@@ -5,7 +5,7 @@ import { CORRECTION_COPY, RoadCorrectionControls, savedMessage } from '../RoadCo
 
 function renderControls(props: Partial<React.ComponentProps<typeof RoadCorrectionControls>> = {}) {
   const all = {
-    osmStatus: 'found' as const,
+    osmStatus: 'found' as 'loading' | 'found' | 'none' | 'error',
     signedIn: true,
     own: null,
     onReport: vi.fn().mockResolvedValue({ agreeing: 1, threshold: 3 }),
@@ -69,5 +69,14 @@ describe('RoadCorrectionControls', () => {
     renderControls({ onReport: vi.fn().mockRejectedValue(new Error('x')) });
     fireEvent.click(screen.getByTestId('rb2-correct-felt-easier'));
     await waitFor(() => expect(screen.getByTestId('rb2-road-corrections-message')).toHaveTextContent('didn’t save'));
+  });
+
+  it('says OpenStreetMap did not answer and offers a retry', () => {
+    const onRetryLookup = vi.fn();
+    renderControls({ osmStatus: 'error', onRetryLookup });
+    expect(screen.getByText(CORRECTION_COPY.unreachable)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('rb2-road-corrections-retry'));
+    expect(onRetryLookup).toHaveBeenCalled();
+    expect(screen.queryByText(CORRECTION_COPY.unidentified)).toBeNull();
   });
 });

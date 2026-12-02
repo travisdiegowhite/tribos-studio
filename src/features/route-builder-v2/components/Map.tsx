@@ -44,8 +44,12 @@ const DEFAULT_STYLE = BASEMAP_STYLES[0].style;
 const ROUTE_HIT_LAYER_ID = 'rb2-route-hit';
 /** Movement (px) past which a touch-hold is treated as a drag, not a long-press. */
 const LONG_PRESS_MOVE_TOLERANCE = 10;
-/** A press on the route line that moves less than this (px) is a click, not a drag. */
-const CLICK_SLOP_PX = 4;
+/**
+ * A press on the route line that moves less than this (px) is a click
+ * (inspect), more is a drag (reshape). 4 px turned trackpad wobble into an
+ * added waypoint.
+ */
+export const CLICK_SLOP_PX = 8;
 const LONG_PRESS_MS = 500;
 
 export interface MapWrapperProps {

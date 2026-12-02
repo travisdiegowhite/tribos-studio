@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { Coordinate } from '../../types/geo';
 import type { TaggedWay } from '../wayTags';
-import { clearOsmWayLookupCache, identifyOsmWay, osmLookupQuery, pickDominantWay } from '../osmWayLookup';
+import { clearOsmWayLookupCache, identifyOsmWay, lookupOsmWay, osmLookupQuery, pickDominantWay } from '../osmWayLookup';
 
 const STEP = 0.0012;
 const stretch: Coordinate[] = Array.from({ length: 11 }, (_, i) => [-105 + i * STEP, 40] as Coordinate);
@@ -46,5 +46,15 @@ describe('osmWayLookup', () => {
   it('is null when Overpass fails', async () => {
     const fetchImpl = vi.fn().mockRejectedValue(new Error('down'));
     expect(await identifyOsmWay(stretch, fetchImpl as unknown as typeof fetch)).toBeNull();
+  });
+
+  it('tells an outage apart from no road, and only caches answers', async () => {
+    const down = vi.fn().mockRejectedValue(new Error('down'));
+    expect(await lookupOsmWay(stretch, down as unknown as typeof fetch)).toEqual({ status: 'error', way: null });
+    const empty = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ elements: [] }) });
+    expect(await lookupOsmWay(stretch, empty as unknown as typeof fetch)).toEqual({ status: 'none', way: null });
+    expect(empty).toHaveBeenCalled();
+    // The empty answer is cached; the outage was not.
+    expect(await lookupOsmWay(stretch, down as unknown as typeof fetch)).toEqual({ status: 'none', way: null });
   });
 });

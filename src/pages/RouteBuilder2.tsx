@@ -135,6 +135,7 @@ import { useCollections } from '../features/route-builder-v2/discover/useCollect
 import type { DayEta, ProfilePoint } from '../utils/stagePlanner';
 import { RoadCorrectionControls } from '../features/route-builder-v2/components/RoadCorrectionControls';
 import { correctionLine, type CorrectionKind, type FeltValue, type SurfaceValue } from '../utils/roadCorrections';
+import { RoadInspectorStatus } from '../features/route-builder-v2/components/RoadInspectorStatus';
 import { RoadInspectorCard } from '../features/route-builder-v2/components/RoadInspectorCard';
 import { BikeInfraLayer } from '../features/route-builder-v2/layers/BikeInfraLayer';
 import { FamiliarSegmentsLayer } from '../features/route-builder-v2/layers/FamiliarSegmentsLayer';
@@ -1845,7 +1846,18 @@ export default function RouteBuilder2() {
   }, [inspectedStretch]);
   const inspectAtPoint = roadInspector.inspectAtPoint;
   const inspectAtDistance = roadInspector.inspectAtDistance;
-  const handleInspectLine = useCallback((coord: Coordinate) => inspectAtPoint(coord, 'map'), [inspectAtPoint]);
+  // The map only reports clicks that hit the route line's 22 px hit area, so
+  // a zoomed-out click can be hundreds of metres from the line itself. Allow
+  // about 16 px of slack at the current zoom.
+  const viewportZoom = (viewport as { zoom?: number } | null)?.zoom ?? 13;
+  const viewportLat = viewportCenter?.[1] ?? 40;
+  const handleInspectLine = useCallback(
+    (coord: Coordinate) => {
+      const metresPerPx = (156543.03 * Math.cos((viewportLat * Math.PI) / 180)) / Math.pow(2, viewportZoom);
+      inspectAtPoint(coord, 'map', 16 * metresPerPx);
+    },
+    [inspectAtPoint, viewportZoom, viewportLat],
+  );
   const handleInspectKm = useCallback((km: number) => inspectAtDistance(km * 1000, 'chart'), [inspectAtDistance]);
   const inspectFrom = useCallback(
     (distance_m: number, source: InspectSource) => inspectAtDistance(distance_m, source),
@@ -1953,6 +1965,17 @@ export default function RouteBuilder2() {
   };
 
   // "Why this road" card — floating on desktop, a bottom sheet on mobile.
+  // Before a card can open the rider sees that something is happening, or
+  // why nothing could be shown; a click never just does nothing.
+  const inspectStatusCard =
+    roadInspector.status.state !== 'idle' ? (
+      <RoadInspectorStatus
+        status={roadInspector.status}
+        isMobile={isMobile}
+        onRetry={roadInspector.retry}
+        onClose={roadInspector.clear}
+      />
+    ) : null;
   const roadInspectorCard = roadInspector.selection ? (
     <RoadInspectorCard
       selection={roadInspector.selection}
@@ -1966,6 +1989,7 @@ export default function RouteBuilder2() {
       footer={
         <RoadCorrectionControls
           osmStatus={roadInspector.selection.osm.status}
+          onRetryLookup={roadInspector.retryOsm}
           signedIn={!!user}
           own={
             roadInspector.selection.stretch.way && correctionHooks
@@ -1982,7 +2006,7 @@ export default function RouteBuilder2() {
         if (line && line.length >= 2) map.fitBounds(line);
       }}
     />
-  ) : null;
+  ) : inspectStatusCard;
 
   const speedProfile = useSpeedProfile();
   // Multi-day split (Phase 3 item 5): each day's ETA from its own start, at
