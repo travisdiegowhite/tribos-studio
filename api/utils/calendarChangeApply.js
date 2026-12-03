@@ -378,7 +378,7 @@ export async function applyCalendarOps(userId, resolved, opts = {}) {
   const results = [];
   const undo = [];
 
-  for (const op of resolved) {
+  for (const [opIndex, op] of resolved.entries()) {
     try {
       if (op.op === 'generate_block') {
         const occupied = await dayIndexIn(supabase, userId, op.from, op.to);
@@ -419,7 +419,7 @@ export async function applyCalendarOps(userId, resolved, opts = {}) {
           // The first few, so the coach can describe the block's sessions truthfully.
           designs: designs.slice(0, 4).map((e) => `${e.date} ${e.title}: ${e.__design}`),
         });
-        undo.push({ op: 'delete_many', ids: rows.map((r) => r.id) });
+        undo.push({ opIndex, op: 'delete_many', ids: rows.map((r) => r.id) });
         continue;
       }
 
@@ -501,12 +501,22 @@ export async function applyCalendarOps(userId, resolved, opts = {}) {
         );
         if (error) throw error;
         results.push({ op: 'create', handle: null, id, date: op.date, ok: true, ...(__design ? { design: __design } : {}) });
-        undo.push({ op: 'delete', id });
+        undo.push({ opIndex, op: 'delete', id });
         continue;
       }
 
       const entry = op.entry;
       const before = snapshot(entry);
+      // The undo row is fuller than the diff snapshot: a revert that has to
+      // RE-INSERT a deleted entry (coachChangeLog.js) needs its provenance and
+      // its activity link back too, not just what the athlete sees.
+      const undoRow = {
+        ...before,
+        plan_id: entry.plan_id ?? null,
+        source: entry.source ?? null,
+        completed_at: entry.completed_at ?? null,
+        activity_id: entry.activity_id ?? null,
+      };
 
       if (op.op === 'delete') {
         const { error } = await supabase
@@ -516,7 +526,7 @@ export async function applyCalendarOps(userId, resolved, opts = {}) {
           .eq('id', entry.id);
         if (error) throw error;
         results.push({ op: 'delete', handle: op.handle, id: entry.id, ok: true });
-        undo.push({ op: 'restore', row: before });
+        undo.push({ opIndex, op: 'restore', row: undoRow });
         continue;
       }
 
@@ -583,7 +593,7 @@ export async function applyCalendarOps(userId, resolved, opts = {}) {
       }
 
       results.push({ op: op.op, handle: op.handle, id: entry.id, ok: true });
-      undo.push({ op: 'restore', row: before });
+      undo.push({ opIndex, op: 'restore', row: undoRow });
     } catch (err) {
       const message = err?.message || String(err);
       console.error(`calendar_change ${op.op} failed:`, message);

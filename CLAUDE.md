@@ -588,6 +588,15 @@ total. Pass `includeRaces` only if you are NOT reading `race_goals` too.
 - **Every write reports.** `runCalendarChange` on `/train` toasts and offers an
   undo; a failed coach write says what failed. A silent write is the bug this
   rebuild exists to remove.
+- **The coach remembers its own changes** (`api/utils/coachChangeLog.js`,
+  migration 145, 2026-12). Chat history reaches the coach as text only, so it
+  never saw its own tool calls: it retyped a session, deleted it, then could not
+  say what had been there. Every applied `calendar_change` is journalled with its
+  before-state in `coach_calendar_changes`; the last 7 days of changes and
+  proposals go into the prompt as `chg_` / `prop_` handles, and the `revert` op
+  restores from the journal (also undoing later changes to the same entries,
+  never touching one the athlete has since completed or pinned) or withdraws a
+  pending proposal. A new calendar writer for the coach must journal too.
 - **The `/calendar` gate is fully removed** — no `useCalendarV2Access`, no
   `CalendarV2Guard`, no `VITE_CALENDAR_V2_ENABLED`. `user_profiles
   .calendar_v2_enabled` is kept unread under the same "wait and watch" policy
