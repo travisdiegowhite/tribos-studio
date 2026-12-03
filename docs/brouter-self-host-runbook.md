@@ -13,7 +13,7 @@ Design summary (see `docs/route-quality-brainstorm.md`, Track B item 7):
 | Container | `deploy/brouter/Dockerfile` | `ghcr.io/abrensch/brouter:latest` + `curl`, profiles, sync + entrypoint scripts |
 | Tiles | `deploy/brouter/sync-segments.sh` | 12 × 5 five-degree `.rd5` squares (W125–W70 × N25–N45); ocean squares 404 and are skipped; ≈ 3 GB |
 | Refresh | `deploy/brouter/entrypoint.sh` | syncs on an empty volume, then weekly (`RESYNC_INTERVAL_S`); `curl -z` only fetches newer tiles |
-| App | `deploy/brouter/fly.toml` | `tribos-brouter`, region `den`, 2 GB shared-cpu-2x, volume `brouter_segments` at `/segments4`, health check routes a 2 km Boulder pair |
+| App | `deploy/brouter/fly.toml` | `tribos-brouter`, region `dfw` (Fly retired `den`), 2 GB shared-cpu-2x, volume `brouter_segments` at `/segments4`, health check routes a 2 km Boulder pair |
 | Profiles | `routing-profiles/tribos-road.brf`, `tribos-gravel.brf` | copied into `/profiles2`; also uploaded at runtime as custom profiles by the client, so a profile change needs no redeploy |
 | Client | `src/utils/brouter.js`, `src/utils/brouterProfiles.ts` | server list `[VITE_BROUTER_URL, brouter.de]`, circuit breaker, Tribos rendering + upload cache |
 | Monitor | `api/brouter-health-monitor.js` | hourly at :15; pages Sentry `brouter.self_hosted_down` after two failed checks, `brouter.slow` over 8 s |
@@ -31,7 +31,7 @@ method (≈ $12–18 / month, see Operate).
 ```bash
 fly auth login
 fly apps create tribos-brouter
-fly volumes create brouter_segments --size 5 --region den -a tribos-brouter
+fly volumes create brouter_segments --size 5 --region dfw -a tribos-brouter
 fly deploy . --config deploy/brouter/fly.toml --dockerfile deploy/brouter/Dockerfile -a tribos-brouter --detach
 ```
 

@@ -2,10 +2,10 @@
 #
 # From the repo root:
 #   fly apps create tribos-brouter
-#   fly volumes create brouter_segments --size 5 --region den -a tribos-brouter
+#   fly volumes create brouter_segments --size 5 --region dfw -a tribos-brouter
 #   fly deploy . --config deploy/brouter/fly.toml --dockerfile deploy/brouter/Dockerfile -a tribos-brouter --detach
 app = "tribos-brouter"
-primary_region = "den"
+primary_region = "dfw"
 
 [build]
   dockerfile = "Dockerfile"
