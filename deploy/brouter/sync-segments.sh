@@ -18,7 +18,10 @@ for lon in 125 120 115 110 105 100 95 90 85 80 75 70; do
     tile="W${lon}_N${lat}.rd5"
     url="$SRC/$tile"
     out="$DEST/$tile"
-    code=$(curl -fsS -L --retry 3 --retry-delay 5 -z "$out" -o "$out.part" -w '%{http_code}' "$url" 2>/dev/null) || code="000"
+    # No -f: a 404 (ocean square) must reach the case below as 404, not as a
+    # curl failure. Only a transport error leaves the code empty.
+    code=$(curl -sS -L --retry 3 --retry-delay 5 -z "$out" -o "$out.part" -w '%{http_code}' "$url" 2>/dev/null)
+    [ -n "$code" ] || code="000"
     case "$code" in
       200) mv -f "$out.part" "$out"; downloaded=$((downloaded + 1)); echo "  fetched $tile" ;;
       304) rm -f "$out.part"; fresh=$((fresh + 1)) ;;

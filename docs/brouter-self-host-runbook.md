@@ -10,7 +10,7 @@ Design summary (see `docs/route-quality-brainstorm.md`, Track B item 7):
 
 | Piece | Where | Notes |
 |---|---|---|
-| Container | `deploy/brouter/Dockerfile` | `ghcr.io/abrensch/brouter:latest` + `curl`, profiles, sync + entrypoint scripts |
+| Container | `deploy/brouter/Dockerfile` | BRouter built from the pinned tag `BROUTER_REF` (v1.7.9) on `eclipse-temurin:17-jre-jammy` + `curl`, profiles, sync + entrypoint scripts |
 | Tiles | `deploy/brouter/sync-segments.sh` | 12 × 5 five-degree `.rd5` squares (W125–W70 × N25–N45); ocean squares 404 and are skipped; ≈ 3 GB |
 | Refresh | `deploy/brouter/entrypoint.sh` | syncs on an empty volume, then weekly (`RESYNC_INTERVAL_S`); `curl -z` only fetches newer tiles |
 | App | `deploy/brouter/fly.toml` | `tribos-brouter`, region `dfw` (Fly retired `den`), 2 GB shared-cpu-2x, volume `brouter_segments` at `/segments4`, health check routes a 2 km Boulder pair |
@@ -47,9 +47,10 @@ fly deploy . --config deploy/brouter/fly.toml --dockerfile deploy/brouter/Docker
   and a monitored deploy can give up waiting and report a failure that isn't
   one.
 
-The health check's 600 s grace period covers most of the sync; if the
-machine gets restarted mid-sync it resumes (tiles already on the volume are
-skipped). Watch it:
+The server isn't listening during the sync, so Fly's health check (grace
+period 60 s, Fly's maximum) reports it unhealthy until the sync finishes;
+that is expected. If the machine restarts mid-sync it resumes (tiles
+already on the volume are skipped). Watch it:
 
 ```bash
 fly logs -a tribos-brouter
@@ -114,8 +115,15 @@ instead of after two.
   fails twice is skipped for five minutes even before the rollback.
 - **Refresh tiles by hand**: `fly ssh console -a tribos-brouter -C "/app/sync-segments.sh"`.
   The weekly loop does this on its own; upstream tiles refresh about weekly.
-- **Upgrade the server image**: `fly deploy` again (the `FROM` tag is
-  `latest`). Custom profile ids are cached client-side per server and
+- **Upgrade BRouter**: bump `BROUTER_REF` in `deploy/brouter/Dockerfile`
+  to a newer release tag and `fly deploy`. **The tiles and the jar must agree
+  on the lookup version**: compare the first line of
+  `https://brouter.de/brouter/profiles2/lookups.dat` with
+  `misc/profiles2/lookups.dat` at the tag. A mismatch answers every route
+  with "lookup version mismatch (old rd5?)". That is why the image isn't
+  `ghcr.io/abrensch/brouter:latest`: on 2026-12-05 it was BRouter 1.7.8
+  (lookup version 10) against version-11 tiles, on a Debian 11 base whose
+  security archive 404s on apt-get. Custom profile ids are cached client-side per server and
   re-uploaded when the server no longer knows them, so an upgrade needs no
   client change.
 - **Change a profile**: edit `routing-profiles/*.brf`, run the validator
@@ -141,8 +149,9 @@ Sentry alert rules to add:
 | `brouter.slow` | check succeeded but took over 8 s | tiles syncing, or the VM is undersized |
 | `brouter.health_monitor_failed` | the cron itself threw | look at the Vercel function log |
 
-Fly's own check (`[[http_service.checks]]`) restarts the machine when the
-route request fails; the cron is the second opinion that reaches Sentry.
+Fly's own check (`[[http_service.checks]]`) takes the machine out of
+routing when the route request fails; the cron is the second opinion that
+reaches Sentry.
 
 ## What is deliberately not done
 

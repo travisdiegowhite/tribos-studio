@@ -18,4 +18,9 @@ fi
   done
 ) &
 
-exec /app/server.sh
+# Start the server directly: the upstream server.sh hard-codes a 128 MB heap
+# and one thread, which would override JAVA_OPTS and MAXTHREADS.
+# shellcheck disable=SC2086
+exec java $JAVA_OPTS -cp /app/brouter.jar btools.server.RouteServer \
+  "$DEST" "${PROFILESPATH:-/profiles2}" "${CUSTOMPROFILESPATH:-/customprofiles}" \
+  "${PORT:-17777}" "${MAXTHREADS:-4}"
