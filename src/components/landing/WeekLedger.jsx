@@ -20,8 +20,8 @@ export default function WeekLedger() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <h2 className="lp-h2">A plan that bends when your week does.</h2>
           <p style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
-            Missed Wednesday? The load moves, not the whole block. Every change shows up on your
-            calendar with a note saying why.
+            Missed Wednesday? Tell the coach. It moves the load, not the whole block, and each
+            change shows on your calendar with a note saying why.
           </p>
         </div>
 

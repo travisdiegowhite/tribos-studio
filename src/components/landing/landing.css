@@ -208,6 +208,20 @@
   color: var(--color-text-secondary);
 }
 
+/* Route edge: the same cells, two across. The narrow breakpoint below still
+   drops every feature grid to one column. */
+.lp-feature-grid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lp-free-core {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
 .lp-feature-link {
   margin-top: auto;
   font-size: 15px;

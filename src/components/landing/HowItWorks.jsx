@@ -3,15 +3,15 @@
 const STEPS = [
   {
     title: 'Connect your rides',
-    body: 'Link Strava, Garmin or Wahoo. Your history comes in, and tribos learns what your fitness actually is.',
+    body: 'Link Strava, Garmin or Wahoo and new sessions come in on their own. Pull in your past rides from Strava or Wahoo, or upload FIT files, and tribos learns what your fitness actually is.',
   },
   {
     title: 'Set a goal',
-    body: 'A race, an event or just getting fitter. Pick a plan, or ask the coach to build the next few weeks around your life.',
+    body: 'Pick from hundreds of 2027 gravel races and road runs, add your own, or just get fitter. Choose a plan, or ask the coach to build the next few weeks around your life.',
   },
   {
     title: 'Ride today’s session',
-    body: 'Each morning tribos shows the workout, with one tap to build a route for it. Ride it, it syncs, and the plan adjusts.',
+    body: 'Each day tribos shows the workout, and you can build a route shaped for it. Ride it and it syncs. If it went differently, tribos offers ways to adjust the week.',
   },
 ];
 
