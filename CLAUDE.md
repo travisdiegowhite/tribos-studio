@@ -318,6 +318,9 @@ migrations sat committed-but-unapplied for months and both failed silently:
 | 054 | `fitness_summaries` | `api/fitness-summary.js` discarded the cache read error, so a broken cache looked exactly like an empty one and every request paid for a fresh Claude Haiku call |
 | 099 (2026-06-12) | Storage bucket `garmin-fit` | the migration said to create the bucket by hand in the dashboard; nobody did, and the FIT upload in `fitParser.js` only warns on failure, so FIT retention was off for ~3 months with every row's `fit_storage_path` NULL. Created 2026-09-04 by migration 121 |
 
+| 105 (2026-07) | the seven `forum_*` tables | found by a table-by-table check on 2026-12-05; `useForum.ts` and `useForumNotifications.ts` had been reading tables that did not exist. Applied that day; it also created blank `user_profiles` rows for 29 users who had none |
+| 124 (2026-09-10) | `provider_gear` + the one-bike-per-Strava-id unique index | same check; `api/gear.js` reads the cache. No duplicate Strava gear ids blocked the index. Applied 2026-12-05 |
+
 The first two were applied 2026-09-02, the bucket 2026-09-04. **`npm run audit:schema`** (needs
 `SUPABASE_URL` + `SUPABASE_SERVICE_KEY`) checks every migration-created table
 against the real database and is the only thing that catches this class of
