@@ -24,6 +24,9 @@ Refresh" (2026-12-05).
 
 ## Setup
 
+Done in production 2026-12-05 (145 and 146 applied, checks below passed).
+For another database:
+
 1. Apply `145_race_meetups.sql`, then `146_event_catalog_geocode.sql`, by hand.
 2. Run `npm run audit:schema`.
 3. Check: `SELECT * FROM public.event_invite_preview('unbound-gravel-ks');`

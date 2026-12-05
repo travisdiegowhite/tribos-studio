@@ -515,8 +515,9 @@ public Mapillary client token) is set.
 ### Race meetups (2026-12)
 
 `docs/race-meetups.md`. Migrations 145 (tables, RLS, functions) and 146
-(event coordinates) are applied by hand; until 145 is, the list hides Going
-and the race page says meetups are coming (`isMissingSchema`).
+(event coordinates) were applied to production 2026-12-05. Without 145 the
+list hides Going and the race page says meetups are coming
+(`isMissingSchema`), so a missing Going button means check the schema first.
 
 - **Meetup times are local wall-clock** (`meet_date` DATE + `meet_time` TIME).
   Format only through `src/lib/events/meetupFormat.ts`; never `new Date()` a
