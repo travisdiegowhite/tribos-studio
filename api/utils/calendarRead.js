@@ -97,6 +97,8 @@ export function toLegacyShape(entry, planStart = null) {
     original_scheduled_date: str(provenance.original_date),
     original_workout_id: str(provenance.original_workout_id),
     adjustment_reason: str(provenance.adjustment_reason),
+    moved_by: str(provenance.moved_by),
+    coach_rationale: str(entry.coach_rationale),
     entry_type: entry.type,
     status: entry.status,
     pinned: entry.pinned,

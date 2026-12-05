@@ -75,6 +75,10 @@ export interface PlannedWorkoutShape {
   original_scheduled_date: string | null;
   original_workout_id: string | null;
   adjustment_reason: string | null;
+  /** Who last moved it: 'athlete' | 'coach'; null on rows moved before this was recorded. */
+  moved_by: string | null;
+  /** The coach's reason for its last change to this entry. */
+  coach_rationale: string | null;
   /** Passed through so the grid can style a race differently from a session. */
   entry_type: CalendarEntry['type'];
   /** Passed through so a generator knows not to overwrite an athlete's edit. */
@@ -153,6 +157,8 @@ export function toPlannedWorkoutShape(
     original_scheduled_date: asString(provenance.original_date),
     original_workout_id: asString(provenance.original_workout_id),
     adjustment_reason: asString(provenance.adjustment_reason),
+    moved_by: asString(provenance.moved_by),
+    coach_rationale: asString(entry.coach_rationale),
     entry_type: entry.type,
     pinned: entry.pinned,
     slot: entry.slot,

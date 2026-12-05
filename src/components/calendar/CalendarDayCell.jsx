@@ -22,6 +22,25 @@ import { ACTIVITY_CATEGORIES } from '../../hooks/useCrossTraining';
 import { Barbell, Bicycle, Check, Circle, Heartbeat, Path, PersonSimpleRun, SkipForward } from '@phosphor-icons/react';
 import { getWeatherSeverity, formatTemperature } from '../../utils/weather';
 
+/**
+ * Title for the "moved here" / "swapped" note. Who moved it comes from
+ * provenance.moved_by; rows moved before that was recorded just say "Moved".
+ */
+export function adjustmentTitle(workout) {
+  if (!workout.original_scheduled_date) return 'Swapped';
+  if (workout.moved_by === 'coach') return 'The coach moved this';
+  if (workout.moved_by === 'athlete') return 'You moved this';
+  return 'Moved';
+}
+
+/** "2026-12-03" → "Wed, Dec 3", read as a calendar day (no time zone shift). */
+export function formatOriginalDate(dateKey) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey ?? '');
+  if (!m) return dateKey;
+  const day = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return day.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
 export default function CalendarDayCell({
   date,
   index,
@@ -341,9 +360,12 @@ export default function CalendarDayCell({
               <Tooltip
                 label={
                   <Stack gap={2}>
-                    <Text size="xs" fw={600}>Coach adjusted</Text>
+                    <Text size="xs" fw={600}>{adjustmentTitle(workout)}</Text>
                     {workout.original_scheduled_date && (
-                      <Text size="xs">Originally: {workout.original_scheduled_date}</Text>
+                      <Text size="xs">Originally: {formatOriginalDate(workout.original_scheduled_date)}</Text>
+                    )}
+                    {workout.moved_by === 'coach' && workout.coach_rationale && (
+                      <Text size="xs">Why: {workout.coach_rationale}</Text>
                     )}
                     {workout.original_workout_id && (
                       <Text size="xs">
@@ -353,6 +375,8 @@ export default function CalendarDayCell({
                   </Stack>
                 }
                 position="bottom"
+                multiline
+                w={240}
                 withArrow
               >
                 <Text

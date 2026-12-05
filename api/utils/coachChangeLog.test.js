@@ -166,6 +166,27 @@ describe('the 2026-12-03 conversation', () => {
     expect(after.match(/REVERTED/g)).toHaveLength(2);
   });
 
+  it('a coach move leaves a "moved here" note, and reverting it takes the note away', async () => {
+    // provenance: null, as the coach's window read returns it (WINDOW_COLUMNS).
+    const core = seedEntry({ provenance: null });
+    const startedOn = core.date;
+    const handle = entryHandle(core.id);
+    const t1 = await coachTurn([{ op: 'move', handle, date: '2026-12-05', reason: 'Work ran late.' }], 'Move it to Saturday');
+
+    const moved = db.calendar_entries.find((e) => e.id === core.id);
+    expect(moved).toMatchObject({
+      date: '2026-12-05',
+      coach_rationale: 'Work ran late.',
+      provenance: { original_date: startedOn, moved_by: 'coach' },
+    });
+
+    const r = await handleRevertOps(USER, [{ op: 'revert', change: t1.logged.handle, reason: 'Undo.' }], await fetchChangeMemory(USER));
+    expect(r.success).toBe(true);
+    const back = db.calendar_entries.find((e) => e.id === core.id);
+    expect(back.date).toBe(startedOn);
+    expect(back.provenance).toBeNull();
+  });
+
   it('withdraws a pending proposal the athlete called off', async () => {
     db.calendar_change_proposals.push({
       id: 'cccccccc-0000-4000-8000-000000000001', user_id: USER, outcome: 'pending', summary: 'Swap Sweet Spot for FTP test',

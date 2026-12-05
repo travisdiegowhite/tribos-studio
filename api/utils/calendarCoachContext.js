@@ -25,7 +25,8 @@ const WINDOW_COLUMNS =
   'target_distance_km, status, skipped_reason, pinned, notes, coach_rationale, details, ' +
   // Not shown to the model: carried so a change's undo row can re-insert a
   // deleted entry whole (coachChangeLog.js).
-  'plan_id, source, completed_at, activity_id, sport';
+  // `provenance` too: a coach move records where the session began (calendarChangeApply.js).
+  'plan_id, source, completed_at, activity_id, provenance, sport';
 
 /** Short sport tag for a line; blank for rest days and notes. */
 const SPORT_TAG = { cycling: 'ride', running: 'run', multi: 'multi', other: 'other' };
