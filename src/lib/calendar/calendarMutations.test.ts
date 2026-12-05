@@ -158,6 +158,15 @@ describe('moveEntry', () => {
     await moveEntry('u1', 'e1', '2026-08-27');
     const prov = (lastOp('update').payload as Record<string, Record<string, unknown>>).provenance;
     expect(prov.original_date).toBe('2026-08-24');
+    // The calendar's tooltip says "You moved this", not "Coach adjusted".
+    expect(prov.moved_by).toBe('athlete');
+  });
+
+  it('drops the note when moved back to where it began', async () => {
+    state.rows = [{ id: 'e1', date: '2026-08-27', slot: 0, provenance: { original_date: '2026-08-24', moved_by: 'athlete' } }];
+    await moveEntry('u1', 'e1', '2026-08-24');
+    const prov = (lastOp('update').payload as Record<string, Record<string, unknown>>).provenance;
+    expect(prov).toEqual({});
   });
 
   it('keeps the FIRST origin across repeated moves', async () => {

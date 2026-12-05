@@ -93,6 +93,16 @@ describe('field mapping', () => {
     expect(w.adjustment_reason).toBe('Moved for the Hustle.');
   });
 
+  it('carries who moved it and the coach\'s reason', () => {
+    const w = toPlannedWorkoutShape(entry({
+      coach_rationale: 'Work ran late, so Friday.',
+      provenance: { original_date: '2026-10-22', moved_by: 'coach' },
+    }));
+    expect(w.moved_by).toBe('coach');
+    expect(w.coach_rationale).toBe('Work ran late, so Friday.');
+    expect(toPlannedWorkoutShape(entry({ provenance: null })).moved_by).toBeNull();
+  });
+
   it('tolerates a null or empty provenance rather than throwing', () => {
     expect(toPlannedWorkoutShape(entry({ provenance: null }).valueOf() as CalendarEntryRow)
       .original_scheduled_date).toBeNull();

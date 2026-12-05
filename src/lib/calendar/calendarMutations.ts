@@ -261,6 +261,33 @@ export async function updateEntry(
 }
 
 /**
+ * The provenance an entry carries after a move: where it was first scheduled
+ * (`original_date`, the FIRST original, so repeated moves still point at where
+ * it began) and who moved it (`moved_by`), which the calendar's "moved here"
+ * note reads. A move back onto the original date drops `original_date`: the
+ * session is where it started, so there is nothing to note.
+ *
+ * Mirrored in api/utils/calendarChangeApply.js for the coach's moves.
+ */
+export function movedProvenance(
+  provenance: unknown,
+  fromDate: string,
+  toDate: string,
+  movedBy: 'athlete' | 'coach',
+): Record<string, unknown> {
+  const prev = (provenance && typeof provenance === 'object' ? provenance : {}) as Record<string, unknown>;
+  const original = typeof prev.original_date === 'string' && prev.original_date ? prev.original_date : fromDate;
+  const next: Record<string, unknown> = { ...prev, moved_by: movedBy };
+  if (original === toDate) {
+    delete next.original_date;
+    delete next.moved_by;
+  } else {
+    next.original_date = original;
+  }
+  return next;
+}
+
+/**
  * Move an entry to another day, taking the next free slot there.
  *
  * The vacated slot is simply left empty rather than renumbering the old day.
@@ -293,11 +320,7 @@ export async function moveEntry(
     if (existing.date === targetKey) return { success: true, data: existing as CalendarEntryRow };
 
     const slot = await nextFreeSlot(userId, targetKey);
-    const provenance = {
-      ...(existing.provenance ?? {}),
-      // Keep the FIRST original, so repeated moves still point at where it began.
-      original_date: (existing.provenance as { original_date?: string })?.original_date ?? existing.date,
-    };
+    const provenance = movedProvenance(existing.provenance, existing.date, targetKey, 'athlete');
 
     const { data, error } = await supabase
       .from('calendar_entries')
@@ -359,11 +382,6 @@ export async function swapEntries(
     const b = (rows ?? []).find((r) => r.id === entryIdB);
     if (!a || !b) return fail('One of those entries no longer exists');
 
-    const keepOrigin = (row: { date: string; provenance: unknown }) => ({
-      ...((row.provenance as Record<string, unknown>) ?? {}),
-      original_date:
-        (row.provenance as { original_date?: string })?.original_date ?? row.date,
-    });
 
     // A leaves first, so its (date, slot) is free before B claims it. Without
     // the park the second update would collide with the first on the way past.
@@ -376,13 +394,13 @@ export async function swapEntries(
 
     const moveB = await supabase
       .from('calendar_entries')
-      .update({ date: a.date, slot: a.slot, provenance: keepOrigin(b), pinned: true })
+      .update({ date: a.date, slot: a.slot, provenance: movedProvenance(b.provenance, b.date, a.date, 'athlete'), pinned: true })
       .eq('id', b.id).eq('user_id', userId);
     if (moveB.error) throw moveB.error;
 
     const moveA = await supabase
       .from('calendar_entries')
-      .update({ date: b.date, slot: b.slot, provenance: keepOrigin(a), pinned: true })
+      .update({ date: b.date, slot: b.slot, provenance: movedProvenance(a.provenance, a.date, b.date, 'athlete'), pinned: true })
       .eq('id', a.id).eq('user_id', userId);
     if (moveA.error) throw moveA.error;
 

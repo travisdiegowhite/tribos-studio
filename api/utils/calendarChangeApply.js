@@ -180,6 +180,24 @@ async function nextFreeSlot(supabase, userId, dateKey, skipEntryId = null) {
  * The fields worth capturing before a change, for the undo token and for the
  * "before" side of a proposal's diff card.
  */
+/**
+ * The provenance an entry carries after a move: its FIRST original date and
+ * who moved it. A move back onto the original date drops both — the session is
+ * where it started. Mirrors `movedProvenance` in src/lib/calendar/calendarMutations.ts.
+ */
+export function movedProvenance(provenance, fromDate, toDate, movedBy) {
+  const prev = provenance && typeof provenance === 'object' ? provenance : {};
+  const original = typeof prev.original_date === 'string' && prev.original_date ? prev.original_date : fromDate;
+  const next = { ...prev, moved_by: movedBy };
+  if (original === toDate) {
+    delete next.original_date;
+    delete next.moved_by;
+  } else {
+    next.original_date = original;
+  }
+  return next;
+}
+
 export function snapshot(entry) {
   if (!entry) return null;
   const keep = [
@@ -516,6 +534,9 @@ export async function applyCalendarOps(userId, resolved, opts = {}) {
         source: entry.source ?? null,
         completed_at: entry.completed_at ?? null,
         activity_id: entry.activity_id ?? null,
+        // Only when it was read: an entry loaded without the column must not
+        // have a revert blank its provenance.
+        ...(entry.provenance !== undefined ? { provenance: entry.provenance } : {}),
       };
 
       if (op.op === 'delete') {
@@ -534,6 +555,11 @@ export async function applyCalendarOps(userId, resolved, opts = {}) {
       if (op.op === 'move') {
         const slot = await nextFreeSlot(supabase, userId, op.date, entry.id);
         patch = { date: op.date, slot };
+        // Record where it began and that the coach moved it, so the calendar
+        // shows "moved here" with the coach's reason (coach_rationale, below).
+        if (op.date !== entry.date) {
+          patch.provenance = movedProvenance(entry.provenance, entry.date, op.date, 'coach');
+        }
       } else if (op.op === 'set_status') {
         patch = {
           status: op.status,

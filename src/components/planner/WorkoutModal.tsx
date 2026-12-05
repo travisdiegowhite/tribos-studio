@@ -649,6 +649,13 @@ export function WorkoutModal({
             </Paper>
           )}
 
+          {entry?.coach_rationale && (
+            <Paper p="sm" withBorder>
+              <Text size="sm" fw={600} mb={4}>Why the coach changed this</Text>
+              <Text size="sm" c="dimmed">{entry.coach_rationale}</Text>
+            </Paper>
+          )}
+
           {session.timing && (
             <Text size="sm" c="dimmed">When: {session.timing}</Text>
           )}

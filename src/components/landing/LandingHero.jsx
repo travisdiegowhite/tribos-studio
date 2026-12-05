@@ -70,8 +70,8 @@ export default function LandingHero() {
           <h1 className="lp-hero-title">Routes on roads you&rsquo;d actually ride.</h1>
           <p className="lp-lede">
             Pick a start, a distance and how much traffic you&rsquo;re comfortable with. tribos draws
-            the loop, shows every stretch that goes above your comfort, and sends it to your Garmin
-            or Wahoo. The route builder is free.
+            the loop, flags the stretches that go above it, and with a free account sends it to your
+            Garmin or Wahoo. The route builder is free, and it stays free.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
             <Button component={Link} to="/ride/start" size="lg" className="lp-cta">

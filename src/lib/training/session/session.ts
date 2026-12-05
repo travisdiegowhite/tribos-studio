@@ -40,6 +40,8 @@ export interface SessionRow {
   sport?: string | null;
   notes?: string | null;
   details?: Record<string, unknown> | null;
+  /** The coach's reason for its last change to this entry (calendar_entries.coach_rationale). */
+  coach_rationale?: string | null;
   // planned
   target_duration?: number | null;
   target_duration_min?: number | null;

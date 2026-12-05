@@ -7,6 +7,7 @@ import SEO, { getOrganizationSchema, getWebSiteSchema } from '../components/SEO'
 // Layout follows the "Blend — landing" board in
 // docs/DESIGN-OVERHAUL-PLAN-2026-09.md.
 import LandingHero from '../components/landing/LandingHero';
+import RouteEdge from '../components/landing/RouteEdge';
 import FeatureGrid from '../components/landing/FeatureGrid';
 import HowItWorks from '../components/landing/HowItWorks';
 import WeekLedger from '../components/landing/WeekLedger';
@@ -20,8 +21,8 @@ function Landing() {
     <div className="lp-shell">
       <SEO
         title="tribos.studio - Free Cycling Route Builder for Quieter Roads"
-        description="tribos puts your cycling in one place: an AI route builder, a training calendar, a coach that reads your real rides, ride sync from Strava, Garmin and Wahoo, fitness tracking and a garage for your bikes. Build a route free with no account."
-        keywords="cycling route builder, cycling route planner, cycling coach, cycling training platform, bike route builder, cycling training plans, strava route builder, garmin route sync, cycling analytics, cycling power analysis"
+        description="tribos puts your riding and running in one place: a route builder that picks quieter roads, cycling and running plans on one calendar, a coach that reads your real rides and runs, sync from Strava, Garmin and Wahoo, fitness tracking and a garage for your bikes and shoes. Build a route free with no account."
+        keywords="cycling route builder, cycling route planner, cycling coach, cycling training platform, bike route builder, cycling training plans, strava route builder, garmin route sync, cycling analytics, cycling power analysis, running training plans, running route planner, bikepacking route planner"
         url="https://tribos.studio/"
         image="https://tribos.studio/og-image.svg"
         structuredData={{
@@ -34,6 +35,7 @@ function Landing() {
         <nav className="lp-wrap lp-nav-inner" aria-label="Main">
           <Link to="/" className="lp-wordmark">tribos</Link>
           <div className="lp-nav-links">
+            <a href="#routes" className="lp-nav-link lp-hide-narrow">Routes</a>
             <a href="#features" className="lp-nav-link lp-hide-narrow">What&rsquo;s in it</a>
             <a href="#coach" className="lp-nav-link lp-hide-narrow">How the coach works</a>
             <Link to="/auth?mode=signup" className="lp-nav-link lp-hide-narrow">Sign up</Link>
@@ -47,6 +49,7 @@ function Landing() {
 
       <main>
         <LandingHero />
+        <RouteEdge />
         <FeatureGrid />
         <HowItWorks />
         <WeekLedger />

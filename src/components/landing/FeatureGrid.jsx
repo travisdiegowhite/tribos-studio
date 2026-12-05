@@ -6,20 +6,20 @@ import { Link } from 'react-router-dom';
 const FEATURES = [
   {
     title: 'Routes',
-    body: 'Describe the ride or draw it. Road, gravel or quiet lanes, shaped to the session, then exported as GPX, TCX or FIT for your head unit.',
+    body: 'Describe the ride or draw it: road, gravel, quiet lanes or a run. Send it to your Garmin or Wahoo, or export GPX, TCX or FIT for any head unit.',
     link: { to: '/ride/new', label: 'Build one now' },
   },
   {
     title: 'Calendar',
-    body: 'Pick a plan and it fills your calendar. Races and your own rides sit alongside it, and you can move anything.',
+    body: 'Pick a cycling or running plan and it fills your calendar. Races and your own sessions sit alongside it, and you can move anything.',
   },
   {
     title: 'Coach',
-    body: 'Ask it anything. It reads your real rides, moves sessions when your week changes and leaves a note saying why.',
+    body: 'Ask it anything. It reads your real rides and runs, answers with charts and ride maps, and moves sessions when your week changes, with a note on the calendar saying why.',
   },
   {
     title: 'Sync',
-    body: 'Connect Strava, Garmin or Wahoo once. Every ride lands on its own, with power, heart rate and the route.',
+    body: 'Connect Strava, Garmin or Wahoo once. New rides and runs land on their own, with power, heart rate and the route.',
   },
   {
     title: 'Progress',
@@ -28,7 +28,7 @@ const FEATURES = [
   },
   {
     title: 'Garage',
-    body: 'Your bikes and their parts, with wear tracked from the miles you actually ride. See which parts are wearing out.',
+    body: 'Your bikes, their parts and your running shoes, with wear tracked from the miles you actually cover. See what’s wearing out.',
   },
 ];
 

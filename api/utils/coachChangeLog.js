@@ -378,6 +378,10 @@ const RESTORE_FIELDS = [
   'date', 'type', 'title', 'workout_id', 'workout_type', 'target_load', 'target_duration_min',
   'target_distance_km', 'status', 'completed_at', 'skipped_reason', 'notes', 'coach_rationale',
   'details', 'sport',
+  // A move writes original_date / moved_by here; reverting it must take the
+  // "moved here" note away too. Older journal rows have no provenance key and
+  // pick() skips it.
+  'provenance',
 ];
 const REINSERT_FIELDS = [...RESTORE_FIELDS, 'pinned', 'plan_id', 'source', 'activity_id'];
 

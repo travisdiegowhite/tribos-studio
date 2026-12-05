@@ -56,7 +56,7 @@ vi.mock('./supabaseAdmin.js', () => ({
   getSupabaseAdmin: () => ({ from: (table) => makeBuilder(table) }),
 }));
 
-const { applyCalendarOps, snapshot, expandBlock } = await import('./calendarChangeApply.js');
+const { applyCalendarOps, snapshot, expandBlock, movedProvenance } = await import('./calendarChangeApply.js');
 
 const USER = 'aaaaaaaa-0000-4000-8000-00000000000a';
 const OTHER = 'bbbbbbbb-0000-4000-8000-00000000000b';
@@ -217,6 +217,59 @@ describe('applyCalendarOps', () => {
     const r = await applyCalendarOps(null, [{ op: 'create', date: '2026-10-04', title: 'x', reason: 'r' }]);
     expect(r.success).toBe(false);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('coach move provenance', () => {
+  const move = async (over, date, reason = 'Work ran late.') => {
+    const r = await applyCalendarOps(USER, [
+      { op: 'move', handle: 'sess_1af3bc12', entry: entry(over), date, reason },
+    ]);
+    return { r, update: calls.find((c) => c.op === 'update') };
+  };
+
+  it('records where the session began, that the coach moved it, and why', async () => {
+    // Without this the calendar's "moved here" note never showed for a coach
+    // move, and the coach's reason was stored but shown nowhere.
+    const { update } = await move({ provenance: { plan_week: 3 } }, '2026-09-04');
+    expect(update.payload).toMatchObject({
+      date: '2026-09-04',
+      coach_rationale: 'Work ran late.',
+      provenance: { plan_week: 3, original_date: '2026-09-01', moved_by: 'coach' },
+    });
+  });
+
+  it('keeps the FIRST original date across repeated moves', async () => {
+    const { update } = await move(
+      { date: '2026-09-04', provenance: { original_date: '2026-09-01', moved_by: 'athlete' } },
+      '2026-09-06',
+    );
+    expect(update.payload.provenance).toEqual({ original_date: '2026-09-01', moved_by: 'coach' });
+  });
+
+  it('drops the note when a session moves back to where it began', async () => {
+    const { update } = await move(
+      { date: '2026-09-04', provenance: { original_date: '2026-09-01', moved_by: 'coach', plan_week: 3 } },
+      '2026-09-01',
+    );
+    expect(update.payload.provenance).toEqual({ plan_week: 3 });
+  });
+
+  it('puts the old provenance in the undo row, so a revert takes the note away', async () => {
+    const { r } = await move({ provenance: null }, '2026-09-04');
+    expect(r.undo[0].row).toHaveProperty('provenance', null);
+  });
+
+  it('leaves provenance out of the undo row when the entry was read without it', async () => {
+    const { r } = await move({}, '2026-09-04');
+    expect(r.undo[0].row).not.toHaveProperty('provenance');
+  });
+});
+
+describe('movedProvenance', () => {
+  it('handles a missing provenance', () => {
+    expect(movedProvenance(undefined, '2026-09-01', '2026-09-02', 'coach'))
+      .toEqual({ original_date: '2026-09-01', moved_by: 'coach' });
   });
 });
 
