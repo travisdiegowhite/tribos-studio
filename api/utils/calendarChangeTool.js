@@ -69,7 +69,7 @@ export function buildHandleMap(entries = []) {
 import { normalizeIntervals } from './prescription.js';
 import { entrySport } from './entrySport.js';
 
-const OPS = ['create', 'generate_block', 'update', 'move', 'delete', 'set_status'];
+const OPS = ['create', 'generate_block', 'update', 'move', 'delete', 'set_status', 'revert'];
 /**
  * Sports an op may name. 'multi' is for races only and comes from the race
  * type. 'other' is strength, core, mobility and yoga: without it a gym session
@@ -136,7 +136,9 @@ So do NOT promise a specific outcome in your reply. After calling this, describe
 
 FOR AN ATHLETE WHO RIDES AND RUNS, OR LIFTS, set "sport" on every session and every weekly_pattern day. Strength, weights, core, mobility and yoga are sport "other". Sessions of different sports may share a day: the server puts the second beside the first. It never stacks two sessions of the same sport on one day, and never adds training to a race day or a rest day. Give runs pace targets (target_pct_threshold_pace_*), never %FTP; give strength sessions no intervals.
 
-ON A TWO-SESSION DAY, set "timing" on both sessions: which comes first and how long to leave between them (or that it is a brick).`,
+ON A TWO-SESSION DAY, set "timing" on both sessions: which comes first and how long to leave between them (or that it is a brick).
+
+TO UNDO ONE OF YOUR OWN EARLIER CHANGES ("go back", "never mind", "that's not how it was"), use op "revert" with the change's chg_ handle from YOUR RECENT CALENDAR CHANGES: the server restores every entry it touched exactly as it was, deleted entries included. A prop_ handle withdraws a proposal that is still pending. Revert operations go in their own call, with no other kind of operation.`,
   input_schema: {
     type: 'object',
     properties: {
@@ -149,7 +151,11 @@ ON A TWO-SESSION DAY, set "timing" on both sessions: which comes first and how l
             op: {
               type: 'string',
               enum: OPS,
-              description: 'create: add ONE new entry on a date. generate_block: add many sessions across a date range from a weekly pattern — use this for anything longer than about two weeks. update: change an existing entry\'s details. move: change its date. delete: remove it. set_status: mark it done, skipped or back to planned.',
+              description: 'create: add ONE new entry on a date. generate_block: add many sessions across a date range from a weekly pattern — use this for anything longer than about two weeks. update: change an existing entry\'s details. move: change its date. delete: remove it. set_status: mark it done, skipped or back to planned. revert: undo one of YOUR earlier changes (chg_ handle) or withdraw a pending proposal (prop_ handle) — set `change`.',
+            },
+            change: {
+              type: 'string',
+              description: 'For revert only: the chg_ handle of one of your earlier changes, or the prop_ handle of a pending proposal, from YOUR RECENT CALENDAR CHANGES / YOUR CALENDAR PROPOSALS.',
             },
             handle: {
               type: 'string',
@@ -326,6 +332,14 @@ export function validateOps(operations, byHandle, ambiguous = new Set(), default
     errors.push(...timingErrors(op.timing, at));
     if (op.priority != null && !RACE_PRIORITIES.has(op.priority)) {
       errors.push(`${at}: priority must be A, B or C (got ${JSON.stringify(op.priority)}).`);
+    }
+
+    if (op.op === 'revert') {
+      // Reverts are executed by coachChangeLog.handleRevertOps before this
+      // validator runs; one only reaches here mixed in with other ops, whose
+      // handles could point at rows the revert is about to rewrite.
+      errors.push(`${at}: revert must be sent in its own calendar_change call, with no other kind of operation.`);
+      return;
     }
 
     if (op.op === 'generate_block') {

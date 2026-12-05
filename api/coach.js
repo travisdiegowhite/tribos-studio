@@ -17,6 +17,9 @@ import { makeCalendarDesigner, formatPowerProfileBlock } from './utils/designFor
 import { FORMATS } from './utils/sessionDesigner.js';
 import { estimateGoalDurationMin } from './utils/raceDemand.js';
 import { buildCalendarContext, formatCalendarBlock } from './utils/calendarCoachContext.js';
+import {
+  describeAppliedOps, recordCoachChange, fetchChangeMemory, formatChangeMemoryBlock, handleRevertOps,
+} from './utils/coachChangeLog.js';
 import { handleFitnessHistoryQuery } from './utils/fitnessHistoryTool.js';
 import { handleTrainingDataQuery } from './utils/trainingDataTool.js';
 import { buildRaceDemand } from './utils/raceDemand.js';
@@ -296,6 +299,20 @@ export async function handleCalendarChange(userId, input, calendarContext, conve
 
   const { operations, summary } = input || {};
 
+  // `revert` undoes one of the coach's own journalled changes, or withdraws a
+  // pending proposal (coachChangeLog.js). It restores rows from the journal,
+  // not from handles in this turn's CALENDAR block, so it runs on its own.
+  if (Array.isArray(operations) && operations.some((op) => op?.op === 'revert')) {
+    if (operations.every((op) => op?.op === 'revert')) {
+      return handleRevertOps(userId, operations, calendarContext.changeMemory ?? null);
+    }
+    return {
+      success: false,
+      applied: 0,
+      error: 'No changes were made: revert must be sent in its own calendar_change call, with no other kind of operation. Send the revert first; make any new change in a second call.',
+    };
+  }
+
   // A workout op that names no sport gets the athlete's primary sport, in
   // validation (which interval band applies) and in the write alike.
   const { valid, errors, resolved } = validateOps(
@@ -344,6 +361,13 @@ export async function handleCalendarChange(userId, input, calendarContext, conve
     ? makeCalendarDesigner({ athlete: designCtx.athlete, todayStr: designCtx.todayStr, entries: calendarContext.entries || [] })
     : null;
   const applyResult = await applyCalendarOps(userId, resolved, { source: 'coach', design, defaultSport });
+  // Journal what actually changed, with the before-state, so later turns can
+  // see it and revert it. Conversation history alone never carries it.
+  const logged = await recordCoachChange(userId, {
+    summary: summary ?? null,
+    items: describeAppliedOps(resolved, applyResult),
+    undo: applyResult.undo,
+  });
   const deduped = applyResult.results.filter((r) => r.deduped).length;
   const designed = applyResult.results.reduce((n, r) => n + (r.design ? 1 : 0) + (r.designed || 0), 0);
   return {
@@ -353,6 +377,7 @@ export async function handleCalendarChange(userId, input, calendarContext, conve
     applied: applyResult.applied,
     failed: applyResult.failed,
     outcome: applyResult.failed === 0 ? 'applied' : 'partially_applied',
+    ...(logged.handle ? { change: logged.handle } : {}),
     results: applyResult.results,
     guidance: applyResult.failed === 0
       ? describeVerdict(verdict, createCount)
@@ -987,6 +1012,9 @@ export default async function handler(req, res) {
     // Note the name: `calendarContext` is already taken further down by the
     // Google Calendar block, which is an unrelated thing.
     let trainingCalendarContext;
+    // The coach's record of its own recent calendar changes and proposals
+    // (coachChangeLog.js). Fail-soft: never throws.
+    const changeMemoryPromise = fetchChangeMemory(verifiedUserId);
     try {
       trainingCalendarContext = await buildCalendarContext(verifiedUserId, resolvedTimezone);
     } catch (calErr) {
@@ -1007,6 +1035,8 @@ export default async function handler(req, res) {
         entries: [],
       };
     }
+    const changeMemory = await changeMemoryPromise;
+    trainingCalendarContext.changeMemory = changeMemory;
 
     // OUTPUT BUDGET. Every coach surface hard-codes maxTokens in its request
     // body (1024 for the command bar and Today panel, 2048 for the race tab),
@@ -1056,7 +1086,7 @@ export default async function handler(req, res) {
     // Build the full system prompt — temporal anchor is the foundation
     let systemPrompt = `=== TEMPORAL ANCHOR (pre-resolved dates — do not compute new ones) ===
 ${temporalAnchorBlock}
-\n${trainingCalendarContext.block}\n
+\n${trainingCalendarContext.block}${formatChangeMemoryBlock(changeMemory, resolvedTimezone)}\n
 
 CRITICAL: Conversation-history messages that occurred on a PREVIOUS day are prefixed
 with their date, e.g. "[Mon Jul 21]". Inside a prefixed message, words like "today",
@@ -1427,7 +1457,13 @@ Do not state an outcome before you have the tool result. It tells you whether th
 change APPLIED or is AWAITING THE ATHLETE'S APPROVAL, and your reply must say the
 true one. If it says awaiting approval, say you have put it up for them to accept —
 not that you have made the change. If it reports \`success: false\` or \`applied: 0\`,
-nothing was written: say what failed, using the result's own message.`;
+nothing was written: say what failed, using the result's own message.
+
+Your earlier calendar changes are listed in YOUR RECENT CALENDAR CHANGES with what each
+entry WAS. To undo one — "go back", "never mind", "that's not how it was" — use the
+\`revert\` operation with its chg_ handle; withdraw a pending proposal with its prop_
+handle. Never reconstruct the old calendar from the conversation, and never undo a
+retype by deleting the entry.`;
 
     systemPrompt += `\n\n=== INSTRUCTIONS ===
 Use the current date context and athlete data above to provide personalized, time-appropriate coaching advice.
@@ -1848,7 +1884,10 @@ ${conversationSummary}
     // nothing, twice, while duplicating their season. Never let the outcome of
     // a write go unreported.
     if (!responseText && calendarChangeResults.length > 0) {
-      const applied = calendarChangeResults.reduce((n, r) => n + (r.applied || 0), 0);
+      // A revert reports what it put back by name; count only forward changes here.
+      const applied = calendarChangeResults
+        .filter((r) => !r.restored)
+        .reduce((n, r) => n + (r.applied || 0), 0);
       const created = calendarChangeResults.reduce(
         (n, r) => n + (r.results || []).reduce((m, x) => m + (x.created || 0), 0), 0);
       const deduped = calendarChangeResults.reduce((n, r) => n + (r.deduped || 0), 0);
@@ -1861,6 +1900,8 @@ ${conversationSummary}
         parts.push(`Updated your calendar — ${total} ${total === 1 ? 'entry' : 'entries'}.`);
       }
       if (deduped > 0) parts.push(`${deduped} were already there, so I left them alone.`);
+      const restored = calendarChangeResults.flatMap((r) => r.restored || []);
+      if (restored.length > 0) parts.push(`Put your calendar back: ${restored.join('; ')}.`);
       if (proposed > 0) parts.push(`${proposed} ${proposed === 1 ? 'change is' : 'changes are'} waiting for you to approve.`);
       if (failed.length > 0 && parts.length === 0) {
         parts.push(`I couldn't finish that — ${failed[0].error || 'the change did not go through'}.`);
