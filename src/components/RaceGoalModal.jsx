@@ -291,12 +291,18 @@ const RaceGoalModal = ({
         if (onSaved) onSaved(updated);
         onClose();
       } else {
-        // Create new
-        const { data: inserted, error } = await supabase
-          .from('race_goals')
-          .insert(raceData)
-          .select()
-          .single();
+        // Create new. A race added from Train → Find an event carries its
+        // catalog id (migration 145), so the app knows which race page it is.
+        // Before 145 is applied the column doesn't exist: save without it
+        // rather than fail the rider's save.
+        const catalogEventId = raceGoal?.catalog_event_id || null;
+        const insertRace = (row) => supabase.from('race_goals').insert(row).select().single();
+        let { data: inserted, error } = await insertRace(
+          catalogEventId ? { ...raceData, catalog_event_id: catalogEventId } : raceData
+        );
+        if (error && catalogEventId && /catalog_event_id/.test(error.message || '')) {
+          ({ data: inserted, error } = await insertRace(raceData));
+        }
 
         if (error) throw error;
 

@@ -11,7 +11,8 @@ Oct 12, 2026. A browsable list of public events on `/train?tab=events`, the last
 | Seed (102 US running events, 2027) | `database/migrations/137_event_catalog_seed_run_2027.sql` (plus an index on `discipline`), generated from `database/seeds/run_events_2027.json` with `--migration 137 --discipline road_run --with-discipline-index` |
 | Weekly refresh (cron) | `api/event-catalog-refresh.js` → `api/utils/eventCatalogRefresh.js` |
 | Browser reads, filters, prefill | `src/lib/events/eventCatalog.ts` |
-| Tab | `src/components/train/EventsTab.tsx` |
+| Tab | `src/components/train/EventsTab.tsx` (rows: `src/components/events/EventRow.tsx`) |
+| Race pages, Going, meetups | `docs/race-meetups.md` |
 
 **Setup:** apply 130, then 131, then 137, by hand. Confirm with `npm run audit:schema`. Until 130 is applied the tab shows a load error, and the cron fails loudly (500), so it doesn't stay quietly green.
 
@@ -58,7 +59,7 @@ Seed fix: `omg-oxford-mississippi-gravel-ms` was dated 2027-12-30 against a "Jan
 
 ## Not done yet
 
-- **Geocoding.** `lat`/`lng` are NULL. A "near me" filter needs a town-level geocode of `city, state`; for "A → B" events, use the start town.
+- **Geocoding** (done 2026-12, migration 146): 550 of 595 events have town-centroid `lat`/`lng` from the Census Gazetteer (`scripts/geocode-event-catalog.mjs`, see `docs/race-meetups.md`). The 45 unmatched rows are listed in 146. A "near me" filter can now use them.
 - **Coverage.** KY, MS, LA, TN, IL, IN, OH, MD, NJ and WA are thin. Riders add missing events through "Add an event that's not listed".
 - **Race search.** "Find a race" on the Season tab doesn't search the catalog yet.
 - **Gravel and running only.** `discipline` is `gravel`, `road_run` or `trail_run` (multisport phase 5). The run seed is a curated list of well-known recurring US road and trail races (majors, big-city marathons and halves, notable 10Ks and 5Ks, trail and ultra classics), not a complete calendar. Every run date is `est`, projected from the race's usual weekday rule (e.g. the third Monday of April) with `previous_date` set, so the refresh confirms them like any other row.

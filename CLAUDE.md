@@ -225,6 +225,7 @@ The codebase is **gradually migrating from JavaScript to TypeScript**. New code 
 | `/planner`, `/training`, `/progress` | Redirects into `/train` (`/progress` → `?tab=progress`) | Protected |
 | `/coach` | Coach: full conversation; the coach can show charts and maps (`src/features/coach-chat/`, `docs/coach-page.md`) | Protected |
 | `/community` | Community (pods, cafe) | Protected |
+| `/events/:eventId` | Race page: who's going, meetups, race threads (`docs/race-meetups.md`). Logged out → invite gate (name, date, going count only) | Open |
 | `/gear` | Gear tracking | Protected |
 | `/settings` | User settings | Protected |
 | `/admin` | Admin panel | Protected |
@@ -510,6 +511,24 @@ it ships.
 **Street imagery** (`src/utils/mapillary.ts`,
 `layers/MapillaryLayer.tsx`) is hidden unless `VITE_MAPILLARY_TOKEN` (a
 public Mapillary client token) is set.
+
+### Race meetups (2026-12)
+
+`docs/race-meetups.md`. Migrations 145 (tables, RLS, functions) and 146
+(event coordinates) are applied by hand; until 145 is, the list hides Going
+and the race page says meetups are coming (`isMissingSchema`).
+
+- **Meetup times are local wall-clock** (`meet_date` DATE + `meet_time` TIME).
+  Format only through `src/lib/events/meetupFormat.ts`; never `new Date()` a
+  meetup value.
+- **Other riders' names come from `event_people()`**, not a `user_profiles`
+  embed: production lets a rider read only their own profile row.
+- **Capacity is enforced by the RSVP trigger** (`meetup_full`); don't add a
+  client-side count check as the authority.
+- **Never attach a route riders can't open.** `routeOpenToRiders` mirrors
+  `isSharedRoute`; a private route needs the host's yes to go unlisted.
+- **The logged-out gate reads only `event_invite_preview`.** Don't widen it to
+  names, meetups or threads: race pages are logged-in only.
 
 ### The calendar is `calendar_entries` — one table, one surface (2026-08-29)
 

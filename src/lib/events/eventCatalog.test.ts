@@ -32,6 +32,8 @@ const ev = (over: Partial<CatalogEvent> = {}): CatalogEvent => ({
   url: 'https://rockcobbler.com/',
   notes: null,
   last_checked_at: null,
+  lat: null,
+  lng: null,
   ...over,
 });
 
