@@ -9,23 +9,40 @@
  *
  * A Ride / Run filter appears when the catalog holds both; it starts on the
  * athlete's primary sport. Types and distance buckets follow it.
+ *
+ * Race meetups (migration 145, docs/race-meetups.md): each row has a one-tap
+ * Going toggle with an undo, a visible-attendee count, and links to its race
+ * page (/events/:id). Until 145 is applied, Going and counts stay hidden.
+ * Rows carry a location map and a type color (src/lib/events/eventVisuals.ts).
  */
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  Anchor,
   Box,
   Button,
   Checkbox,
   Group,
   Loader,
-  Menu,
   SegmentedControl,
   Select,
   Stack,
   Text,
   TextInput,
 } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
+import { notifications } from '@mantine/notifications';
+import EventRow from '../events/EventRow';
+import TypeLegend from '../events/TypeLegend';
+import {
+  fetchAttendeeCounts,
+  fetchMyAttendance,
+  fetchSeasonCatalogIds,
+  removeAttendance,
+  setAttendance,
+  type Counts,
+  type MyAttendance,
+} from '../../lib/events/raceMeetups';
+import { trackRace } from '../../lib/events/raceTelemetry';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { getTodayString } from '../../utils/dateUtils';
@@ -37,8 +54,6 @@ import {
   REGIONS,
   eventTypesFor,
   sportOfDiscipline,
-  dateText,
-  distancesText,
   eventToPrefill,
   fetchUpcomingEvents,
   filterEvents,
@@ -46,7 +61,6 @@ import {
   groupByMonth,
   monthsOf,
   statesOf,
-  statusText,
   type CatalogEvent,
   type DistanceBucket,
   type EventFilters,
@@ -65,109 +79,7 @@ const mono: CSSProperties = { fontFamily: 'var(--font-mono)' };
 /** Rows rendered before "Show more", so a phone isn't handed 500 rows at once. */
 const PAGE = 120;
 
-const STATUS_STYLE: Record<CatalogEvent['date_status'], CSSProperties> = {
-  confirmed: { color: 'var(--color-ink)', border: '1px solid var(--color-ink)' },
-  partial: { color: 'var(--color-easy)', border: '1px solid var(--color-easy)' },
-  est: { color: 'var(--color-easy)', border: '1px dashed var(--color-easy)' },
-  risk: { color: 'var(--color-signal-text)', border: '1px solid var(--color-signal-text)' },
-};
-
-function StatusChip({ event }: { event: CatalogEvent }) {
-  return (
-    <span
-      style={{
-        ...mono,
-        ...STATUS_STYLE[event.date_status],
-        display: 'inline-block',
-        fontSize: 11,
-        lineHeight: 1.2,
-        padding: '1px 5px',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {statusText(event)}
-    </span>
-  );
-}
-
 const nameDateKey = (name: string, date: string) => `${name.trim().toLowerCase()}|${date}`;
-
-function EventRow({
-  event,
-  isImperial,
-  inSeason,
-  onAdd,
-}: {
-  event: CatalogEvent;
-  isImperial: boolean;
-  inSeason: boolean;
-  onAdd: (event: CatalogEvent, distanceMi: number | null) => void;
-}) {
-  const facts = [
-    [event.city, event.state].filter(Boolean).join(', '),
-    event.event_type,
-    distancesText(event, isImperial),
-  ].filter(Boolean);
-  const options = event.distances_mi;
-  return (
-    <Box style={{ borderBottom: '1px solid var(--color-border)', paddingBlock: 10 }}>
-      <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
-        <Box style={{ minWidth: 0 }}>
-          <Group gap={8} wrap="wrap" align="center">
-            <Text size="sm" style={mono}>
-              {dateText(event)}
-            </Text>
-            <StatusChip event={event} />
-          </Group>
-          <Text fw={700} mt={2}>
-            {event.name}
-          </Text>
-          <Text size="xs" c="var(--color-text-secondary)" style={mono}>
-            {facts.join(' · ')}
-          </Text>
-          {(event.series || event.notes) && (
-            <Text size="xs" mt={2} c="var(--color-text-muted)">
-              {[event.series, event.notes].filter(Boolean).join(' · ')}
-            </Text>
-          )}
-        </Box>
-        <Stack gap={6} align="flex-end" style={{ flexShrink: 0 }}>
-          {inSeason ? (
-            <Text size="xs" fw={600} c="var(--color-text-secondary)">
-              In your season
-            </Text>
-          ) : options.length > 1 ? (
-            <Menu position="bottom-end" radius={0} withinPortal>
-              <Menu.Target>
-                <Button radius={0} size="xs" variant="outline">
-                  Add to season
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Label>Which distance?</Menu.Label>
-                {options.map((mi) => (
-                  <Menu.Item key={mi} onClick={() => onAdd(event, mi)} style={mono}>
-                    {isImperial ? `${Math.round(mi)} mi` : `${Math.round(mi * 1.609344)} km`}
-                  </Menu.Item>
-                ))}
-                <Menu.Item onClick={() => onAdd(event, null)}>Decide later</Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          ) : (
-            <Button radius={0} size="xs" variant="outline" onClick={() => onAdd(event, options[0] ?? null)}>
-              Add to season
-            </Button>
-          )}
-          {event.url && (
-            <Anchor href={event.url} target="_blank" rel="noopener noreferrer" size="xs">
-              Event site
-            </Anchor>
-          )}
-        </Stack>
-      </Group>
-    </Box>
-  );
-}
 
 export default function EventsTab({ isImperial = false }: { isImperial?: boolean }) {
   const { user } = useAuth();
@@ -179,6 +91,15 @@ export default function EventsTab({ isImperial = false }: { isImperial?: boolean
   const [form, setForm] = useState<'new' | RacePrefill | null>(null);
   // The rider's upcoming races, to mark events already in their season.
   const [seasonKeys, setSeasonKeys] = useState<Set<string>>(new Set());
+  const [seasonIds, setSeasonIds] = useState<Set<string>>(new Set());
+  const [mine, setMine] = useState<Map<string, MyAttendance>>(new Map());
+  const [counts, setCounts] = useState<Map<string, Counts>>(new Map());
+  const [goingAvailable, setGoingAvailable] = useState(false);
+  // The catalog event behind the open race form, so a save can offer Going.
+  const formEvent = useRef<CatalogEvent | null>(null);
+  const savedDistance = useRef<number | null>(null);
+  const phone = useMediaQuery('(max-width: 479px)');
+  const mapSize = phone ? 56 : 72;
 
   useEffect(() => {
     let cancelled = false;
@@ -206,14 +127,158 @@ export default function EventsTab({ isImperial = false }: { isImperial?: boolean
     };
   }, [user?.id]);
 
+  // In your season: by catalog id (migration 145), with name + date as the
+  // fallback for races saved before the link existed.
   const loadSeason = useCallback(async () => {
     if (!user?.id) return;
-    const { data } = await supabase.from('race_goals').select('name, race_date').eq('user_id', user.id).gte('race_date', today);
+    const [{ data }, ids] = await Promise.all([
+      supabase.from('race_goals').select('name, race_date').eq('user_id', user.id).gte('race_date', today),
+      fetchSeasonCatalogIds(user.id, today),
+    ]);
     setSeasonKeys(new Set((data ?? []).map((r: { name: string; race_date: string }) => nameDateKey(r.name, r.race_date))));
+    setSeasonIds(ids);
   }, [user?.id, today]);
   useEffect(() => {
     void loadSeason();
   }, [loadSeason]);
+
+  // Who's going: the rider's own rows and visible counts per event.
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    void fetchMyAttendance(user.id).then(({ mine: rows, unavailable }) => {
+      if (cancelled) return;
+      setMine(rows);
+      setGoingAvailable(!unavailable);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+  useEffect(() => {
+    if (!events || events.length === 0 || !goingAvailable) return;
+    let cancelled = false;
+    void fetchAttendeeCounts(events.map((e) => e.id)).then(({ counts: rows }) => {
+      if (!cancelled) setCounts(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [events, goingAvailable]);
+
+  const isInSeason = (e: CatalogEvent) => seasonIds.has(e.id) || seasonKeys.has(nameDateKey(e.name, e.event_date));
+
+  /** Apply an attendance change locally: the rider's row and the visible count. */
+  const applyLocal = (eventId: string, before: MyAttendance | undefined, after: MyAttendance | undefined) => {
+    setMine((m) => {
+      const next = new Map(m);
+      if (after) next.set(eventId, after);
+      else next.delete(eventId);
+      return next;
+    });
+    const visibleGoing = (a?: MyAttendance) => (a && a.status === 'going' && a.show_on_page ? 1 : 0);
+    const visibleInterested = (a?: MyAttendance) => (a && a.status === 'interested' && a.show_on_page ? 1 : 0);
+    setCounts((c) => {
+      const next = new Map(c);
+      const cur = next.get(eventId) ?? { going: 0, interested: 0 };
+      next.set(eventId, {
+        going: Math.max(0, cur.going - visibleGoing(before) + visibleGoing(after)),
+        interested: Math.max(0, cur.interested - visibleInterested(before) + visibleInterested(after)),
+      });
+      return next;
+    });
+  };
+
+  /** Write `after` for an event (undefined = remove), reverting the local change on failure. */
+  const writeAttendance = async (event: CatalogEvent, before: MyAttendance | undefined, after: MyAttendance | undefined) => {
+    if (!user?.id) return false;
+    applyLocal(event.id, before, after);
+    const err = after
+      ? (await setAttendance(user.id, event.id, { status: after.status, show_on_page: after.show_on_page, distance_mi: after.distance_mi })).error
+      : await removeAttendance(user.id, event.id);
+    if (err) {
+      applyLocal(event.id, after, before);
+      notifications.show({ color: 'red', title: "Couldn't update", message: err });
+      return false;
+    }
+    return true;
+  };
+
+  // One tap, no modal, with an undo.
+  const toggleGoing = async (event: CatalogEvent) => {
+    const before = mine.get(event.id);
+    const turningOn = before?.status !== 'going';
+    const after: MyAttendance | undefined = turningOn
+      ? { event_id: event.id, status: 'going', show_on_page: before?.show_on_page ?? true, distance_mi: before?.distance_mi ?? null }
+      : undefined;
+    const ok = await writeAttendance(event, before, after);
+    if (!ok) return;
+    trackRace('race_going_set', { event_id: event.id, going: turningOn, from: 'list' });
+    const id = `going-${event.id}`;
+    const undo = async () => {
+      notifications.hide(id);
+      if (await writeAttendance(event, after, before)) trackRace('race_going_undone', { event_id: event.id });
+    };
+    notifications.show({
+      id,
+      color: 'dark',
+      autoClose: 6000,
+      message: (
+        <Group justify="space-between" wrap="nowrap" gap="sm">
+          <Text size="sm">
+            {turningOn
+              ? after?.show_on_page
+                ? `You're going to ${event.name}. Riders on the race page can see you.`
+                : `You're going to ${event.name}. Only you can see it.`
+              : `Removed you from ${event.name}.`}
+          </Text>
+          <Button size="compact-xs" radius={0} variant="outline" onClick={() => void undo()}>
+            Undo
+          </Button>
+        </Group>
+      ),
+    });
+  };
+
+  // After saving a catalog race to the season, offer one tap to show up on the
+  // race page. Saving stays private unless they take it.
+  const offerGoing = (event: CatalogEvent) => {
+    if (!goingAvailable || mine.get(event.id)?.status === 'going') return;
+    const id = `offer-${event.id}`;
+    notifications.show({
+      id,
+      color: 'dark',
+      autoClose: 10000,
+      message: (
+        <Stack gap={6}>
+          <Text size="sm">Show me as going on the race page?</Text>
+          <Group gap="xs">
+            <Button
+              size="compact-xs"
+              radius={0}
+              onClick={() => {
+                notifications.hide(id);
+                const before = mine.get(event.id);
+                void writeAttendance(event, before, {
+                  event_id: event.id,
+                  status: 'going',
+                  show_on_page: true,
+                  distance_mi: savedDistance.current,
+                }).then((ok) => {
+                  if (ok) trackRace('race_going_offer_accepted', { event_id: event.id });
+                });
+              }}
+            >
+              Show me as going
+            </Button>
+            <Button size="compact-xs" radius={0} variant="subtle" onClick={() => notifications.hide(id)}>
+              Keep it private
+            </Button>
+          </Group>
+        </Stack>
+      ),
+    });
+  };
 
   const set = (patch: Partial<EventFilters>) => {
     setFilters((f) => ({ ...f, ...patch }));
@@ -272,7 +337,15 @@ export default function EventsTab({ isImperial = false }: { isImperial?: boolean
             announces them.
           </Text>
         </Box>
-        <Button radius={0} size="sm" variant="subtle" onClick={() => setForm('new')}>
+        <Button
+          radius={0}
+          size="sm"
+          variant="subtle"
+          onClick={() => {
+            formEvent.current = null;
+            setForm('new');
+          }}
+        >
           Add an event that&apos;s not listed
         </Button>
       </Group>
@@ -403,19 +476,47 @@ export default function EventsTab({ isImperial = false }: { isImperial?: boolean
         </Text>
       )}
 
+      {all.length > 0 && filtered.length > 0 && <TypeLegend showRuns={filterSport !== 'cycling'} />}
+
       {groups.map(([month, list]) => (
         <Box key={month}>
-          <Text component="h3" m={0} style={{ ...display, fontSize: 20 }} pb={6}>
-            {formatMonth(month)}
-          </Text>
-          <Box style={{ borderTop: '1px solid var(--color-ink)' }}>
+          <Group
+            component="h3"
+            m={0}
+            justify="space-between"
+            align="baseline"
+            wrap="nowrap"
+            data-testid="month-band"
+            style={{
+              ...display,
+              fontSize: 20,
+              background: 'var(--color-ink)',
+              color: 'var(--tribos-on-ink)',
+              padding: '8px 10px 6px',
+            }}
+          >
+            <span>{formatMonth(month)}</span>
+            <span style={{ fontSize: 14 }}>
+              {list.length} {list.length === 1 ? 'event' : 'events'}
+            </span>
+          </Group>
+          <Box>
             {list.map((e) => (
               <EventRow
                 key={e.id}
                 event={e}
                 isImperial={isImperial}
-                inSeason={seasonKeys.has(nameDateKey(e.name, e.event_date))}
-                onAdd={(ev, mi) => setForm(eventToPrefill(ev, mi))}
+                inSeason={isInSeason(e)}
+                mine={mine.get(e.id)}
+                counts={counts.get(e.id)}
+                goingAvailable={goingAvailable}
+                mapSize={mapSize}
+                onAdd={(ev, mi) => {
+                  formEvent.current = ev;
+                  savedDistance.current = mi;
+                  setForm(eventToPrefill(ev, mi));
+                }}
+                onToggleGoing={(ev) => void toggleGoing(ev)}
               />
             ))}
           </Box>
@@ -436,12 +537,18 @@ export default function EventsTab({ isImperial = false }: { isImperial?: boolean
       {form !== null && (
         <RaceGoalModal
           opened
-          onClose={() => setForm(null)}
+          onClose={() => {
+            setForm(null);
+            formEvent.current = null;
+          }}
           raceGoal={form === 'new' ? null : form}
           isImperial={isImperial}
           onSaved={() => {
+            const ev = form !== 'new' ? formEvent.current : null;
             setForm(null);
+            formEvent.current = null;
             void loadSeason();
+            if (ev) offerGoing(ev);
           }}
         />
       )}

@@ -46,6 +46,8 @@ export interface RacePrefill {
   location: string;
   priority: string;
   notes: string;
+  /** event_catalog.id when the race came from Train → Find an event (migration 145). */
+  catalog_event_id?: string | null;
 }
 
 /** Where a saved race came from, so it can be shared with the directory. */

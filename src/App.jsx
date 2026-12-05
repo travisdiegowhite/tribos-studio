@@ -48,6 +48,7 @@ const MetricsCalculatorPage = lazy(() => import('./pages/MetricsCalculatorPage.t
 const RouteBuilder2 = lazy(() => import('./pages/RouteBuilder2.tsx'));
 const SharedRoute = lazy(() => import('./pages/SharedRoute.tsx'));
 const SharedCollection = lazy(() => import('./pages/SharedCollection.tsx'));
+const RacePage = lazy(() => import('./pages/RacePage.tsx'));
 const RouteBuilder2HarnessDev = lazy(() => import('./pages/RouteBuilder2HarnessDev.tsx'));
 
 // Dev harness gate: only mount when running in dev. The route doesn't exist in
@@ -388,6 +389,18 @@ function AppRoutes() {
           <ProtectedRoute>
             <PlannerPage />
           </ProtectedRoute>
+        }
+      />
+
+      {/* RACE PAGES — The Cafe at a race (docs/race-meetups.md). OpenRoute on
+          purpose: a logged-out visitor from an invite link sees the signup
+          gate (name, date, going count) instead of being bounced to /auth. */}
+      <Route
+        path="/events/:eventId"
+        element={
+          <OpenRoute>
+            <RacePage />
+          </OpenRoute>
         }
       />
 

@@ -47,11 +47,28 @@ export interface CatalogEvent {
   url: string | null;
   notes: string | null;
   last_checked_at: string | null;
+  /** Town centroid (migration 146); NULL until geocoded. */
+  lat: number | null;
+  lng: number | null;
 }
 
 const COLUMNS =
   'id, name, discipline, city, state, region, event_date, date_status, date_label, previous_date, event_type, ' +
-  'distances_text, distances_mi, max_distance_mi, series, url, notes, last_checked_at';
+  'distances_text, distances_mi, max_distance_mi, series, url, notes, last_checked_at, lat, lng';
+
+const num = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v));
+
+/** numeric columns arrive as numbers or strings depending on the driver; normalise. */
+function normalise(e: CatalogEvent): CatalogEvent {
+  return {
+    ...e,
+    discipline: e.discipline ?? 'gravel',
+    distances_mi: (e.distances_mi ?? []).map(Number).filter(Number.isFinite),
+    max_distance_mi: num(e.max_distance_mi),
+    lat: num(e.lat),
+    lng: num(e.lng),
+  };
+}
 
 export async function fetchUpcomingEvents(today: string): Promise<{ events: CatalogEvent[]; error: string | null }> {
   const { data, error } = await supabase
@@ -62,14 +79,14 @@ export async function fetchUpcomingEvents(today: string): Promise<{ events: Cata
     .order('name', { ascending: true })
     .limit(2000);
   if (error) return { events: [], error: error.message };
-  // numeric[] arrives as numbers or strings depending on the driver; normalise.
-  const events = ((data ?? []) as unknown as CatalogEvent[]).map((e) => ({
-    ...e,
-    discipline: e.discipline ?? 'gravel',
-    distances_mi: (e.distances_mi ?? []).map(Number).filter(Number.isFinite),
-    max_distance_mi: e.max_distance_mi === null ? null : Number(e.max_distance_mi),
-  }));
-  return { events, error: null };
+  return { events: ((data ?? []) as unknown as CatalogEvent[]).map(normalise), error: null };
+}
+
+/** One event, for its race page. `event: null` with no error means no such event. */
+export async function fetchEvent(id: string): Promise<{ event: CatalogEvent | null; error: string | null }> {
+  const { data, error } = await supabase.from('event_catalog').select(COLUMNS).eq('id', id).maybeSingle();
+  if (error) return { event: null, error: error.message };
+  return { event: data ? normalise(data as unknown as CatalogEvent) : null, error: null };
 }
 
 // ─── Filters ────────────────────────────────────────────────────────────────
@@ -288,5 +305,6 @@ export function eventToPrefill(e: CatalogEvent, distanceMi: number | null): Race
     location: [e.city, e.state].filter(Boolean).join(', '),
     priority: 'B',
     notes,
+    catalog_event_id: e.id,
   };
 }
