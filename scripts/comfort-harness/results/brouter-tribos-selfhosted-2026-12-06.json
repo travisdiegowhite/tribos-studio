@@ -2,9 +2,9 @@
  "meta": {
   "engine": "brouter-tribos",
   "brouter_base": "https://tribos-brouter.fly.dev",
-  "run_at": "2026-12-06T05:22:27.659Z",
-  "duration_s": 4064,
-  "brouter_calls": 405,
+  "run_at": "2026-12-06T05:28:39.571Z",
+  "duration_s": 4436,
+  "brouter_calls": 427,
   "args": {
    "points": null,
    "distances": [
@@ -19350,6 +19350,946 @@
    },
    "trace_check": null,
    "transient": false
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 90,
+   "ok": true,
+   "error": null,
+   "actual_mi": 13.1,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 84477,
+   "coverage": {
+    "footway": {
+     "m": 823.794923346517,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 418.2145145611263,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 3168.827683134105,
+     "maxspeed": 561.2610358081159,
+     "lanes": 1612.4215410139027,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1918.331632512536,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 4828.697011859915,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4231.722901259841,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 11292.597917187977,
+     "maxspeed": 3655.9229157141017,
+     "lanes": 0,
+     "cycleway": 21.928024058767235,
+     "shoulder": 0,
+     "surface": 11070.471862269638,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 147.04829112239216,
+     "maxspeed": 147.04829112239216,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 147.04829112239216
+    },
+    "service": {
+     "m": 19.202999999627934,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 19.202999999627934,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 751.1144789462295,
+     "maxspeed": 751.1144789462295,
+     "lanes": 751.1144789462295,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 751.1144789462295,
+     "traffic_class": 751.1144789462295
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 90,
+   "ok": true,
+   "error": null,
+   "actual_mi": 12.8,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 91825,
+   "coverage": {
+    "footway": {
+     "m": 1799.210119358736,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1505.945415081799,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 1752.4928911235188,
+     "maxspeed": 0,
+     "lanes": 1144.9549678217695,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1358.8688178882262,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 145.502391447299,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 99.43354461058223,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 2707.553142904736,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2349.675375590448,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 738.6174187485625,
+     "maxspeed": 738.6174187485625,
+     "lanes": 738.6174187485625,
+     "cycleway": 15.49358587999033,
+     "shoulder": 0,
+     "surface": 738.6174187485625,
+     "traffic_class": 738.6174187485625
+    },
+    "tertiary": {
+     "m": 1499.3500744875084,
+     "maxspeed": 1499.3500744875084,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 894.6574167154857,
+     "traffic_class": 1499.3500744875084
+    },
+    "cycleway": {
+     "m": 10656.967262555567,
+     "maxspeed": 3653.859816777665,
+     "lanes": 0,
+     "cycleway": 26.578176470488962,
+     "shoulder": 0,
+     "surface": 10415.528480090898,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 90,
+   "ok": true,
+   "error": null,
+   "actual_mi": 13.4,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 18322,
+   "coverage": {
+    "footway": {
+     "m": 1655.484543642037,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1364.0462877398113,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 2771.565345984146,
+     "maxspeed": 0,
+     "lanes": 1902.757965762451,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1976.9003753951251,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 1439.9022630001512,
+     "maxspeed": 1439.9022630001512,
+     "lanes": 1439.9022630001512,
+     "cycleway": 442.5792875660997,
+     "shoulder": 0,
+     "surface": 1358.8896108891456,
+     "traffic_class": 1388.5615603637611
+    },
+    "service": {
+     "m": 621.1490705259207,
+     "maxspeed": 0,
+     "lanes": 64.03733999617478,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 96.78674262131378,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 1504.8061716125385,
+     "maxspeed": 1432.9132737982602,
+     "lanes": 0,
+     "cycleway": 596.1520890489112,
+     "shoulder": 0,
+     "surface": 908.6540825636272,
+     "traffic_class": 1504.8061716125385
+    },
+    "steps": {
+     "m": 6.217084658260273,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6.217084658260273,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 11447.920585717013,
+     "maxspeed": 4305.2635763492135,
+     "lanes": 0,
+     "cycleway": 21.928024058767235,
+     "shoulder": 0,
+     "surface": 11211.131955664063,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 1224.6606808103647,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 984.7915810503614,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 788.6451453730516,
+     "maxspeed": 36.6079999994966,
+     "lanes": 788.6451453730516,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 788.6451453730516,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 90,
+   "ok": true,
+   "error": null,
+   "actual_mi": 14.8,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 9516,
+   "coverage": {
+    "footway": {
+     "m": 1081.9384231235447,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1081.9384231235447,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 5803.130966642653,
+     "maxspeed": 1175.2595264515382,
+     "lanes": 1906.7619769259973,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2976.731102141796,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 550.3651831644519,
+     "maxspeed": 550.3651831644519,
+     "lanes": 550.3651831644519,
+     "cycleway": 550.3651831644519,
+     "shoulder": 0,
+     "surface": 397.1789948713563,
+     "traffic_class": 550.3651831644519
+    },
+    "tertiary": {
+     "m": 4110.01892179553,
+     "maxspeed": 3980.999121876513,
+     "lanes": 2053.932471993879,
+     "cycleway": 1460.0614089364533,
+     "shoulder": 0,
+     "surface": 2662.3541035573166,
+     "traffic_class": 4110.01892179553
+    },
+    "service": {
+     "m": 593.346463412651,
+     "maxspeed": 0,
+     "lanes": 28.883473273534936,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 28.883473273534936,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 1280.5984348966845,
+     "maxspeed": 1280.5984348966845,
+     "lanes": 1280.5984348966845,
+     "cycleway": 692.7720430991392,
+     "shoulder": 0,
+     "surface": 1280.5984348966845,
+     "traffic_class": 1280.5984348966845
+    },
+    "cycleway": {
+     "m": 8966.55336102654,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 8966.55336102654,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 172.7802255371792,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 172.7802255371792,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1222.6361312335785,
+     "maxspeed": 1222.6361312335785,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1222.6361312335785,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 90,
+   "ok": true,
+   "error": null,
+   "actual_mi": 14.8,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 9035,
+   "coverage": {
+    "footway": {
+     "m": 1081.9384231235447,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1081.9384231235447,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 5803.130966642653,
+     "maxspeed": 1175.2595264515382,
+     "lanes": 1906.7619769259973,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2976.731102141796,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 550.3651831644519,
+     "maxspeed": 550.3651831644519,
+     "lanes": 550.3651831644519,
+     "cycleway": 550.3651831644519,
+     "shoulder": 0,
+     "surface": 397.1789948713563,
+     "traffic_class": 550.3651831644519
+    },
+    "tertiary": {
+     "m": 4110.01892179553,
+     "maxspeed": 3980.999121876513,
+     "lanes": 2053.932471993879,
+     "cycleway": 1460.0614089364533,
+     "shoulder": 0,
+     "surface": 2662.3541035573166,
+     "traffic_class": 4110.01892179553
+    },
+    "service": {
+     "m": 593.346463412651,
+     "maxspeed": 0,
+     "lanes": 28.883473273534936,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 28.883473273534936,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 1280.5984348966845,
+     "maxspeed": 1280.5984348966845,
+     "lanes": 1280.5984348966845,
+     "cycleway": 692.7720430991392,
+     "shoulder": 0,
+     "surface": 1280.5984348966845,
+     "traffic_class": 1280.5984348966845
+    },
+    "cycleway": {
+     "m": 8966.55336102654,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 8966.55336102654,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 172.7802255371792,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 172.7802255371792,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1222.6361312335785,
+     "maxspeed": 1222.6361312335785,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1222.6361312335785,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 135,
+   "ok": true,
+   "error": null,
+   "actual_mi": 28.7,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 79936,
+   "coverage": {
+    "footway": {
+     "m": 8657.454296012924,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 8181.68025920326,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 7690.88180971073,
+     "maxspeed": 2009.904145443059,
+     "lanes": 923.5306600117788,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2831.825899284715,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 987.4199517786816,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 723.9119562387937,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 25713.02191667417,
+     "maxspeed": 10721.80234291758,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 25713.02191667417,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 33.35373109102499,
+     "maxspeed": 33.35373109102499,
+     "lanes": 33.35373109102499,
+     "cycleway": 33.35373109102499,
+     "shoulder": 0,
+     "surface": 33.35373109102499,
+     "traffic_class": 33.35373109102499
+    },
+    "service": {
+     "m": 2636.8168115555204,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1447.9024224211812,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 293.20359632190684,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 293.20359632190684,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 135,
+   "ok": true,
+   "error": null,
+   "actual_mi": 31.8,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 25591,
+   "coverage": {
+    "footway": {
+     "m": 12023.039794116834,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 11148.455678589014,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 5327.724893570144,
+     "maxspeed": 719.3374100730697,
+     "lanes": 1111.857515453785,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2930.543596270315,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 1792.5350643183147,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1529.0270687784268,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 26803.665142018195,
+     "maxspeed": 10771.532106045994,
+     "lanes": 0,
+     "cycleway": 2872.8972347157132,
+     "shoulder": 0,
+     "surface": 26803.665142018195,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 1466.2898666102574,
+     "maxspeed": 1466.2898666102574,
+     "lanes": 1466.2898666102574,
+     "cycleway": 555.8080812665215,
+     "shoulder": 0,
+     "surface": 1466.2898666102574,
+     "traffic_class": 1466.2898666102574
+    },
+    "service": {
+     "m": 1543.9383109168075,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 895.6088271681434,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 2032.003047268249,
+     "maxspeed": 0,
+     "lanes": 808.8025839532341,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 685.263590528593,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 135,
+   "ok": true,
+   "error": null,
+   "actual_mi": 30.6,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 14478,
+   "coverage": {
+    "footway": {
+     "m": 5451.96094028288,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4382.259712046525,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 4847.008159779971,
+     "maxspeed": 510.5229207493181,
+     "lanes": 1174.4610889434543,
+     "cycleway": 215.07600522241293,
+     "shoulder": 0,
+     "surface": 3688.127426487588,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 1174.6675816107559,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 792.0427954306991,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 28460.43302849214,
+     "maxspeed": 9267.489211787264,
+     "lanes": 0,
+     "cycleway": 15.812954195690816,
+     "shoulder": 0,
+     "surface": 28444.62007429645,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 223.20230024421363,
+     "maxspeed": 223.20230024421363,
+     "lanes": 223.20230024421363,
+     "cycleway": 223.20230024421363,
+     "shoulder": 0,
+     "surface": 223.20230024421363,
+     "traffic_class": 223.20230024421363
+    },
+    "secondary": {
+     "m": 2967.7440795011935,
+     "maxspeed": 2967.7440795011935,
+     "lanes": 2967.7440795011935,
+     "cycleway": 2967.7440795011935,
+     "shoulder": 0,
+     "surface": 2967.7440795011935,
+     "traffic_class": 2967.7440795011935
+    },
+    "tertiary": {
+     "m": 5440.077501518031,
+     "maxspeed": 3407.555175910211,
+     "lanes": 3776.71557745775,
+     "cycleway": 5049.906053823326,
+     "shoulder": 0,
+     "surface": 4923.062873862166,
+     "traffic_class": 5440.077501518031
+    },
+    "service": {
+     "m": 592.224290530038,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 135,
+   "ok": true,
+   "error": null,
+   "actual_mi": 27.5,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 14643,
+   "coverage": {
+    "footway": {
+     "m": 2673.6407451256086,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2495.471880083971,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 2640.268231347982,
+     "maxspeed": 520.7381040070259,
+     "lanes": 528.0400312789328,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1346.3950407969946,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 9484.047192085158,
+     "maxspeed": 9484.047192085158,
+     "lanes": 9305.712723232757,
+     "cycleway": 7535.107609660928,
+     "shoulder": 0,
+     "surface": 8962.79693511447,
+     "traffic_class": 9484.047192085158
+    },
+    "cycleway": {
+     "m": 18279.209191265607,
+     "maxspeed": 7235.614654451052,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 18230.3413868395,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 9513.14488540834,
+     "maxspeed": 9339.621328031315,
+     "lanes": 9339.621328031315,
+     "cycleway": 9310.221637674953,
+     "shoulder": 0,
+     "surface": 9339.621328031315,
+     "traffic_class": 9513.14488540834
+    },
+    "path": {
+     "m": 1071.7011827342262,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1021.8577588717097,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 234.93826375273542,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 147.04755269578007,
+     "traffic_class": 0
+    },
+    "tertiary_link": {
+     "m": 189.36739749990355,
+     "maxspeed": 0,
+     "lanes": 189.36739749990355,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 135,
+   "ok": true,
+   "error": null,
+   "actual_mi": 26.5,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 20075,
+   "coverage": {
+    "footway": {
+     "m": 2138.582045556715,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2125.1904597392117,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 2839.3513583453873,
+     "maxspeed": 531.1550812774597,
+     "lanes": 550.2713475589762,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1360.9271678342097,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 10858.98271276468,
+     "maxspeed": 10131.620976899017,
+     "lanes": 10776.179138795309,
+     "cycleway": 8380.951916372127,
+     "shoulder": 0,
+     "surface": 10345.213279344147,
+     "traffic_class": 10858.98271276468
+    },
+    "cycleway": {
+     "m": 9987.528661918692,
+     "maxspeed": 2141.5855419013888,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 9733.722160643312,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 2518.8963902734,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2309.9034178436746,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 496.94917643617157,
+     "maxspeed": 178.3318865684497,
+     "lanes": 228.4931570249042,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 228.4931570249042,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 3143.6837346578136,
+     "maxspeed": 3102.5021319023017,
+     "lanes": 3143.6837346578136,
+     "cycleway": 3143.6837346578136,
+     "shoulder": 0,
+     "surface": 3143.6837346578136,
+     "traffic_class": 3143.6837346578136
+    },
+    "secondary": {
+     "m": 10329.03255410434,
+     "maxspeed": 10329.03255410434,
+     "lanes": 10329.03255410434,
+     "cycleway": 9177.648074174871,
+     "shoulder": 0,
+     "surface": 10329.03255410434,
+     "traffic_class": 10329.03255410434
+    },
+    "tertiary_link": {
+     "m": 216.3783914464262,
+     "maxspeed": 0,
+     "lanes": 216.3783914464262,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
   }
  ],
  "runs": [
@@ -23956,6 +24896,224 @@
    "surface": "gravel",
    "level": 5,
    "variant": "tribos-gravel-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 100,
+   "unknown_pct": 0,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 0,
+   "worst_blocked": []
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 1,
+   "variant": "tribos-road-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 95,
+   "unknown_pct": 0,
+   "flagged_mi": 0.19,
+   "flagged_stretches": 3,
+   "longest_stretch_mi": 0.09,
+   "blocked_mi": 0.47,
+   "blocked_stretches": 1,
+   "heads_ups": 3,
+   "worst_blocked": [
+    {
+     "at_mi": 9.5,
+     "mi": 0.47,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "35 mph",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 2,
+   "variant": "tribos-road-c2",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 90.2,
+   "unknown_pct": 6.2,
+   "flagged_mi": 0.01,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.01,
+   "blocked_mi": 0.45,
+   "blocked_stretches": 1,
+   "heads_ups": 2,
+   "worst_blocked": [
+    {
+     "at_mi": 9.2,
+     "mi": 0.45,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "35 mph",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 3,
+   "variant": "tribos-road-c3",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 91.5,
+   "unknown_pct": 3.8,
+   "flagged_mi": 0.62,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.62,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 3,
+   "worst_blocked": []
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 4,
+   "variant": "tribos-road-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 99.8,
+   "unknown_pct": 0,
+   "flagged_mi": 0.03,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.03,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 1,
+   "worst_blocked": []
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 5,
+   "variant": "tribos-road-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 100,
+   "unknown_pct": 0,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 0,
+   "worst_blocked": []
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 1,
+   "variant": "tribos-road-c1",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 99.9,
+   "unknown_pct": 0,
+   "flagged_mi": 0.02,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.02,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 1,
+   "worst_blocked": []
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 2,
+   "variant": "tribos-road-c2",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 95.9,
+   "unknown_pct": 4,
+   "flagged_mi": 0.02,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.02,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 2,
+   "worst_blocked": []
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 3,
+   "variant": "tribos-road-c3",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 94.8,
+   "unknown_pct": 4.1,
+   "flagged_mi": 0.31,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.18,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 3,
+   "worst_blocked": []
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 4,
+   "variant": "tribos-road-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 98.7,
+   "unknown_pct": 0.8,
+   "flagged_mi": 0.14,
+   "flagged_stretches": 3,
+   "longest_stretch_mi": 0.09,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 5,
+   "worst_blocked": []
+  },
+  {
+   "point": "louisville-downtown",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 5,
+   "variant": "tribos-road-c5",
    "outcome": "pass",
    "failure_kinds": [],
    "within_pct": 100,
