@@ -11,7 +11,7 @@ Design summary (see `docs/route-quality-brainstorm.md`, Track B item 7):
 | Piece | Where | Notes |
 |---|---|---|
 | Container | `deploy/brouter/Dockerfile` | BRouter built from the pinned tag `BROUTER_REF` (v1.7.9) on `eclipse-temurin:17-jre-jammy` + `curl`, profiles, sync + entrypoint scripts |
-| Tiles | `deploy/brouter/sync-segments.sh` | 12 × 5 five-degree `.rd5` squares (W125–W70 × N25–N45); ocean squares 404 and are skipped; ≈ 3 GB |
+| Tiles | `deploy/brouter/sync-segments.sh` | 12 × 5 five-degree `.rd5` squares (W125–W70 × N25–N45); ocean squares 404 and are skipped; ≈ 1.7 GB |
 | Refresh | `deploy/brouter/entrypoint.sh` | syncs on an empty volume, then weekly (`RESYNC_INTERVAL_S`); `curl -z` only fetches newer tiles |
 | App | `deploy/brouter/fly.toml` | `tribos-brouter`, region `dfw` (Fly retired `den`), 2 GB shared-cpu-2x, volume `brouter_segments` at `/segments4`, health check routes a 2 km Boulder pair |
 | Profiles | `routing-profiles/tribos-road.brf`, `tribos-gravel.brf` | copied into `/profiles2`; also uploaded at runtime as custom profiles by the client, so a profile change needs no redeploy |
@@ -43,7 +43,7 @@ fly deploy . --config deploy/brouter/fly.toml --dockerfile deploy/brouter/Docker
 - The `.` makes the repo root the build context, so the Dockerfile can copy
   `routing-profiles/` (the root `.dockerignore` keeps everything else out).
 - `--detach` returns at once. The first boot syncs the tiles before the server
-  starts, which takes 10–30 minutes depending on brouter.de's upload speed,
+  starts, which took 3 minutes on 2026-12-06 (allow up to 30 if brouter.de is slow),
   and a monitored deploy can give up waiting and report a failure that isn't
   one.
 
@@ -54,8 +54,8 @@ already on the volume are skipped). Watch it:
 
 ```bash
 fly logs -a tribos-brouter
-# … "segments: 47 downloaded, 0 up to date, 13 not on upstream (ocean), 0 failed"
-# … "segments: 3.1G in /segments4"
+# … "segments: 54 downloaded, 0 up to date, 6 not on upstream (ocean), 0 failed"
+# … "segments: 1.7G in /segments4"
 ```
 
 ## Verify
