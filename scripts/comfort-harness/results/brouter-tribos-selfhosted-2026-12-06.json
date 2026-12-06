@@ -2,9 +2,9 @@
  "meta": {
   "engine": "brouter-tribos",
   "brouter_base": "https://tribos-brouter.fly.dev",
-  "run_at": "2026-12-06T05:09:28.609Z",
-  "duration_s": 3285,
-  "brouter_calls": 382,
+  "run_at": "2026-12-06T05:22:27.659Z",
+  "duration_s": 4064,
+  "brouter_calls": 405,
   "args": {
    "points": null,
    "distances": [
@@ -18356,6 +18356,1000 @@
    },
    "trace_check": null,
    "transient": false
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 315,
+   "ok": true,
+   "error": null,
+   "actual_mi": 47.1,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 67919,
+   "coverage": {
+    "residential": {
+     "m": 7750.574877379326,
+     "maxspeed": 0,
+     "lanes": 507.95990203612763,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6125.40214055578,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 17315.809751749493,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 14045.277974897532,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 2002.6068225921751,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 894.2601669337117,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 46853.67776717838,
+     "maxspeed": 1484.1949235342188,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 43165.75865530105,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 1159.6351498320203,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1159.6351498320203,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 386.8853660396524,
+     "maxspeed": 0,
+     "lanes": 386.8853660396524,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 386.8853660396524,
+     "traffic_class": 386.8853660396524
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 315,
+   "ok": true,
+   "error": null,
+   "actual_mi": 53.8,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 64880,
+   "coverage": {
+    "residential": {
+     "m": 22904.37707320992,
+     "maxspeed": 4011.320987716049,
+     "lanes": 5422.6052502667235,
+     "cycleway": 3887.833647003886,
+     "shoulder": 0,
+     "surface": 17882.104697287476,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 15652.373768352407,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 44.96696637461925,
+     "shoulder": 0,
+     "surface": 14585.613083963224,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 6589.279098412788,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6375.476830208443,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 27355.356502676645,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 467.43286292242396,
+     "shoulder": 0,
+     "surface": 24907.53263868144,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 1261.4636524576492,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1261.4636524576492,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 901.3132974748735,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 230.31798085499923,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 6698.381998971349,
+     "maxspeed": 6698.381998971349,
+     "lanes": 6698.381998971349,
+     "cycleway": 6603.772565610134,
+     "shoulder": 0,
+     "surface": 6698.381998971349,
+     "traffic_class": 6698.381998971349
+    },
+    "secondary": {
+     "m": 4784.325964365707,
+     "maxspeed": 4784.325964365707,
+     "lanes": 4479.1401136238355,
+     "cycleway": 3213.718845816913,
+     "shoulder": 0,
+     "surface": 4784.325964365707,
+     "traffic_class": 4784.325964365707
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 315,
+   "ok": true,
+   "error": null,
+   "actual_mi": 52.7,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 61293,
+   "coverage": {
+    "residential": {
+     "m": 19360.364837035366,
+     "maxspeed": 2567.382506299968,
+     "lanes": 3923.5638264378767,
+     "cycleway": 5300.17064313815,
+     "shoulder": 0,
+     "surface": 15573.477843840968,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 13224.11696677806,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 11490.50968619115,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 4520.011004529073,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4123.713818448174,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 28991.158541392735,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 337.6558470359312,
+     "shoulder": 0,
+     "surface": 26917.649796433227,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 980.906272933774,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 980.906272933774,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 861.5230036624758,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 39.44442129600765,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 11001.310354374435,
+     "maxspeed": 8053.160882039316,
+     "lanes": 10490.513247203804,
+     "cycleway": 11001.310354374435,
+     "shoulder": 0,
+     "surface": 10575.592402512071,
+     "traffic_class": 11001.310354374435
+    },
+    "secondary": {
+     "m": 4602.025101818752,
+     "maxspeed": 4602.025101818752,
+     "lanes": 4602.025101818752,
+     "cycleway": 4602.025101818752,
+     "shoulder": 0,
+     "surface": 4413.472624094678,
+     "traffic_class": 4602.025101818752
+    },
+    "unclassified": {
+     "m": 223.67884274511812,
+     "maxspeed": 0,
+     "lanes": 223.67884274511812,
+     "cycleway": 223.67884274511812,
+     "shoulder": 0,
+     "surface": 223.67884274511812,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 315,
+   "ok": true,
+   "error": null,
+   "actual_mi": 53,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 19668,
+   "coverage": {
+    "residential": {
+     "m": 16800.646125153748,
+     "maxspeed": 1496.1121667659686,
+     "lanes": 5098.317243264563,
+     "cycleway": 4080.3660606933495,
+     "shoulder": 0,
+     "surface": 14960.445318564152,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 2519.484738032459,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 155.89623677734068,
+     "shoulder": 0,
+     "surface": 2155.7140180157053,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 6770.5321508379675,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6663.20692678368,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 28989.743570610364,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 524.095162577967,
+     "shoulder": 0,
+     "surface": 27314.846138511726,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 4494.080641384031,
+     "maxspeed": 2966.162660290327,
+     "lanes": 3510.1754575087125,
+     "cycleway": 4494.080641384031,
+     "shoulder": 0,
+     "surface": 3089.9579882904222,
+     "traffic_class": 4494.080641384031
+    },
+    "secondary": {
+     "m": 5801.006187482625,
+     "maxspeed": 5413.219196537521,
+     "lanes": 5801.006187482625,
+     "cycleway": 5658.694116356521,
+     "shoulder": 0,
+     "surface": 5649.025528354727,
+     "traffic_class": 5801.006187482625
+    },
+    "tertiary": {
+     "m": 16845.47945823208,
+     "maxspeed": 8903.652310013631,
+     "lanes": 13635.825518666392,
+     "cycleway": 10123.303541650672,
+     "shoulder": 245.8362198859537,
+     "surface": 14172.583168243604,
+     "traffic_class": 16845.47945823208
+    },
+    "track": {
+     "m": 1489.2510653683535,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1489.2510653683535,
+     "traffic_class": 0
+    },
+    "tertiary_link": {
+     "m": 275.9030882170867,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 275.9030882170867,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 551.405676567144,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 45.42392494111919,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 255.22406713615436,
+     "maxspeed": 0,
+     "lanes": 255.22406713615436,
+     "cycleway": 255.22406713615436,
+     "shoulder": 0,
+     "surface": 255.22406713615436,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 315,
+   "ok": true,
+   "error": null,
+   "actual_mi": 51.1,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 17155,
+   "coverage": {
+    "residential": {
+     "m": 9834.259926565888,
+     "maxspeed": 1733.2868002319037,
+     "lanes": 3343.3681658243395,
+     "cycleway": 3707.9997279039935,
+     "shoulder": 0,
+     "surface": 8269.451786405141,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 1494.4694994440094,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 185.67897698263658,
+     "shoulder": 0,
+     "surface": 1042.3806341464513,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 26715.30794055973,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 217.17215022012573,
+     "shoulder": 0,
+     "surface": 24038.401344095037,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 22500.447673577415,
+     "maxspeed": 9415.404032891905,
+     "lanes": 19157.809284397685,
+     "cycleway": 11590.186043655922,
+     "shoulder": 245.8362198859537,
+     "surface": 21562.228437306738,
+     "traffic_class": 22500.447673577415
+    },
+    "secondary": {
+     "m": 10237.348303501682,
+     "maxspeed": 7990.246750452693,
+     "lanes": 9479.817415861527,
+     "cycleway": 6867.736804260444,
+     "shoulder": 0,
+     "surface": 10056.95582577754,
+     "traffic_class": 10237.348303501682
+    },
+    "track": {
+     "m": 1267.131196279989,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1267.131196279989,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 905.6899366660978,
+     "maxspeed": 0,
+     "lanes": 245.5392507782636,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 427.1110766510169,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1426.0261413470005,
+     "maxspeed": 0,
+     "lanes": 1426.0261413470005,
+     "cycleway": 507.3246968225664,
+     "shoulder": 0,
+     "surface": 1426.0261413470005,
+     "traffic_class": 122.20345583233947
+    },
+    "tertiary_link": {
+     "m": 77.9901556108504,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 77.9901556108504,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 6781.4429003235455,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6595.062899549573,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 270,
+   "ok": true,
+   "error": null,
+   "actual_mi": 68.7,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 181397,
+   "coverage": {
+    "residential": {
+     "m": 8833.830550879455,
+     "maxspeed": 845.6803694955032,
+     "lanes": 2053.798106088754,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 5559.267236762398,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 25770.503768755705,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 24062.762253069213,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 51598.11013260169,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 889.7138875497311,
+     "shoulder": 0,
+     "surface": 50247.283885275676,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 17792.3506035025,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 160.16809824827473,
+     "shoulder": 0,
+     "surface": 14255.428980782992,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 4434.981422359248,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4434.981422359248,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 240.12765078055418,
+     "maxspeed": 0,
+     "lanes": 240.12765078055418,
+     "cycleway": 240.12765078055418,
+     "shoulder": 0,
+     "surface": 240.12765078055418,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 208.06411974058727,
+     "maxspeed": 208.06411974058727,
+     "lanes": 208.06411974058727,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 208.06411974058727,
+     "traffic_class": 208.06411974058727
+    },
+    "service": {
+     "m": 1117.4342376486773,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 232.69085892229194,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 270,
+   "ok": true,
+   "error": null,
+   "actual_mi": 75.3,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 106202,
+   "coverage": {
+    "residential": {
+     "m": 14776.710150872146,
+     "maxspeed": 1010.3356687676679,
+     "lanes": 1849.072265056141,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4531.101152050834,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 9860.153940483267,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 9674.818366106663,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 55099.878412500155,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 267.456791316465,
+     "shoulder": 0,
+     "surface": 55018.575720913876,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 14023.325395766173,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 13607.786184493467,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 5456.127419021403,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1070.42505174694,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 18652.133352828616,
+     "maxspeed": 2200.7205594728102,
+     "lanes": 9514.52674640541,
+     "cycleway": 2200.7205594728102,
+     "shoulder": 0,
+     "surface": 9514.52674640541,
+     "traffic_class": 18652.133352828616
+    },
+    "unclassified": {
+     "m": 336.666428817074,
+     "maxspeed": 0,
+     "lanes": 336.666428817074,
+     "cycleway": 336.666428817074,
+     "shoulder": 0,
+     "surface": 336.666428817074,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 1079.747207728694,
+     "maxspeed": 1079.747207728694,
+     "lanes": 1079.747207728694,
+     "cycleway": 373.02711366573,
+     "shoulder": 0,
+     "surface": 1079.747207728694,
+     "traffic_class": 1079.747207728694
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 270,
+   "ok": true,
+   "error": null,
+   "actual_mi": 68.8,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 99682,
+   "coverage": {
+    "residential": {
+     "m": 15965.950009815027,
+     "maxspeed": 2022.7329940023687,
+     "lanes": 2845.0911583257252,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 7266.3836944378045,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 11383.152034946035,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 11059.844140637746,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 53752.87544198024,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 970.8764485131475,
+     "shoulder": 0,
+     "surface": 53752.87544198024,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 9976.286667805924,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 9841.169178109854,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 851.0769069742985,
+     "maxspeed": 0,
+     "lanes": 269.87922552479773,
+     "cycleway": 500.08537228779153,
+     "shoulder": 0,
+     "surface": 620.8707602113049,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2390.983398720476,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 701.1426101671284,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 15170.914708394299,
+     "maxspeed": 2748.0947511486097,
+     "lanes": 10575.908355763662,
+     "cycleway": 3392.8014672424433,
+     "shoulder": 0,
+     "surface": 9931.20163966983,
+     "traffic_class": 15170.914708394299
+    },
+    "secondary": {
+     "m": 194.76605626077213,
+     "maxspeed": 194.76605626077213,
+     "lanes": 194.76605626077213,
+     "cycleway": 194.76605626077213,
+     "shoulder": 0,
+     "surface": 194.76605626077213,
+     "traffic_class": 194.76605626077213
+    },
+    "primary": {
+     "m": 429.42969969585255,
+     "maxspeed": 429.42969969585255,
+     "lanes": 429.42969969585255,
+     "cycleway": 429.42969969585255,
+     "shoulder": 0,
+     "surface": 429.42969969585255,
+     "traffic_class": 429.42969969585255
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 270,
+   "ok": true,
+   "error": null,
+   "actual_mi": 74.4,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 81281,
+   "coverage": {
+    "residential": {
+     "m": 13281.274271429851,
+     "maxspeed": 1172.4542476465454,
+     "lanes": 2641.7447258994657,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4170.906870512788,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 12463.880361871234,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 11877.679977382608,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 12347.191659714683,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3450.645086261852,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 31484.44204789709,
+     "maxspeed": 1308.729527499542,
+     "lanes": 0,
+     "cycleway": 173.6619338796921,
+     "shoulder": 0,
+     "surface": 31375.81020077442,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 3108.829443992612,
+     "maxspeed": 459.24631908347345,
+     "lanes": 1707.8897897244822,
+     "cycleway": 2419.884863705792,
+     "shoulder": 0,
+     "surface": 983.4437629127644,
+     "traffic_class": 3108.829443992612
+    },
+    "secondary": {
+     "m": 2218.1264977316746,
+     "maxspeed": 2218.1264977316746,
+     "lanes": 2218.1264977316746,
+     "cycleway": 2218.1264977316746,
+     "shoulder": 0,
+     "surface": 2218.1264977316746,
+     "traffic_class": 2218.1264977316746
+    },
+    "service": {
+     "m": 1471.950559570665,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 42151.505406354336,
+     "maxspeed": 6849.923150590227,
+     "lanes": 18788.68330121686,
+     "cycleway": 2243.066225602972,
+     "shoulder": 0,
+     "surface": 17177.70597154267,
+     "traffic_class": 42151.505406354336
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 270,
+   "ok": true,
+   "error": null,
+   "actual_mi": 72.2,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 75519,
+   "coverage": {
+    "residential": {
+     "m": 13137.16791069089,
+     "maxspeed": 1253.049663902149,
+     "lanes": 1253.049663902149,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3549.722474770009,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 15636.495670431355,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 15033.670854604954,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 11571.874124677119,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3054.174258371528,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 25560.450471687614,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 348.52201687764745,
+     "shoulder": 0,
+     "surface": 25300.207919234093,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 2949.9757402045334,
+     "maxspeed": 542.7262820455686,
+     "lanes": 1795.699571261122,
+     "cycleway": 2177.696540181205,
+     "shoulder": 0,
+     "surface": 1066.7783826492732,
+     "traffic_class": 2949.9757402045334
+    },
+    "secondary": {
+     "m": 3337.6456059147804,
+     "maxspeed": 3337.6456059147804,
+     "lanes": 3337.6456059147804,
+     "cycleway": 2203.4825426974426,
+     "shoulder": 0,
+     "surface": 3337.6456059147804,
+     "traffic_class": 3337.6456059147804
+    },
+    "service": {
+     "m": 1418.2436318710907,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 42011.861402311304,
+     "maxspeed": 6624.366133260232,
+     "lanes": 19783.951245132823,
+     "cycleway": 2080.597305025423,
+     "shoulder": 0,
+     "surface": 17958.86583322739,
+     "traffic_class": 41878.351657970416
+    },
+    "primary_link": {
+     "m": 57.01371751849297,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 57.01371751849297,
+     "traffic_class": 57.01371751849297
+    }
+   },
+   "trace_check": null,
+   "transient": false
   }
  ],
  "runs": [
@@ -22750,6 +23744,215 @@
    "point": "highlands-ranch",
    "category": "suburban",
    "distance_mi": 30,
+   "surface": "gravel",
+   "level": 5,
+   "variant": "tribos-gravel-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 100,
+   "unknown_pct": 0,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 0,
+   "worst_blocked": []
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "level": 1,
+   "variant": "tribos-gravel-c1",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 99.5,
+   "unknown_pct": 0.5,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 1,
+   "worst_blocked": []
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "level": 2,
+   "variant": "tribos-gravel-c2",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 100,
+   "unknown_pct": 0,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 0,
+   "worst_blocked": []
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "level": 3,
+   "variant": "tribos-gravel-c3",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 95.6,
+   "unknown_pct": 4.4,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 5,
+   "worst_blocked": []
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "level": 4,
+   "variant": "tribos-gravel-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 93.9,
+   "unknown_pct": 5.8,
+   "flagged_mi": 0.15,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.09,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 10,
+   "worst_blocked": []
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "level": 5,
+   "variant": "tribos-gravel-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 99.3,
+   "unknown_pct": 0.7,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 1,
+   "worst_blocked": []
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "level": 1,
+   "variant": "tribos-gravel-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 83.7,
+   "unknown_pct": 0.2,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 11.03,
+   "blocked_stretches": 2,
+   "heads_ups": 1,
+   "worst_blocked": [
+    {
+     "at_mi": 34.6,
+     "mi": 10.38,
+     "cls": "X",
+     "reasons": [
+      "closed to bikes"
+     ]
+    },
+    {
+     "at_mi": 45.3,
+     "mi": 0.65,
+     "cls": "X",
+     "reasons": [
+      "closed to bikes"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "level": 2,
+   "variant": "tribos-gravel-c2",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 84.5,
+   "unknown_pct": 15,
+   "flagged_mi": 0.44,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.23,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 7,
+   "worst_blocked": []
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "level": 3,
+   "variant": "tribos-gravel-c3",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 87.5,
+   "unknown_pct": 12.1,
+   "flagged_mi": 0.32,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.27,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 9,
+   "worst_blocked": []
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "level": 4,
+   "variant": "tribos-gravel-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 70.6,
+   "unknown_pct": 28.8,
+   "flagged_mi": 0.43,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.29,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 13,
+   "worst_blocked": []
+  },
+  {
+   "point": "highlands-ranch",
+   "category": "suburban",
+   "distance_mi": 75,
    "surface": "gravel",
    "level": 5,
    "variant": "tribos-gravel-c5",
