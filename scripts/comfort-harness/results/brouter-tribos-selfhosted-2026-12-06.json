@@ -1,0 +1,1319 @@
+{
+ "meta": {
+  "engine": "brouter-tribos",
+  "brouter_base": "https://tribos-brouter.fly.dev",
+  "run_at": "2026-12-06T04:15:39.949Z",
+  "duration_s": 56,
+  "brouter_calls": 22,
+  "args": {
+   "points": null,
+   "distances": [
+    15,
+    30,
+    50,
+    75
+   ],
+   "levels": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "surfaces": [
+    "road",
+    "gravel"
+   ],
+   "skipUrbanGravel": true,
+   "profileOverrides": {}
+  },
+  "classifier_probe": 5,
+  "partial": true
+ },
+ "generations": [
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 14.4,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 6691,
+   "coverage": {
+    "service": {
+     "m": 1208.2334807922293,
+     "maxspeed": 89.87730434587618,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 447.48356577729777,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 4624.465948388057,
+     "maxspeed": 4374.667465822534,
+     "lanes": 1057.2272924481904,
+     "cycleway": 734.5543043981575,
+     "shoulder": 0,
+     "surface": 4624.465948388057,
+     "traffic_class": 120.41936726044663
+    },
+    "path": {
+     "m": 2583.6022193535537,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1548.1670087650248,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 1306.4669094237502,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1086.5478584669315,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 11738.29641623028,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 57.30433645634409,
+     "shoulder": 0,
+     "surface": 11723.531678839345,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 377.1096233036478,
+     "maxspeed": 377.1096233036478,
+     "lanes": 377.1096233036478,
+     "cycleway": 377.1096233036478,
+     "shoulder": 0,
+     "surface": 377.1096233036478,
+     "traffic_class": 377.1096233036478
+    },
+    "secondary": {
+     "m": 442.8406641782903,
+     "maxspeed": 442.8406641782903,
+     "lanes": 442.8406641782903,
+     "cycleway": 442.8406641782903,
+     "shoulder": 0,
+     "surface": 442.8406641782903,
+     "traffic_class": 442.8406641782903
+    },
+    "trunk": {
+     "m": 474.3756721114824,
+     "maxspeed": 474.3756721114824,
+     "lanes": 474.3756721114824,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 474.3756721114824,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 13,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 6149,
+   "coverage": {
+    "service": {
+     "m": 174.52635928784662,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 45.45645830645007,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 4765.2149500672385,
+     "maxspeed": 4213.1998354421185,
+     "lanes": 2059.705937900485,
+     "cycleway": 2467.5307079803433,
+     "shoulder": 0,
+     "surface": 4765.2149500672385,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 10726.975110699559,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 61.30114387402977,
+     "shoulder": 0,
+     "surface": 10676.243697611531,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 1390.6902652411163,
+     "maxspeed": 1390.6902652411163,
+     "lanes": 976.2403886268154,
+     "cycleway": 1390.6902652411163,
+     "shoulder": 0,
+     "surface": 1390.6902652411163,
+     "traffic_class": 1390.6902652411163
+    },
+    "path": {
+     "m": 1492.2225092555252,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 677.9383932514606,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 899.5325482041795,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 735.5119551985422,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 1198.8383759386875,
+     "maxspeed": 1198.8383759386875,
+     "lanes": 1198.8383759386875,
+     "cycleway": 1198.8383759386875,
+     "shoulder": 0,
+     "surface": 1198.8383759386875,
+     "traffic_class": 1198.8383759386875
+    },
+    "unclassified": {
+     "m": 256.93618903787586,
+     "maxspeed": 256.93618903787586,
+     "lanes": 165.24678004218686,
+     "cycleway": 165.24678004218686,
+     "shoulder": 0,
+     "surface": 256.93618903787586,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 16,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 1463,
+   "coverage": {
+    "service": {
+     "m": 907.2787125978824,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 674.8111273974949,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 2866.2270863250565,
+     "maxspeed": 2843.5842713844763,
+     "lanes": 1591.0732861491183,
+     "cycleway": 1591.0732861491183,
+     "shoulder": 0,
+     "surface": 2866.2270863250565,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 9333.599806801934,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 11.900742739619574,
+     "shoulder": 0,
+     "surface": 9291.102046037076,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 3043.408012322645,
+     "maxspeed": 3043.408012322645,
+     "lanes": 3043.408012322645,
+     "cycleway": 3043.408012322645,
+     "shoulder": 0,
+     "surface": 3043.408012322645,
+     "traffic_class": 3043.408012322645
+    },
+    "path": {
+     "m": 2025.7908550610084,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1211.5067390569432,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 1405.2930054659682,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1241.272412460331,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 408.1546701914347,
+     "maxspeed": 408.1546701914347,
+     "lanes": 408.1546701914347,
+     "cycleway": 408.1546701914347,
+     "shoulder": 0,
+     "surface": 408.1546701914347,
+     "traffic_class": 408.1546701914347
+    },
+    "secondary": {
+     "m": 4512.146665282698,
+     "maxspeed": 4512.146665282698,
+     "lanes": 4512.146665282698,
+     "cycleway": 4512.146665282698,
+     "shoulder": 0,
+     "surface": 4512.146665282698,
+     "traffic_class": 4512.146665282698
+    },
+    "unclassified": {
+     "m": 513.7865113175159,
+     "maxspeed": 494.9156877671214,
+     "lanes": 165.24678004218686,
+     "cycleway": 165.24678004218686,
+     "shoulder": 0,
+     "surface": 513.7865113175159,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 15.8,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 2466,
+   "coverage": {
+    "service": {
+     "m": 592.6435569074216,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 434.486689981676,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 2522.576596804269,
+     "maxspeed": 2472.3057945410583,
+     "lanes": 1799.302946766628,
+     "cycleway": 1799.302946766628,
+     "shoulder": 0,
+     "surface": 2522.576596804269,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 7495.855397052857,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 9.795720027357024,
+     "shoulder": 0,
+     "surface": 7466.0642497355475,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 3340.556255724008,
+     "maxspeed": 3340.556255724008,
+     "lanes": 3340.556255724008,
+     "cycleway": 3340.556255724008,
+     "shoulder": 0,
+     "surface": 3340.556255724008,
+     "traffic_class": 3340.556255724008
+    },
+    "path": {
+     "m": 1463.7934748115845,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1444.3325726827652,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 2746.506755252647,
+     "maxspeed": 2746.506755252647,
+     "lanes": 2746.506755252647,
+     "cycleway": 2746.506755252647,
+     "shoulder": 0,
+     "surface": 2746.506755252647,
+     "traffic_class": 2746.506755252647
+    },
+    "footway": {
+     "m": 115.09343027384851,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 115.09343027384851,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 5926.473182654741,
+     "maxspeed": 5926.473182654741,
+     "lanes": 5677.4151676027,
+     "cycleway": 5265.334991261487,
+     "shoulder": 0,
+     "surface": 5926.473182654741,
+     "traffic_class": 5926.473182654741
+    },
+    "unclassified": {
+     "m": 207.11728679594745,
+     "maxspeed": 188.24646324555297,
+     "lanes": 188.24646324555297,
+     "cycleway": 188.24646324555297,
+     "shoulder": 0,
+     "surface": 207.11728679594745,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 15.8,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 2432,
+   "coverage": {
+    "service": {
+     "m": 592.6435569074216,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 434.486689981676,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 2522.576596804269,
+     "maxspeed": 2472.3057945410583,
+     "lanes": 1799.302946766628,
+     "cycleway": 1799.302946766628,
+     "shoulder": 0,
+     "surface": 2522.576596804269,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 7495.855397052857,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 9.795720027357024,
+     "shoulder": 0,
+     "surface": 7466.0642497355475,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 3340.556255724008,
+     "maxspeed": 3340.556255724008,
+     "lanes": 3340.556255724008,
+     "cycleway": 3340.556255724008,
+     "shoulder": 0,
+     "surface": 3340.556255724008,
+     "traffic_class": 3340.556255724008
+    },
+    "path": {
+     "m": 1463.7934748115845,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1444.3325726827652,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 2746.506755252647,
+     "maxspeed": 2746.506755252647,
+     "lanes": 2746.506755252647,
+     "cycleway": 2746.506755252647,
+     "shoulder": 0,
+     "surface": 2746.506755252647,
+     "traffic_class": 2746.506755252647
+    },
+    "footway": {
+     "m": 115.09343027384851,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 115.09343027384851,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 5926.473182654741,
+     "maxspeed": 5926.473182654741,
+     "lanes": 5677.4151676027,
+     "cycleway": 5265.334991261487,
+     "shoulder": 0,
+     "surface": 5926.473182654741,
+     "traffic_class": 5926.473182654741
+    },
+    "unclassified": {
+     "m": 207.11728679594745,
+     "maxspeed": 188.24646324555297,
+     "lanes": 188.24646324555297,
+     "cycleway": 188.24646324555297,
+     "shoulder": 0,
+     "surface": 207.11728679594745,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 28.3,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 11343,
+   "coverage": {
+    "service": {
+     "m": 2642.6648170947556,
+     "maxspeed": 124.82387354163554,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1565.4261591566203,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 18494.830108704446,
+     "maxspeed": 7010.040825987969,
+     "lanes": 3906.65844455146,
+     "cycleway": 512.358287141631,
+     "shoulder": 0,
+     "surface": 18494.830108704446,
+     "traffic_class": 2426.871506996699
+    },
+    "path": {
+     "m": 13930.155906851985,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 13733.697588641313,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 606.8408516727869,
+     "maxspeed": 606.8408516727869,
+     "lanes": 606.8408516727869,
+     "cycleway": 606.8408516727869,
+     "shoulder": 0,
+     "surface": 606.8408516727869,
+     "traffic_class": 606.8408516727869
+    },
+    "trunk": {
+     "m": 1918.1025217308313,
+     "maxspeed": 1918.1025217308313,
+     "lanes": 1918.1025217308313,
+     "cycleway": 966.6000057610763,
+     "shoulder": 0,
+     "surface": 1918.1025217308313,
+     "traffic_class": 0
+    },
+    "trunk_link": {
+     "m": 170.5716790188711,
+     "maxspeed": 0,
+     "lanes": 170.5716790188711,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 170.5716790188711,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 437.6716102150388,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 392.7530319047116,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 355.9604106992353,
+     "maxspeed": 355.9604106992353,
+     "lanes": 355.9604106992353,
+     "cycleway": 355.9604106992353,
+     "shoulder": 0,
+     "surface": 355.9604106992353,
+     "traffic_class": 355.9604106992353
+    },
+    "cycleway": {
+     "m": 5863.9558933341095,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 60.612502951605585,
+     "shoulder": 0,
+     "surface": 5863.9558933341095,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 24.4,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 13302,
+   "coverage": {
+    "service": {
+     "m": 468.41867653004806,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 91.01113843884568,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 16091.904391583816,
+     "maxspeed": 5331.334550179463,
+     "lanes": 4928.12105886026,
+     "cycleway": 2151.4698497686322,
+     "shoulder": 0,
+     "surface": 16091.904391583816,
+     "traffic_class": 2135.172945099059
+    },
+    "cycleway": {
+     "m": 5044.3149535045595,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 59.41197052266599,
+     "shoulder": 0,
+     "surface": 5044.3149535045595,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 2547.879452310337,
+     "maxspeed": 2547.879452310337,
+     "lanes": 2547.879452310337,
+     "cycleway": 2547.879452310337,
+     "shoulder": 0,
+     "surface": 2547.879452310337,
+     "traffic_class": 2547.879452310337
+    },
+    "path": {
+     "m": 8535.424414070747,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 8391.229965334507,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 3540.3005110491085,
+     "maxspeed": 3540.3005110491085,
+     "lanes": 294.36322720434913,
+     "cycleway": 294.36322720434913,
+     "shoulder": 0,
+     "surface": 3540.3005110491085,
+     "traffic_class": 0
+    },
+    "trunk": {
+     "m": 613.6072398741367,
+     "maxspeed": 613.6072398741367,
+     "lanes": 613.6072398741367,
+     "cycleway": 236.94288083151184,
+     "shoulder": 0,
+     "surface": 613.6072398741367,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 160.2055331285336,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 42.24467122822144,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 546.6134080593725,
+     "maxspeed": 546.6134080593725,
+     "lanes": 546.6134080593725,
+     "cycleway": 546.6134080593725,
+     "shoulder": 0,
+     "surface": 546.6134080593725,
+     "traffic_class": 546.6134080593725
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 38.5,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 2681,
+   "coverage": {
+    "service": {
+     "m": 613.257006420945,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 67.9074554648138,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 9503.234691715337,
+     "maxspeed": 1385.6046348553957,
+     "lanes": 1267.3837934608252,
+     "cycleway": 1267.3837934608252,
+     "shoulder": 0,
+     "surface": 9503.234691715337,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 12770.784702753508,
+     "maxspeed": 6812.733041292986,
+     "lanes": 7348.848421241924,
+     "cycleway": 6886.646787521895,
+     "shoulder": 0,
+     "surface": 12770.784702753508,
+     "traffic_class": 12770.784702753508
+    },
+    "tertiary": {
+     "m": 23565.694579655377,
+     "maxspeed": 12174.369952530757,
+     "lanes": 21113.994372918525,
+     "cycleway": 12480.98854791535,
+     "shoulder": 0,
+     "surface": 23565.694579655377,
+     "traffic_class": 23565.694579655377
+    },
+    "path": {
+     "m": 1179.1745217472228,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1179.1745217472228,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 3307.999304202189,
+     "maxspeed": 203.75152748994276,
+     "lanes": 203.75152748994276,
+     "cycleway": 203.75152748994276,
+     "shoulder": 0,
+     "surface": 3307.999304202189,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 598.2068502886997,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 598.2068502886997,
+     "traffic_class": 0
+    },
+    "trunk": {
+     "m": 107.93117385110601,
+     "maxspeed": 107.93117385110601,
+     "lanes": 107.93117385110601,
+     "cycleway": 107.93117385110601,
+     "shoulder": 0,
+     "surface": 107.93117385110601,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 9248.227853912116,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 82.37320742991557,
+     "shoulder": 0,
+     "surface": 9248.227853912116,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 35.9,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 3085,
+   "coverage": {
+    "service": {
+     "m": 119.12891836157246,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 6663.0730314211005,
+     "maxspeed": 1079.6394549365912,
+     "lanes": 961.9990659518264,
+     "cycleway": 961.9990659518264,
+     "shoulder": 0,
+     "surface": 6663.0730314211005,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 6089.421983307785,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 41.65789138527612,
+     "shoulder": 0,
+     "surface": 6089.421983307785,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 13352.01338516748,
+     "maxspeed": 8554.514576390842,
+     "lanes": 8554.514576390842,
+     "cycleway": 8554.514576390842,
+     "shoulder": 0,
+     "surface": 13352.01338516748,
+     "traffic_class": 13352.01338516748
+    },
+    "path": {
+     "m": 1896.927434558765,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1896.927434558765,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 3223.755563339739,
+     "maxspeed": 3223.755563339739,
+     "lanes": 3223.755563339739,
+     "cycleway": 3223.755563339739,
+     "shoulder": 0,
+     "surface": 3223.755563339739,
+     "traffic_class": 3223.755563339739
+    },
+    "secondary": {
+     "m": 21433.362200551983,
+     "maxspeed": 9244.85335542734,
+     "lanes": 9875.099187846126,
+     "cycleway": 8711.801585591222,
+     "shoulder": 0,
+     "surface": 21433.362200551983,
+     "traffic_class": 21433.362200551983
+    },
+    "trunk": {
+     "m": 143.97158167784227,
+     "maxspeed": 143.97158167784227,
+     "lanes": 143.97158167784227,
+     "cycleway": 143.97158167784227,
+     "shoulder": 0,
+     "surface": 143.97158167784227,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 3960.326796870985,
+     "maxspeed": 2214.1593781487204,
+     "lanes": 248.24102726922405,
+     "cycleway": 248.24102726922405,
+     "shoulder": 0,
+     "surface": 3960.326796870985,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 30,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 2674,
+   "coverage": {
+    "service": {
+     "m": 2834.070407582103,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 6607.358190753606,
+     "maxspeed": 6607.358190753606,
+     "lanes": 5460.584441120271,
+     "cycleway": 5027.022160635244,
+     "shoulder": 0,
+     "surface": 6607.358190753606,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 4981.284588628929,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 43.79571177117287,
+     "shoulder": 0,
+     "surface": 4981.284588628929,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 17215.152567733403,
+     "maxspeed": 3504.93596833291,
+     "lanes": 17215.152567733403,
+     "cycleway": 3083.0871985839576,
+     "shoulder": 0,
+     "surface": 17215.152567733403,
+     "traffic_class": 17215.152567733403
+    },
+    "path": {
+     "m": 864.2559474136176,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 864.2559474136176,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 3094.250039570382,
+     "maxspeed": 3094.250039570382,
+     "lanes": 3094.250039570382,
+     "cycleway": 3001.6055396330166,
+     "shoulder": 0,
+     "surface": 3094.250039570382,
+     "traffic_class": 3094.250039570382
+    },
+    "trunk": {
+     "m": 5718.869729922768,
+     "maxspeed": 5718.869729922768,
+     "lanes": 5718.869729922768,
+     "cycleway": 5718.869729922768,
+     "shoulder": 0,
+     "surface": 5718.869729922768,
+     "traffic_class": 0
+    },
+    "trunk_link": {
+     "m": 57.058261921664666,
+     "maxspeed": 57.058261921664666,
+     "lanes": 57.058261921664666,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 57.058261921664666,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 3656.3031759234905,
+     "maxspeed": 3656.3031759234905,
+     "lanes": 3656.3031759234905,
+     "cycleway": 3656.3031759234905,
+     "shoulder": 0,
+     "surface": 3656.3031759234905,
+     "traffic_class": 3656.3031759234905
+    },
+    "unclassified": {
+     "m": 333.0972938889106,
+     "maxspeed": 333.0972938889106,
+     "lanes": 333.0972938889106,
+     "cycleway": 333.0972938889106,
+     "shoulder": 0,
+     "surface": 333.0972938889106,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  }
+ ],
+ "runs": [
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 1,
+   "variant": "tribos-road-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 92.5,
+   "unknown_pct": 1.8,
+   "flagged_mi": 0.53,
+   "flagged_stretches": 4,
+   "longest_stretch_mi": 0.3,
+   "blocked_mi": 0.3,
+   "blocked_stretches": 2,
+   "heads_ups": 5,
+   "worst_blocked": [
+    {
+     "at_mi": 7,
+     "mi": 0.27,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "55 mph",
+      "no bike lane or shoulder"
+     ]
+    },
+    {
+     "at_mi": 7.3,
+     "mi": 0.02,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "55 mph",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 2,
+   "variant": "tribos-road-c2",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 94.3,
+   "unknown_pct": 0,
+   "flagged_mi": 0.75,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.75,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 1,
+   "worst_blocked": []
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 3,
+   "variant": "tribos-road-c3",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 96.5,
+   "unknown_pct": 2.9,
+   "flagged_mi": 0.09,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.09,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 3,
+   "worst_blocked": []
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 4,
+   "variant": "tribos-road-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 96,
+   "unknown_pct": 4,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 3,
+   "worst_blocked": []
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 5,
+   "variant": "tribos-road-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 96.1,
+   "unknown_pct": 3.9,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 2,
+   "worst_blocked": []
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 1,
+   "variant": "tribos-road-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 91.1,
+   "unknown_pct": 2.1,
+   "flagged_mi": 0.6,
+   "flagged_stretches": 3,
+   "longest_stretch_mi": 0.24,
+   "blocked_mi": 1.3,
+   "blocked_stretches": 3,
+   "heads_ups": 4,
+   "worst_blocked": [
+    {
+     "at_mi": 14.6,
+     "mi": 0.6,
+     "cls": 5,
+     "reasons": [
+      "60 mph",
+      "paved shoulder"
+     ]
+    },
+    {
+     "at_mi": 22.4,
+     "mi": 0.59,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "55 mph",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 2,
+   "variant": "tribos-road-c2",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 92.7,
+   "unknown_pct": 4.3,
+   "flagged_mi": 0.34,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.34,
+   "blocked_mi": 0.38,
+   "blocked_stretches": 3,
+   "heads_ups": 2,
+   "worst_blocked": [
+    {
+     "at_mi": 19.2,
+     "mi": 0.23,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "55 mph",
+      "no bike lane or shoulder"
+     ]
+    },
+    {
+     "at_mi": 14.1,
+     "mi": 0.07,
+     "cls": 5,
+     "reasons": [
+      "60 mph",
+      "paved shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 3,
+   "variant": "tribos-road-c3",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 67.7,
+   "unknown_pct": 29.9,
+   "flagged_mi": 0.92,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.85,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 9,
+   "worst_blocked": []
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 4,
+   "variant": "tribos-road-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 67.7,
+   "unknown_pct": 32.3,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 7,
+   "worst_blocked": []
+  },
+  {
+   "point": "boulder-downtown",
+   "category": "urban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 5,
+   "variant": "tribos-road-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 94.1,
+   "unknown_pct": 5.9,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 2,
+   "worst_blocked": []
+  }
+ ]
+}
