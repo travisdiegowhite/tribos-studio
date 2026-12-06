@@ -78,7 +78,7 @@ guests at `/ride/new`; saving opens the signup modal (`GuestSaveModal.tsx`).
 | The `routes.tags TEXT[]` column exists and nothing uses it | `database/create_routes_table.sql:47` |
 | `gravel_actual_pct` and `surface_mix` are declared in types but never written | `docs/route-quality-brainstorm.md` C15 |
 | Comfort Phase 0 is used only by `/ride/start`. RB2 still shows the 3-step comfort choice and never runs the validator | — |
-| Self-hosted BRouter is built (`deploy/brouter/`), but the repo can't tell us whether it is live. `VITE_BROUTER_TRIBOS_PROFILES` is off | `docs/brouter-self-host-runbook.md` |
+| Self-hosted BRouter is built (`deploy/brouter/`), but the repo can't tell us whether it is live. `VITE_BROUTER_TRIBOS_PROFILES` is off (live since 2026-12-06, see Phase 1) | `docs/brouter-self-host-runbook.md` |
 | The Stadia key sits in the browser with no server-side limit. Each rider's browser calls Stadia directly | `stadiaMapsRouter.js` |
 
 ### Missing entirely
@@ -326,7 +326,7 @@ freeze applies.
 |---|---|
 | Migrations 126 (`system_health_checks`) and 139 (`comfort_level`) | **Applied to production.** All 10 preference rows backfilled |
 | Guest rate limit + Stadia key off the browser | **Built, behind `VITE_ROUTING_PROXY`.** `api/brouter.js`, `api/brouter/profile.js`, `api/stadia-route.js`, `api/utils/routingQuota.js` (1500/h per rider, 150/h per guest IP) |
-| Self-hosted BRouter | **Ops, not done.** `tribos-brouter.fly.dev` doesn't answer and production's bundle has `VITE_BROUTER_URL` empty: routing runs on brouter.de |
+| Self-hosted BRouter | **Live 2026-12-06.** `tribos-brouter.fly.dev` (Fly `dfw`, BRouter 1.7.9). Production's `VITE_BROUTER_URL` and `BROUTER_URL` point at it; brouter.de is the fallback |
 | Save / send from `/ride/start` | **Built.** "Edit, save or send" hands the loop to RB2 (`/ride/new?from=landing`); guests get Send to Garmin / Wahoo through the signup prompt. Connecting the device in place → Phase 2 |
 | Comfort 1–5 in RB2 | **Built.** Build form + Road preferences card; level reaches the Tribos BRouter profile; a level chosen before signup is saved after it |
 | Comfort strip | **Built**, shared by RB2 (under the stats card / mobile Insights) and the landing, with Show on map. Alternatives mini-maps → Phase 2 |
@@ -337,8 +337,10 @@ freeze applies.
 
 **Ops checklist, in order:**
 
-1. `cd deploy/brouter && fly deploy` (runbook: `docs/brouter-self-host-runbook.md`).
-2. Vercel env: `BROUTER_URL=https://tribos-brouter.fly.dev`, `STADIA_API_KEY=<key>`.
+1. ~~Deploy the server~~ **done 2026-12-06**, from the repo root, not
+   `deploy/brouter` (runbook: `docs/brouter-self-host-runbook.md`).
+2. Vercel env: ~~`BROUTER_URL=https://tribos-brouter.fly.dev`~~ (set
+   2026-12-06, with `VITE_BROUTER_URL`), `STADIA_API_KEY=<key>`.
 3. Vercel env: `VITE_ROUTING_PROXY=true`; redeploy; purge Cloudflare.
 4. Watch `brouter-health-monitor` (hourly) for a day.
 5. `npm run harness:comfort -- --engine brouter-tribos --baseline scripts/comfort-harness/results/brouter-tribos-c15-2026-11-02.json`
@@ -509,7 +511,8 @@ route_pushed_to_device → account_created_from_route → upgrade_viewed → sub
 
 ## 8. Open questions
 
-- Is the self-hosted BRouter on Fly live, and has migration 126 been applied?
+- ~~Is the self-hosted BRouter on Fly live, and has migration 126 been applied?~~
+  Both yes: the server since 2026-12-06, migration 126 since 2026-11-27.
 - Ride with GPS tier split and Komoot free device sync. Check both before
   using them in marketing copy.
 - COROS: route-push spec requested from api@coros.com. Hammerhead has no

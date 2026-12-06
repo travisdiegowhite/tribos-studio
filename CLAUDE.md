@@ -649,8 +649,12 @@ is the deploy and operations guide.
   `ROUTING_GUEST` per guest IP. Upstreams come from server env `BROUTER_URL`
   (else brouter.de) and `STADIA_API_KEY`. Never add a direct fallback while
   the proxy is on — it would bypass the limit. A 429 is not a server failure.
-  As of 2026-11-27 the Fly server was never deployed and production still
-  routes browser → brouter.de; the ops order is in the runbook.
+  The Fly server went live 2026-12-06 (`https://tribos-brouter.fly.dev`,
+  region `dfw`, BRouter 1.7.9 built from source in
+  `deploy/brouter/Dockerfile` because the upstream image can't read current
+  tiles) and production's `VITE_BROUTER_URL` / `BROUTER_URL` point at it,
+  with brouter.de as the fallback. The proxy is still off; the ops order is
+  in the runbook.
 - **Never call `createClient`/Realtime for this** — the health monitor uses
   the `supabaseAdmin` singleton and one row in `system_health_checks`
   (migration 126, apply by hand; the monitor is fail-soft without it).

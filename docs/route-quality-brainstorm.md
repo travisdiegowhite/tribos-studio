@@ -122,8 +122,8 @@ module · **[big]** new infra or an external dependency.
    (`brouterProfiles.ts`) renders them per rider and uploads them at runtime
    (`POST /brouter/profile`, verified on brouter.de), so they work on the
    public server today behind `VITE_BROUTER_TRIBOS_PROFILES` (off by
-   default). The server is `deploy/brouter/` on Fly.io (`den`, contiguous-US
-   tiles, weekly refresh) with `VITE_BROUTER_URL` first and brouter.de as
+   default). The server is `deploy/brouter/` on Fly.io (`dfw`, contiguous-US
+   tiles, weekly refresh; live since 2026-12-06) with `VITE_BROUTER_URL` first and brouter.de as
    fallback, a circuit breaker in `brouter.js`, and an hourly
    `brouter-health-monitor` cron. Runbook: `docs/brouter-self-host-runbook.md`.
    Phase 3c (flip the flag, then `VITE_BROUTER_PRIMARY_ROAD`) waits on a week

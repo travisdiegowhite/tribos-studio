@@ -100,7 +100,7 @@ Step 1 is built in `src/features/routing-landing/`, and a first cut of the resul
 
 **Before the flag goes on** (status 2026-11-27):
 1. ~~A per-IP guest rate limit.~~ **Built:** the routing proxy (`api/brouter.js`, `api/stadia-route.js`, `api/utils/routingQuota.js`), behind `VITE_ROUTING_PROXY`. Needs `BROUTER_URL` + `STADIA_API_KEY` on Vercel, then the flag.
-2. **Ops, not done:** the self-hosted BRouter (`deploy/brouter/`) has never been deployed (`tribos-brouter.fly.dev` doesn't answer). Deploy it and set `BROUTER_URL`.
+2. ~~The self-hosted BRouter.~~ **Live 2026-12-06** at `https://tribos-brouter.fly.dev`; `BROUTER_URL` and `VITE_BROUTER_URL` are set in production. Still needed for item 1: `STADIA_API_KEY` and `VITE_ROUTING_PROXY=true`.
 3. ~~Send to Garmin / Wahoo and save.~~ **Built:** "Edit, save or send" hands the loop to RB2 (`handOffToBuilder.ts`, `/ride/new?from=landing`), where guests get Save and Send to Garmin / Wahoo through the signup prompt. Connecting a device in place is still to do (OAuth callbacks land on Settings).
 4. ~~The comfort strip and *Show on map*.~~ **Built** (`src/components/comfort/ComfortStrip.tsx`, shared with RB2). The alternatives mini-maps are still to do.
 5. ~~Writing comfort after signup.~~ **Built:** `useRoadComfort` saves a level chosen before signup when the server has none. Migration 139 is applied.
