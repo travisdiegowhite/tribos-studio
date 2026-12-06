@@ -2,9 +2,9 @@
  "meta": {
   "engine": "brouter-tribos",
   "brouter_base": "https://tribos-brouter.fly.dev",
-  "run_at": "2026-12-06T04:27:48.407Z",
-  "duration_s": 784,
-  "brouter_calls": 208,
+  "run_at": "2026-12-06T04:38:14.853Z",
+  "duration_s": 1411,
+  "brouter_calls": 317,
   "args": {
    "points": null,
    "distances": [
@@ -9961,6 +9961,4805 @@
    },
    "trace_check": null,
    "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 315,
+   "ok": true,
+   "error": null,
+   "actual_mi": 21.4,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 5526,
+   "coverage": {
+    "primary": {
+     "m": 43.20638167446268,
+     "maxspeed": 0,
+     "lanes": 43.20638167446268,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 43.20638167446268,
+     "traffic_class": 43.20638167446268
+    },
+    "footway": {
+     "m": 4303.953333561739,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3227.1540064260125,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 19140.56995213148,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 19140.56995213148,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 1551.3373216983057,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 995.621884654933,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 6520.026258725301,
+     "maxspeed": 0,
+     "lanes": 159.1057880333439,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2711.891241647719,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2616.605918989531,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1974.5164958626883,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 139.24844378605133,
+     "maxspeed": 0,
+     "lanes": 139.24844378605133,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 139.24844378605133,
+     "traffic_class": 139.24844378605133
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 315,
+   "ok": true,
+   "error": null,
+   "actual_mi": 16.7,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 5148,
+   "coverage": {
+    "primary": {
+     "m": 95.72164485008574,
+     "maxspeed": 65.72535708119146,
+     "lanes": 95.72164485008574,
+     "cycleway": 65.72535708119146,
+     "shoulder": 0,
+     "surface": 95.72164485008574,
+     "traffic_class": 95.72164485008574
+    },
+    "footway": {
+     "m": 3789.7590658269887,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1582.171055388939,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 12457.212125688202,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 12457.212125688202,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 794.2033057749348,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 794.2033057749348,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2445.864109573777,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 801.291992095074,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 6259.9862006257545,
+     "maxspeed": 989.1182662208364,
+     "lanes": 1059.0194930006799,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3024.9974703412017,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 888.1023662912985,
+     "maxspeed": 888.1023662912985,
+     "lanes": 596.5435406045957,
+     "cycleway": 291.5588256867028,
+     "shoulder": 0,
+     "surface": 596.5435406045957,
+     "traffic_class": 888.1023662912985
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 315,
+   "ok": true,
+   "error": null,
+   "actual_mi": 16.7,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 4991,
+   "coverage": {
+    "primary": {
+     "m": 135.5722301308785,
+     "maxspeed": 89.47841756256068,
+     "lanes": 135.5722301308785,
+     "cycleway": 89.47841756256068,
+     "shoulder": 0,
+     "surface": 135.5722301308785,
+     "traffic_class": 135.5722301308785
+    },
+    "residential": {
+     "m": 7678.707932553046,
+     "maxspeed": 989.1182662208364,
+     "lanes": 1058.9844582815797,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3486.416090118094,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2628.048336587033,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1326.7373783397188,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 12011.845976703975,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 12011.845976703975,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 1563.6149206504451,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1407.9713362134794,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 861.7662414678198,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 792.0002394650287,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 1639.4363879236903,
+     "maxspeed": 888.1023662912985,
+     "lanes": 1347.8775622369876,
+     "cycleway": 291.5588256867028,
+     "shoulder": 0,
+     "surface": 1347.8775622369876,
+     "traffic_class": 1639.4363879236903
+    },
+    "track": {
+     "m": 185.91485804723152,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 185.91485804723152,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 94.20178560409069,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 94.20178560409069,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 315,
+   "ok": true,
+   "error": null,
+   "actual_mi": 16,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 3573,
+   "coverage": {
+    "primary": {
+     "m": 643.8283026107143,
+     "maxspeed": 611.2513132265616,
+     "lanes": 643.8283026107143,
+     "cycleway": 611.2513132265616,
+     "shoulder": 0,
+     "surface": 643.8283026107143,
+     "traffic_class": 643.8283026107143
+    },
+    "residential": {
+     "m": 3924.696788302808,
+     "maxspeed": 0,
+     "lanes": 1279.8834590469814,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2048.212140285896,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1803.3553811618133,
+     "maxspeed": 0,
+     "lanes": 33.59317651789348,
+     "cycleway": 33.59317651789348,
+     "shoulder": 0,
+     "surface": 552.4314619891516,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 7635.6972125385055,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 7635.6972125385055,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 1254.8234246740608,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1241.3751653537374,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 391.86782295207075,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 391.86782295207075,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 1726.6556873120905,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 925.2129443394037,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 4842.178712745385,
+     "maxspeed": 3211.017148860226,
+     "lanes": 4543.959344662819,
+     "cycleway": 2989.936398663847,
+     "shoulder": 0,
+     "surface": 4543.959344662819,
+     "traffic_class": 4842.178712745385
+    },
+    "secondary": {
+     "m": 3463.4277731566003,
+     "maxspeed": 3463.4277731566003,
+     "lanes": 3463.4277731566003,
+     "cycleway": 1991.3377352664115,
+     "shoulder": 0,
+     "surface": 3463.4277731566003,
+     "traffic_class": 3463.4277731566003
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 315,
+   "ok": true,
+   "error": null,
+   "actual_mi": 16.3,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 2628,
+   "coverage": {
+    "primary": {
+     "m": 733.4569687263672,
+     "maxspeed": 700.8799793422145,
+     "lanes": 733.4569687263672,
+     "cycleway": 700.8799793422145,
+     "shoulder": 0,
+     "surface": 733.4569687263672,
+     "traffic_class": 733.4569687263672
+    },
+    "residential": {
+     "m": 5996.595772511314,
+     "maxspeed": 862.2796006605292,
+     "lanes": 49.56790106442814,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2930.5716087492,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 518.838285471258,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 518.838285471258,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 7769.191013742679,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 9.56148624400185,
+     "shoulder": 0,
+     "surface": 7769.191013742679,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 992.5071524615546,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 926.0907888836417,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 498.8813659548789,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 498.8813659548789,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 1291.338767043287,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 925.2129443394037,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 6392.474566705296,
+     "maxspeed": 3045.046297361154,
+     "lanes": 4310.923023103381,
+     "cycleway": 2636.6255644716166,
+     "shoulder": 0,
+     "surface": 6392.474566705296,
+     "traffic_class": 6392.474566705296
+    },
+    "secondary": {
+     "m": 1472.0900378901888,
+     "maxspeed": 1472.0900378901888,
+     "lanes": 1472.0900378901888,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1472.0900378901888,
+     "traffic_class": 1472.0900378901888
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 90,
+   "ok": true,
+   "error": null,
+   "actual_mi": 28.8,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 11619,
+   "coverage": {
+    "primary": {
+     "m": 119.0945649799708,
+     "maxspeed": 0,
+     "lanes": 119.0945649799708,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 119.0945649799708,
+     "traffic_class": 119.0945649799708
+    },
+    "service": {
+     "m": 914.1514223931728,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 914.1514223931728,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 27336.064190087796,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 509.06999626646734,
+     "shoulder": 0,
+     "surface": 27336.064190087796,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 2099.2316208983616,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2099.2316208983616,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 13748.16312480031,
+     "maxspeed": 1836.1942749061259,
+     "lanes": 261.924801256127,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 12377.87677916791,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 1564.4105044498574,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1182.8624907360715,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 330.0653493461964,
+     "maxspeed": 330.0653493461964,
+     "lanes": 330.0653493461964,
+     "cycleway": 0,
+     "shoulder": 330.0653493461964,
+     "surface": 330.0653493461964,
+     "traffic_class": 330.0653493461964
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 90,
+   "ok": true,
+   "error": null,
+   "actual_mi": 30.1,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 5716,
+   "coverage": {
+    "primary": {
+     "m": 109.98621694104122,
+     "maxspeed": 0,
+     "lanes": 109.98621694104122,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 109.98621694104122,
+     "traffic_class": 109.98621694104122
+    },
+    "service": {
+     "m": 2891.696738728771,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1821.0245313652752,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 906.7418587696138,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 691.9298199919972,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 23638.286385413285,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 321.17360389244016,
+     "shoulder": 0,
+     "surface": 23565.342332205375,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 3027.303289325201,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3027.303289325201,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 10906.436246155632,
+     "maxspeed": 1423.6188283847569,
+     "lanes": 361.9866929097704,
+     "cycleway": 298.88136065815115,
+     "shoulder": 0,
+     "surface": 9745.945195257807,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 5416.82176934173,
+     "maxspeed": 5416.82176934173,
+     "lanes": 3495.732126694609,
+     "cycleway": 2877.0462718561853,
+     "shoulder": 0,
+     "surface": 4966.78236935177,
+     "traffic_class": 5416.82176934173
+    },
+    "secondary": {
+     "m": 1330.616876804438,
+     "maxspeed": 1330.616876804438,
+     "lanes": 1330.616876804438,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1330.616876804438,
+     "traffic_class": 1330.616876804438
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 90,
+   "ok": true,
+   "error": null,
+   "actual_mi": 30,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 2623,
+   "coverage": {
+    "primary": {
+     "m": 135.85211156331783,
+     "maxspeed": 0,
+     "lanes": 135.85211156331783,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 135.85211156331783,
+     "traffic_class": 135.85211156331783
+    },
+    "service": {
+     "m": 2891.696738728771,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1821.0245313652752,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 906.3043971611169,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 753.8658554434206,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 23482.579675332378,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 321.17360389244016,
+     "shoulder": 0,
+     "surface": 23409.635622124475,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 3027.303289325201,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3027.303289325201,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 11304.294562524517,
+     "maxspeed": 1423.6188283847569,
+     "lanes": 361.9866929097704,
+     "cycleway": 298.88136065815115,
+     "shoulder": 0,
+     "surface": 10160.282976211423,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 5067.500897277408,
+     "maxspeed": 5067.500897277408,
+     "lanes": 3146.411254630284,
+     "cycleway": 2877.0462718561853,
+     "shoulder": 0,
+     "surface": 4617.461497287448,
+     "traffic_class": 5067.500897277408
+    },
+    "secondary": {
+     "m": 1330.616876804438,
+     "maxspeed": 1330.616876804438,
+     "lanes": 1330.616876804438,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1330.616876804438,
+     "traffic_class": 1330.616876804438
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 90,
+   "ok": true,
+   "error": null,
+   "actual_mi": 31.3,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 2671,
+   "coverage": {
+    "primary": {
+     "m": 3447.464957985572,
+     "maxspeed": 3302.5044983833245,
+     "lanes": 3447.464957985572,
+     "cycleway": 3302.5044983833245,
+     "shoulder": 0,
+     "surface": 1965.042382792703,
+     "traffic_class": 3447.464957985572
+    },
+    "service": {
+     "m": 2372.083014203116,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1675.925867831757,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 22362.05752593351,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 1384.076216276748,
+     "shoulder": 0,
+     "surface": 22362.05752593351,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 3587.4908656080115,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1908.031489561119,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 1173.1923120826502,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 939.5408049392845,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 1944.3523982966435,
+     "maxspeed": 1944.3523982966435,
+     "lanes": 1944.3523982966435,
+     "cycleway": 1054.9368365899618,
+     "shoulder": 0,
+     "surface": 1944.3523982966435,
+     "traffic_class": 1944.3523982966435
+    },
+    "tertiary": {
+     "m": 2999.067293022279,
+     "maxspeed": 2999.067293022279,
+     "lanes": 721.8617504296078,
+     "cycleway": 2435.0715447831153,
+     "shoulder": 0,
+     "surface": 2999.067293022279,
+     "traffic_class": 2999.067293022279
+    },
+    "residential": {
+     "m": 11096.019007075818,
+     "maxspeed": 2479.640963626424,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 10138.828214494315,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 298.56481704227474,
+     "maxspeed": 0,
+     "lanes": 191.77029539059703,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 298.56481704227474,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 90,
+   "ok": true,
+   "error": null,
+   "actual_mi": 30.3,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 1158,
+   "coverage": {
+    "primary": {
+     "m": 2720.9710086303726,
+     "maxspeed": 2003.6760139967314,
+     "lanes": 2720.9710086303726,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2720.9710086303726,
+     "traffic_class": 2720.9710086303726
+    },
+    "residential": {
+     "m": 4750.76911752488,
+     "maxspeed": 1489.841753273337,
+     "lanes": 307.4489979257101,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3270.598699617995,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 5795.425146384774,
+     "maxspeed": 4392.601731275999,
+     "lanes": 3166.7590741895974,
+     "cycleway": 3421.099939057851,
+     "shoulder": 0,
+     "surface": 5278.7811168307935,
+     "traffic_class": 5795.425146384774
+    },
+    "service": {
+     "m": 706.9588422339782,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 571.0816301349805,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 977.4093805684877,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 945.0456792281834,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 23324.83870569659,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 1476.1844195750587,
+     "shoulder": 0,
+     "surface": 23324.83870569659,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 2598.0634240744607,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2464.994256513903,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1511.4037762682658,
+     "maxspeed": 330.5160105442833,
+     "lanes": 33.59362063292774,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1511.4037762682658,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 6163.683691183099,
+     "maxspeed": 6163.683691183099,
+     "lanes": 6163.683691183099,
+     "cycleway": 1345.781626698628,
+     "shoulder": 0,
+     "surface": 6091.460633112097,
+     "traffic_class": 6163.683691183099
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 180,
+   "ok": true,
+   "error": null,
+   "actual_mi": 45.4,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 13794,
+   "coverage": {
+    "primary": {
+     "m": 56.685216094332844,
+     "maxspeed": 0,
+     "lanes": 56.685216094332844,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 56.685216094332844,
+     "traffic_class": 56.685216094332844
+    },
+    "footway": {
+     "m": 7586.213901331391,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6277.037002607331,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 35250.07032677624,
+     "maxspeed": 1277.7429928929332,
+     "lanes": 0,
+     "cycleway": 2480.3212455454977,
+     "shoulder": 0,
+     "surface": 34365.9680919076,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 9102.744177305862,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 8447.716000956078,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2943.494937306536,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 249.14008075564578,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 1623.751919132199,
+     "maxspeed": 1623.751919132199,
+     "lanes": 1361.4059410155419,
+     "cycleway": 135.70350542538608,
+     "shoulder": 0,
+     "surface": 1192.2105194956548,
+     "traffic_class": 1623.751919132199
+    },
+    "residential": {
+     "m": 16128.737344704816,
+     "maxspeed": 7053.109957258975,
+     "lanes": 5730.703861444125,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 10471.699275125578,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 180,
+   "ok": true,
+   "error": null,
+   "actual_mi": 52.4,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 17622,
+   "coverage": {
+    "primary": {
+     "m": 60.149399115365895,
+     "maxspeed": 0,
+     "lanes": 60.149399115365895,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 60.149399115365895,
+     "traffic_class": 60.149399115365895
+    },
+    "footway": {
+     "m": 6093.075217722075,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4684.561364903716,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 44499.0102264129,
+     "maxspeed": 401.10917099879157,
+     "lanes": 0,
+     "cycleway": 1071.279908454645,
+     "shoulder": 0,
+     "surface": 44076.668634584625,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 7332.82790375933,
+     "maxspeed": 6805.310223554381,
+     "lanes": 2066.430931635451,
+     "cycleway": 3358.6532877037507,
+     "shoulder": 0,
+     "surface": 3237.854557943426,
+     "traffic_class": 7332.82790375933
+    },
+    "service": {
+     "m": 1048.244605172543,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 79.5233388481879,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 7487.805702874718,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 7262.416511120101,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 1321.8900635824552,
+     "maxspeed": 373.62226753847926,
+     "lanes": 1321.8900635824552,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 373.62226753847926,
+     "traffic_class": 1321.8900635824552
+    },
+    "trunk_link": {
+     "m": 46.647837110753244,
+     "maxspeed": 0,
+     "lanes": 46.647837110753244,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 16142.58094226372,
+     "maxspeed": 3589.320285907449,
+     "lanes": 3312.775085521619,
+     "cycleway": 3128.50786770258,
+     "shoulder": 0,
+     "surface": 13141.197707110938,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 180,
+   "ok": true,
+   "error": null,
+   "actual_mi": 52.4,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 8382,
+   "coverage": {
+    "primary": {
+     "m": 76.24692391478945,
+     "maxspeed": 0,
+     "lanes": 76.24692391478945,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 76.24692391478945,
+     "traffic_class": 76.24692391478945
+    },
+    "footway": {
+     "m": 7033.422801769474,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 5826.126516796724,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 48575.960237618376,
+     "maxspeed": 389.0885523940663,
+     "lanes": 0,
+     "cycleway": 1886.399180346786,
+     "shoulder": 0,
+     "surface": 47379.98032578151,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 8625.323204063367,
+     "maxspeed": 8086.410670140924,
+     "lanes": 3156.332686508711,
+     "cycleway": 4962.19607935382,
+     "shoulder": 0,
+     "surface": 4327.756312816685,
+     "traffic_class": 8625.323204063367
+    },
+    "service": {
+     "m": 879.8169583765102,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 290.8816201934306,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 7439.401015273874,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 7279.267336242503,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 694.3692444279394,
+     "maxspeed": 0,
+     "lanes": 694.3692444279394,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 694.3692444279394
+    },
+    "residential": {
+     "m": 10685.416534703842,
+     "maxspeed": 3791.029713759871,
+     "lanes": 3061.188385013208,
+     "cycleway": 1971.4371707421608,
+     "shoulder": 0,
+     "surface": 9241.240024053066,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 180,
+   "ok": true,
+   "error": null,
+   "actual_mi": 53.9,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 3910,
+   "coverage": {
+    "primary": {
+     "m": 1033.0373659663164,
+     "maxspeed": 271.94791278770555,
+     "lanes": 1033.0373659663164,
+     "cycleway": 972.8879668509504,
+     "shoulder": 0,
+     "surface": 1033.0373659663164,
+     "traffic_class": 1033.0373659663164
+    },
+    "footway": {
+     "m": 2851.006033393614,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2341.2555100602203,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 31864.24423296922,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 1517.8408259177418,
+     "shoulder": 0,
+     "surface": 31384.621332937495,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 13013.48089701775,
+     "maxspeed": 2221.034485278807,
+     "lanes": 4985.7202949502025,
+     "cycleway": 1480.967795474068,
+     "shoulder": 0,
+     "surface": 11182.968286203866,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 20446.513693049874,
+     "maxspeed": 4396.032112565997,
+     "lanes": 19247.543749466848,
+     "cycleway": 14656.798674263076,
+     "shoulder": 0,
+     "surface": 18571.428157697275,
+     "traffic_class": 20446.513693049874
+    },
+    "path": {
+     "m": 3248.6578858174134,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3033.1270606370795,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2928.9728741532494,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1280.2565077213499,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 3442.9168238976067,
+     "maxspeed": 170.40348391611136,
+     "lanes": 574.4864081049956,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2495.0207670579707,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 1163.7725179333302,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 5810.0336758615185,
+     "maxspeed": 3821.359551169955,
+     "lanes": 5810.0336758615185,
+     "cycleway": 5008.25029825932,
+     "shoulder": 0,
+     "surface": 5810.0336758615185,
+     "traffic_class": 5810.0336758615185
+    },
+    "secondary_link": {
+     "m": 145.20251320704267,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 145.20251320704267,
+     "traffic_class": 145.20251320704267
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 180,
+   "ok": true,
+   "error": null,
+   "actual_mi": 53.3,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 3728,
+   "coverage": {
+    "primary": {
+     "m": 1536.1559677034027,
+     "maxspeed": 638.439694082778,
+     "lanes": 1536.1559677034027,
+     "cycleway": 992.8385876243857,
+     "shoulder": 0,
+     "surface": 1443.589952423432,
+     "traffic_class": 1536.1559677034027
+    },
+    "footway": {
+     "m": 3839.4594496081063,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3223.8018463370663,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 28510.465704647602,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 526.105037588646,
+     "shoulder": 0,
+     "surface": 28220.855567038074,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 10358.254228743212,
+     "maxspeed": 2706.629232205215,
+     "lanes": 4752.326333292673,
+     "cycleway": 806.5014941434157,
+     "shoulder": 0,
+     "surface": 8970.829544656362,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 19408.28690516228,
+     "maxspeed": 6673.645327454924,
+     "lanes": 17672.104624595933,
+     "cycleway": 10400.778584439759,
+     "shoulder": 0,
+     "surface": 16941.943568639195,
+     "traffic_class": 19408.28690516228
+    },
+    "secondary": {
+     "m": 12981.42297743146,
+     "maxspeed": 5431.790754141578,
+     "lanes": 12981.42297743146,
+     "cycleway": 11962.197711485762,
+     "shoulder": 0,
+     "surface": 12981.42297743146,
+     "traffic_class": 12981.42297743146
+    },
+    "service": {
+     "m": 2422.777173501918,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1363.5334799414272,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 2076.2481363163274,
+     "maxspeed": 205.28666309425182,
+     "lanes": 819.1765350338188,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2076.2481363163274,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 1190.8883840633407,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "secondary_link": {
+     "m": 170.12373389701878,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 170.12373389701878,
+     "traffic_class": 170.12373389701878
+    },
+    "path": {
+     "m": 2947.5798626334654,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2947.5798626334654,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 225,
+   "ok": true,
+   "error": null,
+   "actual_mi": 85,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 39212,
+   "coverage": {
+    "primary": {
+     "m": 2947.722364947502,
+     "maxspeed": 2753.7942119548816,
+     "lanes": 2947.722364947502,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2947.722364947502,
+     "traffic_class": 2947.722364947502
+    },
+    "footway": {
+     "m": 7035.608908029507,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 5488.902341883512,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 49861.856001135515,
+     "maxspeed": 0,
+     "lanes": 2734.9646710909956,
+     "cycleway": 144.76368512827,
+     "shoulder": 0,
+     "surface": 49861.856001135515,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 28714.083150221377,
+     "maxspeed": 10268.748733731865,
+     "lanes": 3405.814436330493,
+     "cycleway": 1865.2290561777747,
+     "shoulder": 0,
+     "surface": 7800.402271093485,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 38299.47902750853,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 33216.59619391963,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 1541.3308222940486,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 1177.0633485361566,
+     "maxspeed": 1092.3511035560493,
+     "lanes": 1177.0633485361566,
+     "cycleway": 1092.3511035560493,
+     "shoulder": 0,
+     "surface": 1177.0633485361566,
+     "traffic_class": 1177.0633485361566
+    },
+    "track": {
+     "m": 2056.6681277124867,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2056.6681277124867,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 225,
+   "ok": true,
+   "error": null,
+   "actual_mi": 81.8,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 36200,
+   "coverage": {
+    "primary": {
+     "m": 6182.070009807291,
+     "maxspeed": 5988.141856814672,
+     "lanes": 6182.070009807291,
+     "cycleway": 548.5853597943402,
+     "shoulder": 0,
+     "surface": 6182.070009807291,
+     "traffic_class": 6182.070009807291
+    },
+    "footway": {
+     "m": 2231.737780844729,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 903.8493169662734,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 40731.25805459912,
+     "maxspeed": 603.2170079988853,
+     "lanes": 2734.9646710909956,
+     "cycleway": 1848.634069371786,
+     "shoulder": 0,
+     "surface": 39897.420376761955,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 31500.30575513519,
+     "maxspeed": 10426.347264746322,
+     "lanes": 4425.966937595182,
+     "cycleway": 3187.141083792751,
+     "shoulder": 0,
+     "surface": 14609.233882948247,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 10900.423898964984,
+     "maxspeed": 9422.299215424098,
+     "lanes": 8390.938604423322,
+     "cycleway": 6605.161008869529,
+     "shoulder": 0,
+     "surface": 9080.612486129488,
+     "traffic_class": 10900.423898964984
+    },
+    "path": {
+     "m": 34729.74228928888,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 28100.383198243817,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2628.8243493752166,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 129.63252375664663,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 139.86683122936617,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 139.86683122936617
+    },
+    "unclassified": {
+     "m": 151.6545594267457,
+     "maxspeed": 151.6545594267457,
+     "lanes": 151.6545594267457,
+     "cycleway": 151.6545594267457,
+     "shoulder": 0,
+     "surface": 151.6545594267457,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 1214.4713126494746,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1214.4713126494746,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 225,
+   "ok": true,
+   "error": null,
+   "actual_mi": 76.3,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 25527,
+   "coverage": {
+    "primary": {
+     "m": 5222.076479016636,
+     "maxspeed": 5007.662207183365,
+     "lanes": 5222.076479016636,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 5222.076479016636,
+     "traffic_class": 5222.076479016636
+    },
+    "residential": {
+     "m": 34644.8413919292,
+     "maxspeed": 13549.599998577398,
+     "lanes": 3409.064127332182,
+     "cycleway": 2389.7639985975734,
+     "shoulder": 0,
+     "surface": 13005.762663763313,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 40363.72436735491,
+     "maxspeed": 0,
+     "lanes": 2880.466225923276,
+     "cycleway": 938.3566533449062,
+     "shoulder": 0,
+     "surface": 39862.91908053499,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 2261.5841360287623,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1877.601913928304,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 12204.972886374433,
+     "maxspeed": 7237.719980004158,
+     "lanes": 10494.585023302618,
+     "cycleway": 6985.442535230024,
+     "shoulder": 0,
+     "surface": 11067.842845781974,
+     "traffic_class": 12204.972886374433
+    },
+    "path": {
+     "m": 24418.399887504846,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 19963.61421466119,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 774.0595652789136,
+     "maxspeed": 291.7018090794789,
+     "lanes": 624.6841559785048,
+     "cycleway": 332.98234689902586,
+     "shoulder": 0,
+     "surface": 624.6841559785048,
+     "traffic_class": 774.0595652789136
+    },
+    "service": {
+     "m": 1706.2868845305204,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 692.8857591073679,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 692.8857591073679,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 225,
+   "ok": true,
+   "error": null,
+   "actual_mi": 69.9,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 13966,
+   "coverage": {
+    "primary": {
+     "m": 9871.344816433906,
+     "maxspeed": 8853.655409092127,
+     "lanes": 9871.344816433906,
+     "cycleway": 4482.703847446345,
+     "shoulder": 0,
+     "surface": 9006.276832590971,
+     "traffic_class": 9871.344816433906
+    },
+    "residential": {
+     "m": 22128.443433663142,
+     "maxspeed": 3969.4439080963216,
+     "lanes": 3843.7158987341536,
+     "cycleway": 2250.330145347962,
+     "shoulder": 0,
+     "surface": 11786.906917407894,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 331.39115621766297,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 331.39115621766297,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 27224.477487383785,
+     "maxspeed": 0,
+     "lanes": 2883.784368923489,
+     "cycleway": 1266.9384742450488,
+     "shoulder": 0,
+     "surface": 26883.320277296516,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 4416.541084547662,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3857.4548776508627,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 3672.363824336934,
+     "maxspeed": 2073.8995073602114,
+     "lanes": 3641.568981445124,
+     "cycleway": 1407.0993395944067,
+     "shoulder": 0,
+     "surface": 3172.6358429426277,
+     "traffic_class": 3672.363824336934
+    },
+    "tertiary": {
+     "m": 27582.945908081754,
+     "maxspeed": 9106.24678769826,
+     "lanes": 25234.895630180414,
+     "cycleway": 21180.933377313537,
+     "shoulder": 0,
+     "surface": 19298.350702515603,
+     "traffic_class": 27582.945908081754
+    },
+    "service": {
+     "m": 1249.5591553947702,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "tertiary_link": {
+     "m": 126.98507395272371,
+     "maxspeed": 126.98507395272371,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 126.98507395272371,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 12415.28624776133,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 9884.43780776725,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 225,
+   "ok": true,
+   "error": null,
+   "actual_mi": 76.4,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 10176,
+   "coverage": {
+    "primary": {
+     "m": 26900.7155805724,
+     "maxspeed": 22622.549860647465,
+     "lanes": 26900.7155805724,
+     "cycleway": 10371.088989674976,
+     "shoulder": 0,
+     "surface": 26900.7155805724,
+     "traffic_class": 26900.7155805724
+    },
+    "residential": {
+     "m": 14025.72152366727,
+     "maxspeed": 1196.7468994155872,
+     "lanes": 1043.6881547060405,
+     "cycleway": 1384.5956565015586,
+     "shoulder": 0,
+     "surface": 4290.564729528918,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1429.4535978609501,
+     "maxspeed": 0,
+     "lanes": 676.9942809377875,
+     "cycleway": 1161.3465069651804,
+     "shoulder": 0,
+     "surface": 945.1013718335568,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 20588.463263298694,
+     "maxspeed": 0,
+     "lanes": 2883.784368923489,
+     "cycleway": 353.051868442365,
+     "shoulder": 0,
+     "surface": 20076.181435176055,
+     "traffic_class": 0
+    },
+    "footway": {
+     "m": 3288.647753457031,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3018.831278631665,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 31768.43617896283,
+     "maxspeed": 15702.698185331259,
+     "lanes": 30633.647943752265,
+     "cycleway": 6521.820806516446,
+     "shoulder": 0,
+     "surface": 25795.773056593564,
+     "traffic_class": 31768.43617896283
+    },
+    "tertiary": {
+     "m": 21928.65197909535,
+     "maxspeed": 3786.123266786106,
+     "lanes": 18593.65562627894,
+     "cycleway": 14810.29535263778,
+     "shoulder": 0,
+     "surface": 15844.848677657144,
+     "traffic_class": 21883.807829119083
+    },
+    "path": {
+     "m": 1351.0368120209832,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1351.0368120209832,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 280.45981710550274,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 15.9,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 12620,
+   "coverage": {
+    "footway": {
+     "m": 6059.122340919083,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 5486.368886098021,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 5278.4809486545055,
+     "maxspeed": 0,
+     "lanes": 1538.6782846995775,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2771.1994089190207,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 9575.672783315636,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 9575.672783315636,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 3298.5559221186304,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3065.065828807232,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1266.0275801319942,
+     "maxspeed": 44.60462106443809,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 44.60462106443809,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 15.6,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 7948,
+   "coverage": {
+    "footway": {
+     "m": 4243.915286134589,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3913.510478875957,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 4387.450337261197,
+     "maxspeed": 0,
+     "lanes": 1560.176361257567,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2468.2124106490687,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 9643.854273728259,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 9643.854273728259,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 352.3168363603072,
+     "maxspeed": 91.5416037942623,
+     "lanes": 145.16121733296498,
+     "cycleway": 177.41647894678755,
+     "shoulder": 0,
+     "surface": 145.16121733296498,
+     "traffic_class": 352.3168363603072
+    },
+    "residential": {
+     "m": 4737.846499442849,
+     "maxspeed": 1377.8837295666867,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4080.0794422917857,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1704.3847016568188,
+     "maxspeed": 409.5686596315448,
+     "lanes": 477.70354887925555,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 409.5686596315448,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 13.5,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 1651,
+   "coverage": {
+    "footway": {
+     "m": 3961.2886518084674,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3731.458624136925,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 4271.940343653904,
+     "maxspeed": 0,
+     "lanes": 1077.2731790857652,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2248.192959985111,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 6248.669549086954,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6248.669549086954,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 3235.770560796105,
+     "maxspeed": 2610.687290000633,
+     "lanes": 1962.5785233962833,
+     "cycleway": 3225.6895607952815,
+     "shoulder": 0,
+     "surface": 1869.6122941078859,
+     "traffic_class": 3235.770560796105
+    },
+    "path": {
+     "m": 1056.873417472502,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 510.34428844391766,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1784.4059316262635,
+     "maxspeed": 242.21308002190065,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 242.21308002190065,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 982.2027029523875,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 982.2027029523875,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 164.04304103231243,
+     "maxspeed": 0,
+     "lanes": 164.04304103231243,
+     "cycleway": 164.04304103231243,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 164.04304103231243
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 14.9,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 1489,
+   "coverage": {
+    "footway": {
+     "m": 3031.985964168942,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2862.956658292738,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2944.9319960038615,
+     "maxspeed": 251.91815140087544,
+     "lanes": 1192.045582099738,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2372.8252113611065,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1644.8342431465276,
+     "maxspeed": 121.89870048161279,
+     "lanes": 121.89870048161279,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 121.89870048161279,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 8210.411845720999,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 8210.411845720999,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 13.653452001975575,
+     "maxspeed": 13.653452001975575,
+     "lanes": 13.653452001975575,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 13.653452001975575,
+     "traffic_class": 13.653452001975575
+    },
+    "path": {
+     "m": 2115.243429112588,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 626.7390735292697,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 314.63788539401446,
+     "maxspeed": 0,
+     "lanes": 314.63788539401446,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 314.63788539401446,
+     "traffic_class": 314.63788539401446
+    },
+    "tertiary": {
+     "m": 2915.6648954032585,
+     "maxspeed": 1525.9626198273634,
+     "lanes": 1717.0528969992274,
+     "cycleway": 2024.5018730722347,
+     "shoulder": 0,
+     "surface": 2438.781843534602,
+     "traffic_class": 2915.6648954032585
+    },
+    "residential": {
+     "m": 529.4605119118198,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 529.4605119118198,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "variant": "tribos-road-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 16.5,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 433,
+   "coverage": {
+    "footway": {
+     "m": 1348.7174356397873,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1255.8630377784589,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2595.0700395584386,
+     "maxspeed": 0,
+     "lanes": 836.332244436124,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2323.8155692215178,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1481.2542756214339,
+     "maxspeed": 118.65083016042989,
+     "lanes": 151.041814982569,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 151.041814982569,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 3566.8566602367678,
+     "maxspeed": 1782.9002187385995,
+     "lanes": 1770.147804787605,
+     "cycleway": 2327.6654469121904,
+     "shoulder": 0,
+     "surface": 2884.8874556840997,
+     "traffic_class": 3566.8566602367678
+    },
+    "cycleway": {
+     "m": 8327.794954135878,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 18.726546971749244,
+     "shoulder": 0,
+     "surface": 7787.418607348917,
+     "traffic_class": 0
+    },
+    "primary_link": {
+     "m": 78.77778383571975,
+     "maxspeed": 78.77778383571975,
+     "lanes": 78.77778383571975,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 78.77778383571975,
+     "traffic_class": 78.77778383571975
+    },
+    "primary": {
+     "m": 3332.0503889977326,
+     "maxspeed": 759.2693552593087,
+     "lanes": 3332.0503889977326,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2381.2914433679875,
+     "traffic_class": 3332.0503889977326
+    },
+    "path": {
+     "m": 508.6782359333173,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 1365.5897053475778,
+     "maxspeed": 0,
+     "lanes": 489.84696432811637,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1365.5897053475778,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 32,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 20723,
+   "coverage": {
+    "footway": {
+     "m": 8390.164957842373,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6457.89071781365,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 3016.5608931790644,
+     "maxspeed": 42.317241205436076,
+     "lanes": 538.8622960794019,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1742.2087742659567,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 7377.3283423289395,
+     "maxspeed": 109.42948792349105,
+     "lanes": 109.42948792349105,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1725.466144512931,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 2511.129647093967,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1272.0270744756308,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 23690.205979010243,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 23211.577358762166,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 436.63465678690295,
+     "maxspeed": 0,
+     "lanes": 436.63465678690295,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 436.63465678690295,
+     "traffic_class": 436.63465678690295
+    },
+    "primary": {
+     "m": 1417.1795996806666,
+     "maxspeed": 0,
+     "lanes": 1417.1795996806666,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1417.1795996806666,
+     "traffic_class": 1417.1795996806666
+    },
+    "unclassified": {
+     "m": 1256.3916533219835,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 30.2,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 20327,
+   "coverage": {
+    "footway": {
+     "m": 7775.186981320427,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 5167.1716736295975,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 3713.6315033662872,
+     "maxspeed": 402.06462810094695,
+     "lanes": 804.8592807608759,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1752.106164964316,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 6669.454959370811,
+     "maxspeed": 184.75979151220974,
+     "lanes": 433.88463557140545,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1979.910226281649,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 3221.574240239943,
+     "maxspeed": 38.150822546253515,
+     "lanes": 2781.5998575401063,
+     "cycleway": 1503.3086969250132,
+     "shoulder": 0,
+     "surface": 2781.5998575401063,
+     "traffic_class": 3221.574240239943
+    },
+    "path": {
+     "m": 2676.2993974996593,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1521.2385495010903,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 18795.05221126681,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 31.687710196735452,
+     "shoulder": 0,
+     "surface": 18550.662970683912,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 3435.773348902865,
+     "maxspeed": 0,
+     "lanes": 3435.773348902865,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3435.773348902865,
+     "traffic_class": 3435.773348902865
+    },
+    "unclassified": {
+     "m": 248.67096106847555,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 28.8,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 8323,
+   "coverage": {
+    "footway": {
+     "m": 6530.598985215541,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4760.637078771568,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2819.270383391389,
+     "maxspeed": 37.34174233596915,
+     "lanes": 325.66401709692076,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1203.559129193302,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 3866.992768313156,
+     "maxspeed": 221.60122410737205,
+     "lanes": 221.60122410737205,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1787.332870972671,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 2805.1835145190043,
+     "maxspeed": 1199.606049822517,
+     "lanes": 2805.1835145190043,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2805.1835145190043,
+     "traffic_class": 2805.1835145190043
+    },
+    "cycleway": {
+     "m": 19345.35691116519,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 45.59339911953221,
+     "shoulder": 0,
+     "surface": 19100.894933376658,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 656.1648207078225,
+     "maxspeed": 41.87702766135733,
+     "lanes": 0,
+     "cycleway": 614.2877930464653,
+     "shoulder": 0,
+     "surface": 41.87702766135733,
+     "traffic_class": 656.1648207078225
+    },
+    "path": {
+     "m": 2472.853175242408,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1384.3850550790332,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 4158.991815934315,
+     "maxspeed": 0,
+     "lanes": 4158.991815934315,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3995.145463994245,
+     "traffic_class": 4158.991815934315
+    },
+    "unclassified": {
+     "m": 1210.7432793098078,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 31.4,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 4795,
+   "coverage": {
+    "footway": {
+     "m": 4887.8706454788135,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3830.657422157295,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2584.517702168291,
+     "maxspeed": 37.34174233596915,
+     "lanes": 1213.9513044890832,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2086.835955715802,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 4410.556248114537,
+     "maxspeed": 1130.9207259228951,
+     "lanes": 1169.1986860908548,
+     "cycleway": 729.0373071403935,
+     "shoulder": 0,
+     "surface": 2353.2196630242643,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 9731.890864214582,
+     "maxspeed": 5278.870771011513,
+     "lanes": 7919.122180633384,
+     "cycleway": 2983.455495687063,
+     "shoulder": 0,
+     "surface": 7782.116497682676,
+     "traffic_class": 9731.890864214582
+    },
+    "cycleway": {
+     "m": 13424.446220543157,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 13.832426458744571,
+     "shoulder": 0,
+     "surface": 13212.785362134635,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 5890.062519915345,
+     "maxspeed": 2130.9116940804875,
+     "lanes": 5890.062519915345,
+     "cycleway": 2130.9116940804875,
+     "shoulder": 0,
+     "surface": 5546.5728628413135,
+     "traffic_class": 5890.062519915345
+    },
+    "secondary": {
+     "m": 836.7180067024557,
+     "maxspeed": 836.7180067024557,
+     "lanes": 836.7180067024557,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 836.7180067024557,
+     "traffic_class": 836.7180067024557
+    },
+    "path": {
+     "m": 1269.7074331445644,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 770.5254010633447,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 2228.2639911581273,
+     "maxspeed": 63.3880499517155,
+     "lanes": 63.3880499517155,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 63.3880499517155,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "variant": "tribos-road-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 31.6,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 2293,
+   "coverage": {
+    "footway": {
+     "m": 2587.269541659597,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1610.5325021446454,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 1689.2551503233587,
+     "maxspeed": 0,
+     "lanes": 744.2800583276155,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1325.5931017209302,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 6015.200044086338,
+     "maxspeed": 373.98712632039684,
+     "lanes": 373.98712632039684,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3142.8660683548364,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 9522.30671527734,
+     "maxspeed": 5291.3172842987615,
+     "lanes": 8247.70329775792,
+     "cycleway": 3195.306760285451,
+     "shoulder": 0,
+     "surface": 7984.816056699568,
+     "traffic_class": 9522.30671527734
+    },
+    "cycleway": {
+     "m": 12529.332007486504,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 134.85137693614928,
+     "shoulder": 0,
+     "surface": 12317.671149077982,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 272.3724470911027,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 272.3724470911027,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 8463.34531774498,
+     "maxspeed": 3833.88744013169,
+     "lanes": 8463.34531774498,
+     "cycleway": 2184.6673765663886,
+     "shoulder": 0,
+     "surface": 6322.463266970986,
+     "traffic_class": 8463.34531774498
+    },
+    "secondary": {
+     "m": 1711.0138213058183,
+     "maxspeed": 1711.0138213058183,
+     "lanes": 1711.0138213058183,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1711.0138213058183,
+     "traffic_class": 1711.0138213058183
+    },
+    "primary_link": {
+     "m": 142.82404257291847,
+     "maxspeed": 142.82404257291847,
+     "lanes": 142.82404257291847,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 142.82404257291847,
+     "traffic_class": 142.82404257291847
+    },
+    "unclassified": {
+     "m": 2060.2714162638895,
+     "maxspeed": 1336.4965888488894,
+     "lanes": 1336.4965888488894,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1336.4965888488894,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "road",
+   "variant": "tribos-road-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 270,
+   "ok": true,
+   "error": null,
+   "actual_mi": 46.6,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 5354,
+   "coverage": {
+    "footway": {
+     "m": 15344.261373081583,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 10785.81499249707,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 1863.8318519404631,
+     "maxspeed": 0,
+     "lanes": 88.4199922271507,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1059.1258556273363,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 45817.700625923455,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 201.48282820244125,
+     "shoulder": 0,
+     "surface": 45636.8482674695,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 10134.243423357928,
+     "maxspeed": 1913.049928826557,
+     "lanes": 759.47192714378,
+     "cycleway": 462.92508604998113,
+     "shoulder": 0,
+     "surface": 7556.341071852556,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 258.49503182846814,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 258.49503182846814,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "road",
+   "variant": "tribos-road-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 270,
+   "ok": true,
+   "error": null,
+   "actual_mi": 46.3,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 4926,
+   "coverage": {
+    "footway": {
+     "m": 9410.116660606012,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6221.139039173691,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 496.09746342278726,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 10607.699153555499,
+     "maxspeed": 6097.746517555426,
+     "lanes": 7526.927010949881,
+     "cycleway": 8420.938916594394,
+     "shoulder": 0,
+     "surface": 8935.315226795621,
+     "traffic_class": 10607.699153555499
+    },
+    "cycleway": {
+     "m": 38645.087216466236,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 370.69447490675753,
+     "shoulder": 0,
+     "surface": 38258.34731672661,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 14247.595552453116,
+     "maxspeed": 2595.932010670193,
+     "lanes": 1975.4399942989057,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 8468.030906473768,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 686.0304447046002,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 99.11586065758286,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "road",
+   "variant": "tribos-road-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 270,
+   "ok": true,
+   "error": null,
+   "actual_mi": 48.2,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 5224,
+   "coverage": {
+    "footway": {
+     "m": 10128.367831831689,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 7308.0263057227285,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 1162.9407394401978,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 9422.012748213123,
+     "maxspeed": 7403.864435853547,
+     "lanes": 7464.59625729744,
+     "cycleway": 6639.031390000107,
+     "shoulder": 0,
+     "surface": 8368.739498995086,
+     "traffic_class": 9422.012748213123
+    },
+    "cycleway": {
+     "m": 38361.65066585173,
+     "maxspeed": 0,
+     "lanes": 1381.403214156231,
+     "cycleway": 1351.2027110699812,
+     "shoulder": 0,
+     "surface": 37968.64517860262,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 15678.072884381208,
+     "maxspeed": 2845.8517674907716,
+     "lanes": 3894.0683081730986,
+     "cycleway": 1776.967066247543,
+     "shoulder": 0,
+     "surface": 9043.529974360292,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 994.9658561583094,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 444.45544865753504,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 1382.757695288338,
+     "maxspeed": 781.3947946498517,
+     "lanes": 781.3947946498517,
+     "cycleway": 1382.757695288338,
+     "shoulder": 0,
+     "surface": 781.3947946498517,
+     "traffic_class": 1382.757695288338
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "road",
+   "variant": "tribos-road-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 270,
+   "ok": true,
+   "error": null,
+   "actual_mi": 48.5,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 4817,
+   "coverage": {
+    "footway": {
+     "m": 10366.349984937982,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 8587.482414536998,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 957.9051724757135,
+     "maxspeed": 171.15575663918838,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 598.2188567078182,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 11883.316979900137,
+     "maxspeed": 8346.011377381714,
+     "lanes": 7172.669933317493,
+     "cycleway": 8460.773718577848,
+     "shoulder": 0,
+     "surface": 8566.741566253542,
+     "traffic_class": 11883.316979900137
+    },
+    "residential": {
+     "m": 6747.996114076709,
+     "maxspeed": 2781.674590905743,
+     "lanes": 2036.0648994483029,
+     "cycleway": 131.64062958578748,
+     "shoulder": 0,
+     "surface": 4450.35808352919,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 1178.797931266353,
+     "maxspeed": 0,
+     "lanes": 1178.797931266353,
+     "cycleway": 1178.797931266353,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 1178.797931266353
+    },
+    "cycleway": {
+     "m": 40851.641233002905,
+     "maxspeed": 0,
+     "lanes": 2034.4465848938135,
+     "cycleway": 873.6937413083521,
+     "shoulder": 0,
+     "surface": 40077.17641264974,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 4990.313186777911,
+     "maxspeed": 3306.679885795193,
+     "lanes": 3238.1783074861587,
+     "cycleway": 3529.7526110998774,
+     "shoulder": 0,
+     "surface": 4173.433914921505,
+     "traffic_class": 4990.313186777911
+    },
+    "path": {
+     "m": 631.9495379303203,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 268.8652700321494,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "road",
+   "variant": "tribos-road-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 270,
+   "ok": true,
+   "error": null,
+   "actual_mi": 50.1,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 4648,
+   "coverage": {
+    "footway": {
+     "m": 7321.394284935628,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6709.016425884534,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2558.119490968355,
+     "maxspeed": 134.66433757769184,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2140.3881527153003,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 17386.68270941592,
+     "maxspeed": 9329.503500347315,
+     "lanes": 13063.306088562418,
+     "cycleway": 11212.960765978974,
+     "shoulder": 0,
+     "surface": 14315.386917798318,
+     "traffic_class": 17386.68270941592
+    },
+    "residential": {
+     "m": 5867.986535427833,
+     "maxspeed": 1761.6170410704387,
+     "lanes": 3229.3886864495967,
+     "cycleway": 2311.746415508101,
+     "shoulder": 0,
+     "surface": 5155.938951852099,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 1659.7024439872773,
+     "maxspeed": 435.77815193523486,
+     "lanes": 1659.7024439872773,
+     "cycleway": 1223.9242920520426,
+     "shoulder": 0,
+     "surface": 435.77815193523486,
+     "traffic_class": 1223.9242920520426
+    },
+    "cycleway": {
+     "m": 36483.41773723293,
+     "maxspeed": 0,
+     "lanes": 2047.361967381745,
+     "cycleway": 1144.2995622671945,
+     "shoulder": 0,
+     "surface": 35757.15173262647,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 7117.153109662511,
+     "maxspeed": 5859.338745798741,
+     "lanes": 5772.557374123672,
+     "cycleway": 4067.6768989873876,
+     "shoulder": 0,
+     "surface": 6367.541665287294,
+     "traffic_class": 7117.153109662511
+    },
+    "path": {
+     "m": 363.6324111398048,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 53.47944301107498,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "road",
+   "variant": "tribos-road-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 135,
+   "ok": true,
+   "error": null,
+   "actual_mi": 66.5,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 55002,
+   "coverage": {
+    "footway": {
+     "m": 5716.834297422495,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4451.498980192677,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 3760.3078927992347,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 733.0720341236563,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 29971.046179166773,
+     "maxspeed": 7684.625567355135,
+     "lanes": 2647.3876663254505,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 16476.58308535971,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 56228.8269638461,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 581.6369750105401,
+     "shoulder": 0,
+     "surface": 56160.78760362164,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 280.3740496142716,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 280.3740496142716,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 280.3740496142716
+    },
+    "path": {
+     "m": 1450.9923004923435,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1450.9923004923435,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 7304.927152527149,
+     "maxspeed": 0,
+     "lanes": 5725.016639283166,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 7304.927152527149
+    },
+    "primary": {
+     "m": 385.52037090819346,
+     "maxspeed": 0,
+     "lanes": 385.52037090819346,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 385.52037090819346
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "road",
+   "variant": "tribos-road-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 135,
+   "ok": true,
+   "error": null,
+   "actual_mi": 46.9,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 48357,
+   "coverage": {
+    "footway": {
+     "m": 3047.7890164411338,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2354.5211554403845,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 956.4940708209776,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 174.7429156193323,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 6658.01326425197,
+     "maxspeed": 4269.786764536199,
+     "lanes": 2458.4645417588868,
+     "cycleway": 5010.789513919939,
+     "shoulder": 0,
+     "surface": 2150.5683853760056,
+     "traffic_class": 6658.01326425197
+    },
+    "cycleway": {
+     "m": 31341.633582149898,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 197.78642156492373,
+     "shoulder": 0,
+     "surface": 31341.633582149898,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 11250.925128101175,
+     "maxspeed": 794.7399630653683,
+     "lanes": 5701.055730045378,
+     "cycleway": 208.42102611485566,
+     "shoulder": 0,
+     "surface": 794.7399630653683,
+     "traffic_class": 11250.925128101175
+    },
+    "residential": {
+     "m": 19967.26002948019,
+     "maxspeed": 8910.91350797007,
+     "lanes": 1083.9836669316085,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 12128.868161581942,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 716.7707054889773,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 716.7707054889773,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 290.1930500349377,
+     "maxspeed": 0,
+     "lanes": 290.1930500349377,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 290.1930500349377
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "road",
+   "variant": "tribos-road-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 135,
+   "ok": true,
+   "error": null,
+   "actual_mi": 78.4,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 10492,
+   "coverage": {
+    "footway": {
+     "m": 1513.1554482943084,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 970.2647106739759,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 1199.018270317614,
+     "maxspeed": 0,
+     "lanes": 256.3034858660298,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 590.5797137821567,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 34035.468757651666,
+     "maxspeed": 9471.961863001927,
+     "lanes": 21257.46317460356,
+     "cycleway": 5373.200362960974,
+     "shoulder": 0,
+     "surface": 32001.948634511395,
+     "traffic_class": 34035.468757651666
+    },
+    "cycleway": {
+     "m": 21241.987121084287,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 20118.846644792753,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 12811.468809973887,
+     "maxspeed": 4651.259505154879,
+     "lanes": 5376.927883392028,
+     "cycleway": 3028.1540884514884,
+     "shoulder": 0,
+     "surface": 6339.153128885936,
+     "traffic_class": 12811.468809973887
+    },
+    "residential": {
+     "m": 39920.41202347389,
+     "maxspeed": 4620.582164232325,
+     "lanes": 1816.9985731777297,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 26401.318151264935,
+     "traffic_class": 4006.154942729977
+    },
+    "primary": {
+     "m": 678.247358009867,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 678.247358009867
+    },
+    "unclassified": {
+     "m": 342.60846928148106,
+     "maxspeed": 0,
+     "lanes": 267.3955568685106,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 201.72003067132528,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "road",
+   "variant": "tribos-road-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 135,
+   "ok": true,
+   "error": null,
+   "actual_mi": 77.4,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 7152,
+   "coverage": {
+    "footway": {
+     "m": 1934.1112959829009,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1044.3964589368509,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 258.03382984276925,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 32484.97404147818,
+     "maxspeed": 8087.884593935977,
+     "lanes": 20415.64940674909,
+     "cycleway": 4194.004506857377,
+     "shoulder": 0,
+     "surface": 32484.97404147818,
+     "traffic_class": 32484.97404147818
+    },
+    "cycleway": {
+     "m": 28753.257851526287,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 59.54035465464378,
+     "shoulder": 0,
+     "surface": 23088.37487695133,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 15068.333395108604,
+     "maxspeed": 5736.741216682281,
+     "lanes": 7133.007079679226,
+     "cycleway": 3028.1540884514884,
+     "shoulder": 0,
+     "surface": 10080.822704252649,
+     "traffic_class": 15068.333395108604
+    },
+    "residential": {
+     "m": 31450.50656223941,
+     "maxspeed": 5291.970748034695,
+     "lanes": 2056.198758034096,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 14697.913730480697,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 687.0818432816906,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 687.0818432816906
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "road",
+   "variant": "tribos-road-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 135,
+   "ok": true,
+   "error": null,
+   "actual_mi": 80.8,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 3490,
+   "coverage": {
+    "footway": {
+     "m": 1250.8863731108563,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 481.6510320623468,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 1352.7237207346855,
+     "maxspeed": 213.72661490679275,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 213.72661490679275,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 34338.09300077459,
+     "maxspeed": 4331.805068179519,
+     "lanes": 11922.562372445771,
+     "cycleway": 2539.923742926211,
+     "shoulder": 0,
+     "surface": 31585.00512270842,
+     "traffic_class": 34338.09300077459
+    },
+    "cycleway": {
+     "m": 26605.957263165128,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 20880.744895550055,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 21374.70758659271,
+     "maxspeed": 14156.545579927852,
+     "lanes": 21374.70758659271,
+     "cycleway": 3431.2984057668173,
+     "shoulder": 0,
+     "surface": 21374.70758659271,
+     "traffic_class": 21374.70758659271
+    },
+    "unclassified": {
+     "m": 4462.637498146027,
+     "maxspeed": 4462.637498146027,
+     "lanes": 4462.637498146027,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4462.637498146027,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 8095.2126060444825,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 406.33234304598284,
+     "traffic_class": 0
+    },
+    "track": {
+     "m": 8554.893076697841,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 2512.7488110903328,
+     "maxspeed": 0,
+     "lanes": 1105.5595516195983,
+     "cycleway": 1105.5595516195983,
+     "shoulder": 0,
+     "surface": 0,
+     "traffic_class": 2512.7488110903328
+    },
+    "primary_link": {
+     "m": 127.02693429221168,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 127.02693429221168,
+     "traffic_class": 127.02693429221168
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 15.9,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 11525,
+   "coverage": {
+    "footway": {
+     "m": 6059.122340919083,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 5486.368886098021,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 5278.4809486545055,
+     "maxspeed": 0,
+     "lanes": 1538.6782846995775,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2771.1994089190207,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 9575.672783315636,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 9575.672783315636,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 3298.5559221186304,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3065.065828807232,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1266.0275801319942,
+     "maxspeed": 44.60462106443809,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 44.60462106443809,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 12.9,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 8346,
+   "coverage": {
+    "footway": {
+     "m": 3518.3087287651197,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3263.9989144768915,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 5448.911115338746,
+     "maxspeed": 0,
+     "lanes": 985.2209929772566,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2001.861645611377,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 6646.045441161247,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 6646.045441161247,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 10.081000000823792,
+     "maxspeed": 10.081000000823792,
+     "lanes": 10.081000000823792,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 10.081000000823792,
+     "traffic_class": 10.081000000823792
+    },
+    "path": {
+     "m": 1056.873417472502,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 510.34428844391766,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 649.8081142056286,
+     "maxspeed": 414.9511129791399,
+     "lanes": 422.1542285273556,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 414.9511129791399,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 3080.7499580870485,
+     "maxspeed": 1389.8880269641345,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3080.7499580870485,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 274.34840331904786,
+     "maxspeed": 60.30134785456783,
+     "lanes": 60.30134785456783,
+     "cycleway": 144.59204545635802,
+     "shoulder": 0,
+     "surface": 60.30134785456783,
+     "traffic_class": 274.34840331904786
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 15.1,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 1681,
+   "coverage": {
+    "footway": {
+     "m": 4181.120375918793,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4007.6405807240017,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 4982.139697252795,
+     "maxspeed": 105.19670901676349,
+     "lanes": 1182.4698881025288,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2327.5265874837414,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 7783.893869993078,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 7783.893869993078,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 2732.673572180189,
+     "maxspeed": 2090.700217181935,
+     "lanes": 1671.5658888416506,
+     "cycleway": 2722.592572179365,
+     "shoulder": 0,
+     "surface": 1595.0367568383276,
+     "traffic_class": 2732.673572180189
+    },
+    "path": {
+     "m": 1565.5516534058193,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 510.34428844391766,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 978.3486264780937,
+     "maxspeed": 72.29774201365781,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 72.29774201365781,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 361.60766471267624,
+     "maxspeed": 0,
+     "lanes": 361.60766471267624,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 361.60766471267624,
+     "traffic_class": 361.60766471267624
+    },
+    "tertiary": {
+     "m": 224.62140305106993,
+     "maxspeed": 0,
+     "lanes": 204.70772650243103,
+     "cycleway": 224.62140305106993,
+     "shoulder": 0,
+     "surface": 82.66404752140672,
+     "traffic_class": 224.62140305106993
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 14.7,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 1415,
+   "coverage": {
+    "footway": {
+     "m": 3037.7897656905025,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2864.3099704957112,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 4294.981510208148,
+     "maxspeed": 105.19670901676349,
+     "lanes": 1182.4698881025288,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2582.57182556864,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1688.1776794149305,
+     "maxspeed": 122.71346503193045,
+     "lanes": 122.71346503193045,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 122.71346503193045,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 3056.1237791819526,
+     "maxspeed": 1666.4215036060584,
+     "lanes": 1857.511780777922,
+     "cycleway": 2024.5018730722347,
+     "shoulder": 0,
+     "surface": 2579.2407273132967,
+     "traffic_class": 3056.1237791819526
+    },
+    "cycleway": {
+     "m": 7407.182712174844,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 7407.182712174844,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 543.7429639149216,
+     "maxspeed": 14.282452003101776,
+     "lanes": 14.282452003101776,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 543.7429639149216,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 10.081000000823792,
+     "maxspeed": 10.081000000823792,
+     "lanes": 10.081000000823792,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 10.081000000823792,
+     "traffic_class": 10.081000000823792
+    },
+    "path": {
+     "m": 1565.5516534058193,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 510.34428844391766,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 601.4800239628869,
+     "maxspeed": 0,
+     "lanes": 601.4800239628869,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 601.4800239628869,
+     "traffic_class": 601.4800239628869
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 45,
+   "ok": true,
+   "error": null,
+   "actual_mi": 15.5,
+   "attempts": 1,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 472,
+   "coverage": {
+    "footway": {
+     "m": 1332.7031015352106,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1239.848703673882,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2595.0700395584386,
+     "maxspeed": 0,
+     "lanes": 836.332244436124,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2323.8155692215178,
+     "traffic_class": 0
+    },
+    "unclassified": {
+     "m": 1481.2542756214339,
+     "maxspeed": 118.65083016042989,
+     "lanes": 151.041814982569,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 151.041814982569,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 3566.8566602367678,
+     "maxspeed": 1782.9002187385995,
+     "lanes": 1770.147804787605,
+     "cycleway": 2327.6654469121904,
+     "shoulder": 0,
+     "surface": 2884.8874556840997,
+     "traffic_class": 3566.8566602367678
+    },
+    "cycleway": {
+     "m": 4899.110854626581,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 18.726546971749244,
+     "shoulder": 0,
+     "surface": 4694.169222380223,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 3868.8723600858143,
+     "maxspeed": 1215.362791402961,
+     "lanes": 3868.8723600858143,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2462.0199783124167,
+     "traffic_class": 3868.8723600858143
+    },
+    "residential": {
+     "m": 2766.9925986763583,
+     "maxspeed": 0,
+     "lanes": 947.8911888429654,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2766.9925986763583,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 549.3904710954945,
+     "maxspeed": 549.3904710954945,
+     "lanes": 549.3904710954945,
+     "cycleway": 549.3904710954945,
+     "shoulder": 0,
+     "surface": 549.3904710954945,
+     "traffic_class": 549.3904710954945
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c1",
+   "levels": [
+    1
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 31.7,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 33627,
+   "coverage": {
+    "footway": {
+     "m": 7451.5690681540755,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 5144.969795063865,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 4596.410397107206,
+     "maxspeed": 39.70809999817095,
+     "lanes": 581.3091179099199,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2510.1006568748667,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 5824.548116187798,
+     "maxspeed": 186.19256033064383,
+     "lanes": 186.19256033064383,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1732.2181510408868,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 2340.2122981672323,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1144.6522217890845,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 24455.660253837188,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 89.15117565177106,
+     "shoulder": 0,
+     "surface": 23972.2443346588,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 283.6039289439599,
+     "maxspeed": 0,
+     "lanes": 283.6039289439599,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 283.6039289439599,
+     "traffic_class": 283.6039289439599
+    },
+    "primary": {
+     "m": 5098.895372439617,
+     "maxspeed": 0,
+     "lanes": 5098.895372439617,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4432.752521537291,
+     "traffic_class": 5098.895372439617
+    },
+    "secondary": {
+     "m": 28.40545957006469,
+     "maxspeed": 28.40545957006469,
+     "lanes": 28.40545957006469,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 28.40545957006469,
+     "traffic_class": 28.40545957006469
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c2",
+   "levels": [
+    2
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 29.3,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 18812,
+   "coverage": {
+    "footway": {
+     "m": 7651.635978196165,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 5199.950649062926,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 3989.7457800309817,
+     "maxspeed": 864.4850665964224,
+     "lanes": 1230.1445487207639,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1883.8099269618567,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 6588.894979925589,
+     "maxspeed": 164.5342508917293,
+     "lanes": 318.3192874540661,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3131.9741112993033,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 1156.5008197652921,
+     "maxspeed": 38.150822546253515,
+     "lanes": 716.5264370654564,
+     "cycleway": 336.9883839340988,
+     "shoulder": 0,
+     "surface": 716.5264370654564,
+     "traffic_class": 1156.5008197652921
+    },
+    "path": {
+     "m": 3132.394611434648,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1903.8646674823376,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 19714.230586577734,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 31.687710196735452,
+     "shoulder": 0,
+     "surface": 19469.84134599483,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 1792.3569946107077,
+     "maxspeed": 0,
+     "lanes": 1792.3569946107077,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1792.3569946107077,
+     "traffic_class": 1792.3569946107077
+    },
+    "secondary": {
+     "m": 24.43522225390334,
+     "maxspeed": 24.43522225390334,
+     "lanes": 24.43522225390334,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 24.43522225390334,
+     "traffic_class": 24.43522225390334
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c3",
+   "levels": [
+    3
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 27.4,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 36995,
+   "coverage": {
+    "footway": {
+     "m": 6811.270080511146,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 4448.860779142051,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 3614.4394950360766,
+     "maxspeed": 39.70809999817095,
+     "lanes": 510.22217419694084,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 510.22217419694084,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 7717.382978998104,
+     "maxspeed": 219.40091581446666,
+     "lanes": 336.0109037140939,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3372.850140653311,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 2039.588564024703,
+     "maxspeed": 63.185129162820154,
+     "lanes": 1665.3327504605127,
+     "cycleway": 721.2749548936287,
+     "shoulder": 0,
+     "surface": 1562.8615543574222,
+     "traffic_class": 2039.588564024703
+    },
+    "path": {
+     "m": 2823.935654072452,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1573.4926356516273,
+     "traffic_class": 0
+    },
+    "cycleway": {
+     "m": 14676.392715660435,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 13.832426458744571,
+     "shoulder": 0,
+     "surface": 14464.731857251916,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 2263.6572205922735,
+     "maxspeed": 0,
+     "lanes": 2263.6572205922735,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2263.6572205922735,
+     "traffic_class": 2263.6572205922735
+    },
+    "secondary": {
+     "m": 2237.36414167225,
+     "maxspeed": 390.8058225438423,
+     "lanes": 1765.9277145845654,
+     "cycleway": 2208.958682102185,
+     "shoulder": 0,
+     "surface": 1115.8085460181971,
+     "traffic_class": 2237.36414167225
+    },
+    "unclassified": {
+     "m": 89.88884083522036,
+     "maxspeed": 89.88884083522036,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 89.88884083522036,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c4",
+   "levels": [
+    4
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 31.4,
+   "attempts": 3,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 26407,
+   "coverage": {
+    "footway": {
+     "m": 5072.297821666981,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3917.6442336414643,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 3984.6733084038065,
+     "maxspeed": 39.70809999817095,
+     "lanes": 1210.1870997046594,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1942.274362054328,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 4536.037998142979,
+     "maxspeed": 1331.0337661394612,
+     "lanes": 1369.3117263074207,
+     "cycleway": 729.0373071403935,
+     "shoulder": 0,
+     "surface": 2469.9301446837417,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 5668.5220945963165,
+     "maxspeed": 1138.0785391106303,
+     "lanes": 3799.105967099025,
+     "cycleway": 3144.4457289178813,
+     "shoulder": 0,
+     "surface": 4083.4731040541387,
+     "traffic_class": 5668.5220945963165
+    },
+    "cycleway": {
+     "m": 14186.347531988114,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 13.832426458744571,
+     "shoulder": 0,
+     "surface": 13974.686673579592,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 5632.116859110356,
+     "maxspeed": 2130.9116940804875,
+     "lanes": 5632.116859110356,
+     "cycleway": 2130.9116940804875,
+     "shoulder": 0,
+     "surface": 5026.501787828113,
+     "traffic_class": 5632.116859110356
+    },
+    "path": {
+     "m": 8273.186955607178,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 7676.0223768593705,
+     "traffic_class": 0
+    },
+    "secondary": {
+     "m": 28.40545957006469,
+     "maxspeed": 28.40545957006469,
+     "lanes": 28.40545957006469,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 28.40545957006469,
+     "traffic_class": 28.40545957006469
+    },
+    "unclassified": {
+     "m": 774.4763467154623,
+     "maxspeed": 76.791145141888,
+     "lanes": 76.791145141888,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 76.791145141888,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "variant": "tribos-gravel-c5",
+   "levels": [
+    5
+   ],
+   "bearing_deg": 0,
+   "ok": true,
+   "error": null,
+   "actual_mi": 31.4,
+   "attempts": 2,
+   "tag_source": "engine",
+   "trace_calls": 0,
+   "latency_ms": 18884,
+   "coverage": {
+    "footway": {
+     "m": 1869.9465381649868,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 880.1787419313341,
+     "traffic_class": 0
+    },
+    "service": {
+     "m": 2020.467783945538,
+     "maxspeed": 0,
+     "lanes": 833.9644974163821,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1687.6948548952569,
+     "traffic_class": 0
+    },
+    "residential": {
+     "m": 6050.0588014166,
+     "maxspeed": 373.98712632039684,
+     "lanes": 373.98712632039684,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 3177.724825685098,
+     "traffic_class": 0
+    },
+    "tertiary": {
+     "m": 9508.888985840498,
+     "maxspeed": 5292.7953874655,
+     "lanes": 8404.67029646893,
+     "cycleway": 3015.9165575599623,
+     "shoulder": 0,
+     "surface": 7912.125042435742,
+     "traffic_class": 9508.888985840498
+    },
+    "cycleway": {
+     "m": 12367.725808564513,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 134.85137693614928,
+     "shoulder": 0,
+     "surface": 12156.064950155991,
+     "traffic_class": 0
+    },
+    "path": {
+     "m": 272.3724470911027,
+     "maxspeed": 0,
+     "lanes": 0,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 272.3724470911027,
+     "traffic_class": 0
+    },
+    "primary": {
+     "m": 10479.86925740962,
+     "maxspeed": 3176.4022914208704,
+     "lanes": 10479.86925740962,
+     "cycleway": 2184.6673765663886,
+     "shoulder": 0,
+     "surface": 8909.766012692144,
+     "traffic_class": 10479.86925740962
+    },
+    "secondary": {
+     "m": 1753.1941298705804,
+     "maxspeed": 1753.1941298705804,
+     "lanes": 1753.1941298705804,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 1753.1941298705804,
+     "traffic_class": 1753.1941298705804
+    },
+    "unclassified": {
+     "m": 4893.058240487868,
+     "maxspeed": 2728.1822992814577,
+     "lanes": 2728.1822992814577,
+     "cycleway": 0,
+     "shoulder": 0,
+     "surface": 2728.1822992814577,
+     "traffic_class": 0
+    }
+   },
+   "trace_check": null,
+   "transient": false
   }
  ],
  "runs": [
@@ -12331,6 +17130,1218 @@
    "blocked_mi": 0,
    "blocked_stretches": 0,
    "heads_ups": 2,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "level": 1,
+   "variant": "tribos-gravel-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 99.5,
+   "unknown_pct": 0.4,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0.03,
+   "blocked_stretches": 1,
+   "heads_ups": 1,
+   "worst_blocked": [
+    {
+     "at_mi": 0,
+     "mi": 0.03,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "level": 2,
+   "variant": "tribos-gravel-c2",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 99.6,
+   "unknown_pct": 0,
+   "flagged_mi": 0.04,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.04,
+   "blocked_mi": 0.02,
+   "blocked_stretches": 1,
+   "heads_ups": 1,
+   "worst_blocked": [
+    {
+     "at_mi": 0,
+     "mi": 0.02,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "level": 3,
+   "variant": "tribos-gravel-c3",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 96.3,
+   "unknown_pct": 3.2,
+   "flagged_mi": 0.08,
+   "flagged_stretches": 3,
+   "longest_stretch_mi": 0.06,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 7,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "level": 4,
+   "variant": "tribos-gravel-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 86.2,
+   "unknown_pct": 13.2,
+   "flagged_mi": 0.09,
+   "flagged_stretches": 4,
+   "longest_stretch_mi": 0.04,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 9,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "level": 5,
+   "variant": "tribos-gravel-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 98.2,
+   "unknown_pct": 1.8,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 1,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "level": 1,
+   "variant": "tribos-gravel-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 99,
+   "unknown_pct": 0,
+   "flagged_mi": 0.21,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.21,
+   "blocked_mi": 0.07,
+   "blocked_stretches": 1,
+   "heads_ups": 1,
+   "worst_blocked": [
+    {
+     "at_mi": 0,
+     "mi": 0.07,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "level": 2,
+   "variant": "tribos-gravel-c2",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 98.4,
+   "unknown_pct": 0,
+   "flagged_mi": 0.26,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.16,
+   "blocked_mi": 0.21,
+   "blocked_stretches": 3,
+   "heads_ups": 2,
+   "worst_blocked": [
+    {
+     "at_mi": 14.7,
+     "mi": 0.09,
+     "cls": 5,
+     "reasons": [
+      "4 lanes",
+      "45 mph",
+      "no bike lane or shoulder"
+     ]
+    },
+    {
+     "at_mi": 0,
+     "mi": 0.07,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "level": 3,
+   "variant": "tribos-gravel-c3",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 98.4,
+   "unknown_pct": 0,
+   "flagged_mi": 0.49,
+   "flagged_stretches": 4,
+   "longest_stretch_mi": 0.26,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 4,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "level": 4,
+   "variant": "tribos-gravel-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 96.2,
+   "unknown_pct": 2.4,
+   "flagged_mi": 0.42,
+   "flagged_stretches": 5,
+   "longest_stretch_mi": 0.15,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 8,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "level": 5,
+   "variant": "tribos-gravel-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 100,
+   "unknown_pct": 0,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 0,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "level": 1,
+   "variant": "tribos-gravel-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 97.4,
+   "unknown_pct": 0,
+   "flagged_mi": 1.01,
+   "flagged_stretches": 6,
+   "longest_stretch_mi": 0.37,
+   "blocked_mi": 0.15,
+   "blocked_stretches": 2,
+   "heads_ups": 6,
+   "worst_blocked": [
+    {
+     "at_mi": 13.1,
+     "mi": 0.12,
+     "cls": 4,
+     "reasons": [
+      "35 mph",
+      "no bike lane or shoulder"
+     ]
+    },
+    {
+     "at_mi": 0,
+     "mi": 0.04,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "level": 2,
+   "variant": "tribos-gravel-c2",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 97.9,
+   "unknown_pct": 1.1,
+   "flagged_mi": 0.42,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.23,
+   "blocked_mi": 0.07,
+   "blocked_stretches": 2,
+   "heads_ups": 4,
+   "worst_blocked": [
+    {
+     "at_mi": 0,
+     "mi": 0.04,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    },
+    {
+     "at_mi": 13.3,
+     "mi": 0.03,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "level": 3,
+   "variant": "tribos-gravel-c3",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 98.5,
+   "unknown_pct": 0.8,
+   "flagged_mi": 0.33,
+   "flagged_stretches": 4,
+   "longest_stretch_mi": 0.16,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 6,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "level": 4,
+   "variant": "tribos-gravel-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 90.2,
+   "unknown_pct": 9.5,
+   "flagged_mi": 0.17,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.14,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 19,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "gravel",
+   "level": 5,
+   "variant": "tribos-gravel-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 100,
+   "unknown_pct": 0,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 0,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "level": 1,
+   "variant": "tribos-gravel-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked",
+    "stretch_too_long"
+   ],
+   "within_pct": 93.6,
+   "unknown_pct": 3.4,
+   "flagged_mi": 0.68,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.68,
+   "blocked_mi": 1.84,
+   "blocked_stretches": 5,
+   "heads_ups": 6,
+   "worst_blocked": [
+    {
+     "at_mi": 65.8,
+     "mi": 0.85,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "55 mph",
+      "no bike lane or shoulder"
+     ]
+    },
+    {
+     "at_mi": 71.8,
+     "mi": 0.43,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "55 mph",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "level": 2,
+   "variant": "tribos-gravel-c2",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 93.5,
+   "unknown_pct": 1.8,
+   "flagged_mi": 0.34,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.34,
+   "blocked_mi": 3.51,
+   "blocked_stretches": 4,
+   "heads_ups": 5,
+   "worst_blocked": [
+    {
+     "at_mi": 62.6,
+     "mi": 1.77,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "55 mph",
+      "no bike lane or shoulder"
+     ]
+    },
+    {
+     "at_mi": 66.6,
+     "mi": 1.05,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "55 mph",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "level": 3,
+   "variant": "tribos-gravel-c3",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 90.9,
+   "unknown_pct": 4.5,
+   "flagged_mi": 3.54,
+   "flagged_stretches": 8,
+   "longest_stretch_mi": 1.67,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 15,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "level": 4,
+   "variant": "tribos-gravel-c4",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 85,
+   "unknown_pct": 9.2,
+   "flagged_mi": 4.04,
+   "flagged_stretches": 7,
+   "longest_stretch_mi": 1.88,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 20,
+   "worst_blocked": []
+  },
+  {
+   "point": "westminster-sheridan",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "gravel",
+   "level": 5,
+   "variant": "tribos-gravel-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 99.3,
+   "unknown_pct": 0.7,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 1,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 1,
+   "variant": "tribos-road-c1",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 95,
+   "unknown_pct": 4.8,
+   "flagged_mi": 0.03,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.03,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 3,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 2,
+   "variant": "tribos-road-c2",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 93.4,
+   "unknown_pct": 6.2,
+   "flagged_mi": 0.06,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.06,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 7,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 3,
+   "variant": "tribos-road-c3",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 89.2,
+   "unknown_pct": 10.7,
+   "flagged_mi": 0.01,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.01,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 3,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 4,
+   "variant": "tribos-road-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 80.1,
+   "unknown_pct": 18.1,
+   "flagged_mi": 0.27,
+   "flagged_stretches": 4,
+   "longest_stretch_mi": 0.14,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 9,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "road",
+   "level": 5,
+   "variant": "tribos-road-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 85.6,
+   "unknown_pct": 14.4,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 4,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 1,
+   "variant": "tribos-road-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 87.7,
+   "unknown_pct": 9.5,
+   "flagged_mi": 0.03,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.03,
+   "blocked_mi": 0.89,
+   "blocked_stretches": 1,
+   "heads_ups": 8,
+   "worst_blocked": [
+    {
+     "at_mi": 16,
+     "mi": 0.89,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 2,
+   "variant": "tribos-road-c2",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 82,
+   "unknown_pct": 10.9,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 2.15,
+   "blocked_stretches": 3,
+   "heads_ups": 5,
+   "worst_blocked": [
+    {
+     "at_mi": 14,
+     "mi": 1,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    },
+    {
+     "at_mi": 22.5,
+     "mi": 0.61,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 3,
+   "variant": "tribos-road-c3",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 78.3,
+   "unknown_pct": 12.6,
+   "flagged_mi": 2.64,
+   "flagged_stretches": 3,
+   "longest_stretch_mi": 1.86,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 11,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 4,
+   "variant": "tribos-road-c4",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 71.1,
+   "unknown_pct": 19.6,
+   "flagged_mi": 2.92,
+   "flagged_stretches": 9,
+   "longest_stretch_mi": 1.27,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 23,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "road",
+   "level": 5,
+   "variant": "tribos-road-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 88.8,
+   "unknown_pct": 11.2,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 4,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "road",
+   "level": 1,
+   "variant": "tribos-road-c1",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 97.8,
+   "unknown_pct": 1.6,
+   "flagged_mi": 0.29,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.29,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 2,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "road",
+   "level": 2,
+   "variant": "tribos-road-c2",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 93.9,
+   "unknown_pct": 6.1,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 4,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "road",
+   "level": 3,
+   "variant": "tribos-road-c3",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 95.8,
+   "unknown_pct": 3.4,
+   "flagged_mi": 0.36,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.18,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 8,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "road",
+   "level": 4,
+   "variant": "tribos-road-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 96,
+   "unknown_pct": 3.7,
+   "flagged_mi": 0.14,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.14,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 7,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 50,
+   "surface": "road",
+   "level": 5,
+   "variant": "tribos-road-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 98.2,
+   "unknown_pct": 1.8,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 1,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "road",
+   "level": 1,
+   "variant": "tribos-road-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 91.3,
+   "unknown_pct": 8.3,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0.24,
+   "blocked_stretches": 1,
+   "heads_ups": 8,
+   "worst_blocked": [
+    {
+     "at_mi": 51.9,
+     "mi": 0.24,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "road",
+   "level": 2,
+   "variant": "tribos-road-c2",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 80.1,
+   "unknown_pct": 18.1,
+   "flagged_mi": 0.65,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.5,
+   "blocked_mi": 0.18,
+   "blocked_stretches": 1,
+   "heads_ups": 12,
+   "worst_blocked": [
+    {
+     "at_mi": 32.4,
+     "mi": 0.18,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "road",
+   "level": 3,
+   "variant": "tribos-road-c3",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 65.5,
+   "unknown_pct": 31.9,
+   "flagged_mi": 2.06,
+   "flagged_stretches": 5,
+   "longest_stretch_mi": 0.8,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 16,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "road",
+   "level": 4,
+   "variant": "tribos-road-c4",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 66.6,
+   "unknown_pct": 32,
+   "flagged_mi": 1.14,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.71,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 10,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 75,
+   "surface": "road",
+   "level": 5,
+   "variant": "tribos-road-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 84.1,
+   "unknown_pct": 15.9,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 9,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "level": 1,
+   "variant": "tribos-gravel-c1",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 95,
+   "unknown_pct": 4.8,
+   "flagged_mi": 0.03,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.03,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 3,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "level": 2,
+   "variant": "tribos-gravel-c2",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 97.5,
+   "unknown_pct": 2.2,
+   "flagged_mi": 0.04,
+   "flagged_stretches": 2,
+   "longest_stretch_mi": 0.04,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 6,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "level": 3,
+   "variant": "tribos-gravel-c3",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 85.7,
+   "unknown_pct": 12.8,
+   "flagged_mi": 0.23,
+   "flagged_stretches": 3,
+   "longest_stretch_mi": 0.14,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 7,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "level": 4,
+   "variant": "tribos-gravel-c4",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 81.6,
+   "unknown_pct": 14.9,
+   "flagged_mi": 0.54,
+   "flagged_stretches": 4,
+   "longest_stretch_mi": 0.24,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 9,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 15,
+   "surface": "gravel",
+   "level": 5,
+   "variant": "tribos-gravel-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 84.7,
+   "unknown_pct": 15.3,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 4,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "level": 1,
+   "variant": "tribos-gravel-c1",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 87.9,
+   "unknown_pct": 2,
+   "flagged_mi": 0.02,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.02,
+   "blocked_mi": 3.2,
+   "blocked_stretches": 5,
+   "heads_ups": 4,
+   "worst_blocked": [
+    {
+     "at_mi": 14.7,
+     "mi": 1.61,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    },
+    {
+     "at_mi": 16.4,
+     "mi": 0.7,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "level": 2,
+   "variant": "tribos-gravel-c2",
+   "outcome": "fail",
+   "failure_kinds": [
+    "blocked"
+   ],
+   "within_pct": 87.6,
+   "unknown_pct": 8.5,
+   "flagged_mi": 0.02,
+   "flagged_stretches": 1,
+   "longest_stretch_mi": 0.02,
+   "blocked_mi": 1.12,
+   "blocked_stretches": 2,
+   "heads_ups": 6,
+   "worst_blocked": [
+    {
+     "at_mi": 13,
+     "mi": 1.06,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    },
+    {
+     "at_mi": 22.1,
+     "mi": 0.06,
+     "cls": 5,
+     "reasons": [
+      "main highway",
+      "no bike lane or shoulder"
+     ]
+    }
+   ]
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "level": 3,
+   "variant": "tribos-gravel-c3",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 82.3,
+   "unknown_pct": 12.5,
+   "flagged_mi": 1.43,
+   "flagged_stretches": 3,
+   "longest_stretch_mi": 0.9,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 13,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "level": 4,
+   "variant": "tribos-gravel-c4",
+   "outcome": "fail",
+   "failure_kinds": [
+    "stretch_too_long"
+   ],
+   "within_pct": 82,
+   "unknown_pct": 10.8,
+   "flagged_mi": 2.26,
+   "flagged_stretches": 5,
+   "longest_stretch_mi": 1.78,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 15,
+   "worst_blocked": []
+  },
+  {
+   "point": "aurora-southlands",
+   "category": "suburban",
+   "distance_mi": 30,
+   "surface": "gravel",
+   "level": 5,
+   "variant": "tribos-gravel-c5",
+   "outcome": "pass",
+   "failure_kinds": [],
+   "within_pct": 97.8,
+   "unknown_pct": 2.2,
+   "flagged_mi": 0,
+   "flagged_stretches": 0,
+   "longest_stretch_mi": 0,
+   "blocked_mi": 0,
+   "blocked_stretches": 0,
+   "heads_ups": 1,
    "worst_blocked": []
   }
  ]
