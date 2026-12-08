@@ -65,3 +65,25 @@ describe('ControlRail', () => {
     expect(screen.getByText('2')).toBeInTheDocument();
   });
 });
+
+describe('ControlRail floating', () => {
+  function renderOpen(floating: boolean) {
+    return render(
+      <MantineProvider>
+        <ControlRail items={makeItems()} openId="layers" onOpenChange={vi.fn()} floating={floating} />
+      </MantineProvider>,
+    );
+  }
+
+  it('pushes the content beside it by default', () => {
+    renderOpen(false);
+    expect(screen.getByTestId('rb2-rail-flyout')).not.toHaveStyle({ position: 'absolute' });
+  });
+
+  it('opens over the content beside the rail on a narrow window', () => {
+    renderOpen(true);
+    const flyout = screen.getByTestId('rb2-rail-flyout');
+    expect(flyout).toHaveStyle({ position: 'absolute', left: '48px' });
+    expect(flyout).toHaveAttribute('data-floating', 'true');
+  });
+});

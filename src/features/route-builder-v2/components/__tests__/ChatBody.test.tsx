@@ -230,6 +230,15 @@ describe('ChatBody — route option cards', () => {
     expect(onSubmit).toHaveBeenCalledWith('Make it flatter');
   });
 
+  it('shows one row of chips: the edits once there is a route, else the examples', () => {
+    renderBody({
+      exampleHint: ['make it flatter'],
+      quickActions: [{ id: 'flatten', label: 'Flatter', phrase: 'Make it flatter' }],
+    });
+    expect(screen.getByTestId('rb2-chat-quick-actions')).toBeInTheDocument();
+    expect(screen.queryByTestId('rb2-chat-examples-hint')).toBeNull();
+  });
+
   it('shows refusal examples for kind-tagged refusals, not for error bubbles', () => {
     const base = {
       exampleHint: ['make it flatter'] as readonly string[],

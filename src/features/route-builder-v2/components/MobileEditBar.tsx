@@ -1,7 +1,7 @@
 /**
- * MobileEditBar — Route Builder 2.0's one-row editing bar for phones.
+ * MobileEditBar — Route Builder 2.0's one-row editing bar (phone and desktop).
  *
- * The desktop EditToolbar is a row of ten icon buttons with hover tooltips.
+ * It replaced EditToolbar, a row of ten icon buttons with hover tooltips.
  * On a phone those tooltips never show and the row didn't fit: the buttons
  * were squeezed to 18px and the rider couldn't tell freehand from
  * snap-to-roads. This bar keeps the two things done constantly (undo, redo),
@@ -10,9 +10,15 @@
  *
  * The mode chip merges the snap toggle and the routing profile: pick a
  * profile to snap to roads with it, or Freehand for straight lines.
+ *
+ * Desktop uses the same bar (`variant="desktop"`, 2026-12): 36px controls
+ * with shortcut tooltips, the ⋯ menu beside the chip, and the route's
+ * summary (`trailing`) on the right. It replaced a column of an icon
+ * toolbar, a hint and the stats card that covered the top-left of the map.
  */
 
-import { Box, Menu, Text, UnstyledButton } from '@mantine/core';
+import type { ReactNode } from 'react';
+import { Box, Menu, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import {
   ArrowUUpLeft,
   ArrowUUpRight,
@@ -30,7 +36,7 @@ import {
   Trash,
 } from '@phosphor-icons/react';
 import { RB2, RB2_FONT } from './brand';
-import { ROUTE_PROFILE_OPTIONS, RUN_ROUTE_PROFILE_OPTIONS } from './EditToolbar';
+import { ROUTE_PROFILE_OPTIONS, RUN_ROUTE_PROFILE_OPTIONS } from './routeProfileOptions';
 import { isRunProfile } from '../../../utils/runProfiles';
 
 /** Signal fill for the freehand chip; text on it comes from the theme. */
@@ -62,6 +68,10 @@ export interface MobileEditBarProps {
   onToggleUnits: () => void;
   onClear: () => void;
   canClear: boolean;
+  /** 'desktop': smaller controls, shortcut tooltips, ⋯ beside the chip. */
+  variant?: 'phone' | 'desktop';
+  /** Desktop: shown at the bar's right end (the route's stats and Save). */
+  trailing?: ReactNode;
 }
 
 const cardStyle: React.CSSProperties = {
@@ -95,7 +105,11 @@ export function MobileEditBar({
   onToggleUnits,
   onClear,
   canClear,
+  variant = 'phone',
+  trailing,
 }: MobileEditBarProps) {
+  const desktop = variant === 'desktop';
+  const size = desktop ? 36 : 44;
   const profileOptions: ReadonlyArray<{ value: string; label: string }> = isRunProfile(routeProfile)
     ? RUN_ROUTE_PROFILE_OPTIONS
     : ROUTE_PROFILE_OPTIONS;
@@ -108,17 +122,126 @@ export function MobileEditBar({
     if (value !== routeProfile) onChangeProfile(value);
   };
 
+  const moreMenu = (
+    <Menu position={desktop ? 'bottom-start' : 'bottom-end'} withinPortal shadow="md" radius={0} width={240}>
+      <Menu.Target>
+        <UnstyledButton
+          data-testid="rb2-more-menu"
+          aria-label="More route tools"
+          style={{
+            ...cardStyle,
+            width: size,
+            height: size,
+            flexShrink: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: RB2.textPrimary,
+          }}
+        >
+          <DotsThree size={22} weight="bold" />
+        </UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item
+          data-testid="rb2-more-reverse"
+          leftSection={<ArrowsLeftRight size={16} />}
+          disabled={!canReverse}
+          onClick={onReverse}
+        >
+          Reverse direction
+        </Menu.Item>
+        <Menu.Item
+          data-testid="rb2-more-close-loop"
+          leftSection={<ArrowUDownLeft size={16} />}
+          disabled={!canCloseLoop}
+          onClick={onCloseLoop}
+        >
+          Back to start
+        </Menu.Item>
+        <Menu.Item
+          data-testid="rb2-more-out-and-back"
+          leftSection={<ArrowsInLineHorizontal size={16} />}
+          disabled={!canOutAndBack}
+          onClick={onOutAndBack}
+        >
+          Out and back
+        </Menu.Item>
+        {(onToggleClipMode || onToggleStress) && <Menu.Divider />}
+        {onToggleClipMode && (
+          <Menu.Item
+            data-testid="rb2-more-clip"
+            leftSection={<Scissors size={16} />}
+            rightSection={clipMode ? <Check size={14} /> : null}
+            onClick={onToggleClipMode}
+          >
+            Clip a spur
+          </Menu.Item>
+        )}
+        {onToggleStress && (
+          <Menu.Item
+            data-testid="rb2-more-traffic"
+            leftSection={<TrafficSignal size={16} />}
+            rightSection={stressActive ? <Check size={14} /> : null}
+            onClick={onToggleStress}
+          >
+            Colour by traffic
+          </Menu.Item>
+        )}
+        <Menu.Item
+          data-testid="rb2-more-units"
+          leftSection={<Ruler size={16} />}
+          onClick={onToggleUnits}
+        >
+          {unitsImperial ? 'Use kilometres' : 'Use miles'}
+        </Menu.Item>
+        <Menu.Divider />
+        <Menu.Item
+          data-testid="rb2-more-clear"
+          leftSection={<Trash size={16} />}
+          disabled={!canClear}
+          onClick={onClear}
+          style={{ color: canClear ? RB2.coral : undefined }}
+        >
+          Clear route
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+
   return (
     <Box
-      data-testid="rb2-mobile-edit-bar"
-      style={{ display: 'flex', alignItems: 'stretch', gap: 6, width: '100%', pointerEvents: 'none' }}
+      data-testid={desktop ? 'rb2-desktop-edit-bar' : 'rb2-mobile-edit-bar'}
+      style={{
+        display: 'flex',
+        alignItems: 'stretch',
+        gap: 6,
+        width: '100%',
+        pointerEvents: 'none',
+        // Desktop: the summary wraps under the tools rather than off the map.
+        flexWrap: desktop ? 'wrap' : 'nowrap',
+      }}
     >
       <Box style={{ ...cardStyle, display: 'flex', flexShrink: 0 }}>
-        <IconButton label="Undo" testid="rb2-undo-button" disabled={!canUndo} onClick={onUndo}>
+        <IconButton
+          label="Undo"
+          shortcut={desktop ? '⌘Z' : undefined}
+          size={size}
+          testid="rb2-undo-button"
+          disabled={!canUndo}
+          onClick={onUndo}
+        >
           <ArrowUUpLeft size={20} />
         </IconButton>
         <Box style={{ width: 1, backgroundColor: RB2.border }} />
-        <IconButton label="Redo" testid="rb2-redo-button" disabled={!canRedo} onClick={onRedo}>
+        <IconButton
+          label="Redo"
+          shortcut={desktop ? '⌘⇧Z' : undefined}
+          size={size}
+          testid="rb2-redo-button"
+          disabled={!canRedo}
+          onClick={onRedo}
+        >
           <ArrowUUpRight size={20} />
         </IconButton>
       </Box>
@@ -137,7 +260,7 @@ export function MobileEditBar({
               ...cardStyle,
               minWidth: 0,
               flex: '0 1 auto',
-              height: 44,
+              height: size,
               padding: '0 10px',
               display: 'flex',
               alignItems: 'center',
@@ -194,118 +317,40 @@ export function MobileEditBar({
         </Menu.Dropdown>
       </Menu>
 
-      <Box style={{ flex: 1 }} />
-
-      <Menu position="bottom-end" withinPortal shadow="md" radius={0} width={240}>
-        <Menu.Target>
-          <UnstyledButton
-            data-testid="rb2-more-menu"
-            aria-label="More route tools"
-            style={{
-              ...cardStyle,
-              width: 44,
-              height: 44,
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: RB2.textPrimary,
-            }}
-          >
-            <DotsThree size={22} weight="bold" />
-          </UnstyledButton>
-        </Menu.Target>
-        <Menu.Dropdown>
-          <Menu.Item
-            data-testid="rb2-more-reverse"
-            leftSection={<ArrowsLeftRight size={16} />}
-            disabled={!canReverse}
-            onClick={onReverse}
-          >
-            Reverse direction
-          </Menu.Item>
-          <Menu.Item
-            data-testid="rb2-more-close-loop"
-            leftSection={<ArrowUDownLeft size={16} />}
-            disabled={!canCloseLoop}
-            onClick={onCloseLoop}
-          >
-            Back to start
-          </Menu.Item>
-          <Menu.Item
-            data-testid="rb2-more-out-and-back"
-            leftSection={<ArrowsInLineHorizontal size={16} />}
-            disabled={!canOutAndBack}
-            onClick={onOutAndBack}
-          >
-            Out and back
-          </Menu.Item>
-          {(onToggleClipMode || onToggleStress) && <Menu.Divider />}
-          {onToggleClipMode && (
-            <Menu.Item
-              data-testid="rb2-more-clip"
-              leftSection={<Scissors size={16} />}
-              rightSection={clipMode ? <Check size={14} /> : null}
-              onClick={onToggleClipMode}
-            >
-              Clip a spur
-            </Menu.Item>
-          )}
-          {onToggleStress && (
-            <Menu.Item
-              data-testid="rb2-more-traffic"
-              leftSection={<TrafficSignal size={16} />}
-              rightSection={stressActive ? <Check size={14} /> : null}
-              onClick={onToggleStress}
-            >
-              Colour by traffic
-            </Menu.Item>
-          )}
-          <Menu.Item
-            data-testid="rb2-more-units"
-            leftSection={<Ruler size={16} />}
-            onClick={onToggleUnits}
-          >
-            {unitsImperial ? 'Use kilometres' : 'Use miles'}
-          </Menu.Item>
-          <Menu.Divider />
-          <Menu.Item
-            data-testid="rb2-more-clear"
-            leftSection={<Trash size={16} />}
-            disabled={!canClear}
-            onClick={onClear}
-            style={{ color: canClear ? RB2.coral : undefined }}
-          >
-            Clear route
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
+      {desktop && moreMenu}
+      <Box style={{ flex: 1, minWidth: 0 }} />
+      {desktop ? trailing : moreMenu}
     </Box>
   );
 }
 
 function IconButton({
   label,
+  shortcut,
+  size = 44,
   testid,
   disabled,
   onClick,
   children,
 }: {
   label: string;
+  /** Desktop: named in a tooltip. */
+  shortcut?: string;
+  size?: number;
   testid: string;
   disabled: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
-  return (
+  const button = (
     <UnstyledButton
       data-testid={testid}
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
       style={{
-        width: 44,
-        height: 44,
+        width: size,
+        height: size,
         flexShrink: 0,
         display: 'flex',
         alignItems: 'center',
@@ -315,6 +360,13 @@ function IconButton({
     >
       {children}
     </UnstyledButton>
+  );
+  return shortcut ? (
+    <Tooltip label={`${label} (${shortcut})`} position="bottom" withinPortal disabled={disabled}>
+      {button}
+    </Tooltip>
+  ) : (
+    button
   );
 }
 

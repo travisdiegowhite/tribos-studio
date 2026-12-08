@@ -9,10 +9,11 @@ import type { Coordinate } from '../../../../types/geo';
 const easeTo = vi.fn();
 const fitBounds = vi.fn();
 const getZoom = vi.fn(() => 12);
+const getContainer = vi.fn(() => document.createElement('div'));
 
 function fakeRef(): RefObject<MapRef | null> {
   return {
-    current: { getMap: () => ({ easeTo, fitBounds, getZoom }) } as unknown as MapRef,
+    current: { getMap: () => ({ easeTo, fitBounds, getZoom, getContainer }) } as unknown as MapRef,
   };
 }
 
@@ -67,15 +68,38 @@ describe('MapControls', () => {
     expect(easeTo).toHaveBeenCalledWith(expect.objectContaining({ bearing: 0, pitch: 0 }));
   });
 
-  it('fit-route is disabled without a route and fits bounds with one', () => {
+  it('fit-route shows only with a route, and fits it past the overlays', () => {
     const { unmount } = renderControls({ routeGeometry: null });
-    expect(screen.getByTestId('rb2-fit-route')).toBeDisabled();
+    expect(screen.queryByTestId('rb2-fit-route')).not.toBeInTheDocument();
     unmount();
 
     fitBounds.mockClear();
     renderControls({ routeGeometry: ROUTE });
     fireEvent.click(screen.getByTestId('rb2-fit-route'));
     expect(fitBounds).toHaveBeenCalledTimes(1);
+    const [bounds, opts] = fitBounds.mock.calls[0];
+    expect(bounds).toEqual([
+      [-105.1, 40.0],
+      [-105.0, 40.1],
+    ]);
+    // Per-side padding from mapFitPadding, not one number for every edge.
+    expect(opts.padding).toEqual(expect.objectContaining({ top: expect.any(Number), right: expect.any(Number) }));
+  });
+
+  it('shows the compass only once the map is rotated or tilted', () => {
+    const { unmount } = renderControls();
+    expect(screen.queryByTestId('rb2-compass')).not.toBeInTheDocument();
+    unmount();
+    renderControls({ pitch: 40 });
+    expect(screen.getByTestId('rb2-compass')).toBeInTheDocument();
+  });
+
+  it('marks the buttons as covering the map\'s right edge on desktop, not on a phone', () => {
+    const { unmount } = renderControls();
+    expect(screen.getByTestId('rb2-map-control-buttons')).toHaveAttribute('data-map-inset', 'right');
+    unmount();
+    renderControls({ isMobile: true });
+    expect(screen.getByTestId('rb2-map-control-buttons')).not.toHaveAttribute('data-map-inset');
   });
 
   it('geolocate calls onGeolocate when no location, eases to it when known', () => {
@@ -170,5 +194,49 @@ describe('MapControls on a phone', () => {
     unmount();
     renderControls({ isMobile: true, routeGeometry: ROUTE });
     expect(screen.getByTestId('rb2-fit-route')).toBeInTheDocument();
+  });
+});
+
+describe('MapControls on a short desktop map', () => {
+  function renderInMap(height: number) {
+    const parent = document.createElement('div');
+    Object.defineProperty(parent, 'clientHeight', { value: height });
+    document.body.appendChild(parent);
+    return render(
+      <MantineProvider>
+        <MapControls
+          mapRef={fakeRef()}
+          bearing={0}
+          pitch={0}
+          latitude={40}
+          zoom={12}
+          routeGeometry={ROUTE}
+          userLocation={null}
+          onGeolocate={vi.fn()}
+          basemapId="dark"
+          onBasemapChange={vi.fn()}
+        />
+      </MantineProvider>,
+      { container: parent },
+    );
+  }
+
+  it('keeps everything on a tall map', () => {
+    renderInMap(600);
+    expect(screen.getByTestId('rb2-zoom-in')).toBeInTheDocument();
+    expect(screen.getByTestId('rb2-scale-bar')).toBeInTheDocument();
+  });
+
+  it('drops zoom (the wheel does it) so the stack stays inside the map', () => {
+    renderInMap(280);
+    expect(screen.queryByTestId('rb2-zoom-in')).not.toBeInTheDocument();
+    expect(screen.getByTestId('rb2-fit-route')).toBeInTheDocument();
+    expect(screen.getByTestId('rb2-scale-bar')).toBeInTheDocument();
+  });
+
+  it('drops the scale bar too on a very short map', () => {
+    renderInMap(200);
+    expect(screen.queryByTestId('rb2-scale-bar')).not.toBeInTheDocument();
+    expect(screen.getByTestId('rb2-basemap-menu')).toBeInTheDocument();
   });
 });

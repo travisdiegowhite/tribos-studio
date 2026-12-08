@@ -46,6 +46,7 @@ import type { Coordinate } from '../../../types/geo';
 import type { MapController, UseMapInteractionReturn } from '../../../hooks/route-builder';
 import { nearestInsertIndex } from './lineInsert';
 import { MapControls } from './MapControls';
+import { followMapContainer, type ResizableMap } from './mapResize';
 
 const DEFAULT_STYLE = BASEMAP_STYLES[0].style;
 
@@ -220,6 +221,19 @@ export function Map({
   const cameraRef = useRef(camera);
 
   const hasLine = !!routeGeometry && routeGeometry.coordinates.length >= 2;
+
+  // The canvas follows the map's box (mapbox-gl only watches the window).
+  const routeCoordsRef = useRef<Coordinate[] | null>(null);
+  routeCoordsRef.current = routeGeometry?.coordinates ?? null;
+  const stopFollowRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopFollowRef.current?.(), []);
+  const handleLoad = useCallback(() => {
+    map.registerMap(mapRef.current as unknown as MapController);
+    const m = mapRef.current?.getMap?.() as unknown as ResizableMap | undefined;
+    stopFollowRef.current?.();
+    stopFollowRef.current = m ? followMapContainer(m, () => routeCoordsRef.current) : null;
+  }, [map]);
+
   const interactiveIds = useMemo(() => {
     const ids = [...(hasLine ? [ROUTE_HIT_LAYER_ID] : []), ...(imageryLayerId ? [imageryLayerId] : [])];
     return ids.length ? ids : undefined;
@@ -512,7 +526,7 @@ export function Map({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={endTouchLine}
       interactiveLayerIds={interactiveIds}
-      onLoad={() => map.registerMap(mapRef.current as unknown as MapController)}
+      onLoad={handleLoad}
       mapStyle={mapStyle as string}
       mapboxAccessToken={MAPBOX_TOKEN}
       style={{ width: '100%', height: '100%' }}

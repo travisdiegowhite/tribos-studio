@@ -57,6 +57,9 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const isMobile = useMediaQuery('(max-width: 768px)');
+  // Between the phone layout and ~1100px the tabs and the right-hand buttons
+  // ran into each other (the tabs were centred on their own): tighten both.
+  const compactNav = useMediaQuery('(max-width: 1099px)');
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   const { user, signOut } = useAuth();
   const consentPersisted = useRef(false);
@@ -158,13 +161,16 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
               style={{
                 maxWidth: fullWidth ? '100%' : 1200,
                 margin: '0 auto',
-                display: 'flex',
+                // Three columns, so the tabs stay centred when there's room
+                // and move over rather than overlap when there isn't.
+                display: 'grid',
+                gridTemplateColumns: '1fr auto 1fr',
                 alignItems: 'center',
-                justifyContent: 'space-between',
+                columnGap: 12,
               }}
             >
               {/* Left: wordmark */}
-              <Link to="/" style={{ textDecoration: 'none' }}>
+              <Link to="/" style={{ textDecoration: 'none', justifySelf: 'start' }}>
                 <Text
                   style={{
                     fontFamily: 'var(--font-display)',
@@ -181,7 +187,7 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
 
               {/* Center: Desktop navigation tabs */}
               {!isMobile && (
-                <Group gap={0} style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>
+                <Group gap={0} wrap="nowrap" style={{ gridColumn: 2, justifySelf: 'center' }}>
                   {NAV_ITEMS.map((item) => {
                     const active = isActive(item);
                     return (
@@ -203,7 +209,7 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
                             fontStretch: '75%',
                             fontSize: 16,
                             fontWeight: 800,
-                            padding: '8px 14px',
+                            padding: compactNav ? '8px 9px' : '8px 14px',
                             backgroundColor: active ? 'var(--color-accent)' : 'transparent',
                             color: active ? 'var(--tribos-on-accent)' : 'var(--color-nav-text)',
                             transition: 'color 150ms ease',
@@ -220,7 +226,7 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
               {/* Right: Notification bell + Avatar dropdown — or, for
                   guests (open route builder, no session), auth CTAs. */}
               {user ? (
-                <Group gap="sm">
+                <Group gap="sm" wrap="nowrap" style={{ gridColumn: 3, justifySelf: 'end' }}>
                   <NotificationBell
                     gearAlerts={gearAlerts}
                     onDismissAlert={dismissGearAlert}
@@ -237,19 +243,21 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
                   />
                 </Group>
               ) : (
-                <Group gap="sm">
+                <Group gap="sm" wrap="nowrap" style={{ gridColumn: 3, justifySelf: 'end' }}>
                   {!isMobile && (
                     <>
-                      <Button
-                        component={Link}
-                        to="/welcome"
-                        size="xs"
-                        variant="subtle"
-                        color="gray"
-                        style={{ color: 'var(--color-nav-text-muted)' }}
-                      >
-                        About
-                      </Button>
+                      {!compactNav && (
+                        <Button
+                          component={Link}
+                          to="/welcome"
+                          size="xs"
+                          variant="subtle"
+                          color="gray"
+                          style={{ color: 'var(--color-nav-text-muted)' }}
+                        >
+                          About
+                        </Button>
+                      )}
                       <Button
                         component={Link}
                         to="/auth"

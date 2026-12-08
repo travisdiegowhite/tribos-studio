@@ -49,3 +49,23 @@ describe('ChatDock', () => {
     expect(screen.getByText('Hello rider')).toBeInTheDocument();
   });
 });
+
+describe('ChatDock title bar', () => {
+  it('shows extra header content (the persona picker) beside the collapse button', () => {
+    render(
+      <MantineProvider>
+        <ChatDock
+          collapsed={false}
+          onCollapsedChange={vi.fn()}
+          messages={MESSAGES}
+          isProcessing={false}
+          exampleHint={[]}
+          showAfterRefuseHint={false}
+          onSubmit={vi.fn()}
+          headerExtra={<button type="button">Persona</button>}
+        />
+      </MantineProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Persona' })).toBeInTheDocument();
+  });
+});

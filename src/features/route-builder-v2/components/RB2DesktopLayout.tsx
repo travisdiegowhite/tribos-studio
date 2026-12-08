@@ -13,10 +13,12 @@
  * the top bar over it (edit toolbar, stats, persona), and chat are ever
  * permanently on screen.
  *
- * Everything pinned to the top of the map goes through the one `topBar`
- * slot, so the page lays it out in normal flow and pieces can't land on top
- * of each other. (The toolbar used to be centred on its own while the stats
- * card sat top-left, and at common widths they overlapped.)
+ * Everything pinned over the map goes through the one `topBar` slot, so the
+ * page lays it out in normal flow and pieces can't land on top of each
+ * other. (The toolbar used to be centred on its own while the stats card sat
+ * top-left, and at common widths they overlapped.) The slot is the map's box
+ * less a 12px margin, and the map region clips: a tall card scrolls inside
+ * the map instead of running down over the elevation dock.
  *
  * Pure presentational: every region is a slot. Business logic stays in the
  * page. Mobile uses a different layout entirely (handled by the page).
@@ -73,7 +75,7 @@ export function RB2DesktopLayout({
           height: '100%',
         }}
       >
-        <Box style={{ flex: 1, position: 'relative', minHeight: 0 }}>
+        <Box style={{ flex: 1, position: 'relative', minHeight: 0, overflow: 'hidden' }}>
           {mapArea}
           {topBar && (
             <Box
@@ -83,8 +85,11 @@ export function RB2DesktopLayout({
                 top: 12,
                 left: 12,
                 right: 12,
+                bottom: 12,
                 zIndex: 25,
                 pointerEvents: 'none',
+                display: 'flex',
+                flexDirection: 'column',
               }}
             >
               {topBar}

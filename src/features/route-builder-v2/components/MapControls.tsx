@@ -3,14 +3,20 @@
  *
  * A bottom-right stack matching the RB2 design language (sharp, borderRadius 0,
  * RB2 tokens) rather than Mapbox's default chrome. Provides zoom +/-, a compass
- * that rotates with the map bearing (click to reset bearing + pitch to north/
- * flat), fit-to-route, geolocate/recenter, a basemap switcher, and a scale bar.
+ * once the map is rotated (click to reset bearing + pitch to north/flat),
+ * fit-to-route once there is a route, geolocate/recenter, a basemap switcher,
+ * and a scale bar.
+ *
+ * On a short map the stack drops what the rider can do another way (zoom: the
+ * scroll wheel; the scale bar) rather than run up past the map's top edge
+ * and under the toolbar. On desktop the buttons are marked as covering the
+ * map's right edge, so fitting a route keeps it clear of them.
  *
  * Rendered inside <Map> so it can drive the real `mapRef.getMap()`. The page
  * owns the persisted basemap id + the geolocation data and passes them down.
  */
 
-import { type RefObject } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Box, Loader, Menu, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { Compass, Crosshair, MapTrifold, Minus, Path, Plus } from '@phosphor-icons/react';
 import type { MapRef } from 'react-map-gl';
@@ -19,6 +25,12 @@ import { mobileBarBottom } from './MobileControlSheet';
 import { BASEMAP_STYLES } from '../../../components/RouteBuilder';
 import { calculateScale } from './mapScale';
 import type { Coordinate } from '../../../types/geo';
+import { coordsBounds, mapFitPadding, MAP_INSET_ATTR } from '../../../utils/mapFitPadding';
+
+/** Below this map height (px) the desktop stack drops the zoom buttons. */
+export const SHORT_MAP_PX = 320;
+/** Below this it drops the scale bar too. */
+export const VERY_SHORT_MAP_PX = 240;
 
 export interface MapControlsProps {
   mapRef: RefObject<MapRef | null>;
@@ -58,6 +70,21 @@ export function MapControls({
   const isRotated = Math.abs(bearing) > 0.5 || pitch > 1;
   const hasRoute = (routeGeometry?.coordinates?.length ?? 0) > 1;
 
+  // How tall the map is, so the stack fits inside it (0 = not laid out yet).
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [mapHeight, setMapHeight] = useState(0);
+  useEffect(() => {
+    const parent = rootRef.current?.parentElement;
+    if (!parent || typeof ResizeObserver === 'undefined') return;
+    const read = () => setMapHeight(parent.clientHeight);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(parent);
+    return () => ro.disconnect();
+  }, []);
+  const shortMap = !isMobile && mapHeight > 0 && mapHeight < SHORT_MAP_PX;
+  const veryShortMap = !isMobile && mapHeight > 0 && mapHeight < VERY_SHORT_MAP_PX;
+
   const zoomBy = (delta: number) => {
     const m = getMapbox(mapRef);
     if (m) m.easeTo({ zoom: m.getZoom() + delta, duration: 200 });
@@ -70,24 +97,15 @@ export function MapControls({
   const fitRoute = () => {
     const m = getMapbox(mapRef);
     const coords = routeGeometry?.coordinates;
-    if (!m || !coords || coords.length < 2) return;
-    let minLng = Infinity;
-    let minLat = Infinity;
-    let maxLng = -Infinity;
-    let maxLat = -Infinity;
-    for (const [lng, lat] of coords) {
-      if (lng < minLng) minLng = lng;
-      if (lat < minLat) minLat = lat;
-      if (lng > maxLng) maxLng = lng;
-      if (lat > maxLat) maxLat = lat;
-    }
-    m.fitBounds(
-      [
-        [minLng, minLat],
-        [maxLng, maxLat],
-      ],
-      { padding: 60, duration: 500, maxZoom: 16 },
-    );
+    const bounds = coords && coords.length >= 2 ? coordsBounds(coords) : null;
+    if (!m || !bounds) return;
+    // Pad past the toolbar, stats and these buttons, so the route lands in
+    // the part of the map nothing is drawn over.
+    m.fitBounds(bounds, {
+      padding: mapFitPadding(m.getContainer?.()),
+      duration: 500,
+      maxZoom: 16,
+    });
   };
 
   const recenterUser = () => {
@@ -106,6 +124,7 @@ export function MapControls({
 
   return (
     <Box
+      ref={rootRef}
       data-testid="rb2-map-controls"
       style={{
         position: 'absolute',
@@ -126,6 +145,9 @@ export function MapControls({
     >
       <Box
         data-testid="rb2-map-control-buttons"
+        // Desktop: a fitted route stays clear of the buttons. A phone is too
+        // narrow to give up that width; its route fits above the bottom bar.
+        {...(isMobile ? null : { [MAP_INSET_ATTR]: 'right' })}
         // Stop control interactions from reaching the map's click/drag handlers.
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
@@ -140,8 +162,9 @@ export function MapControls({
       >
         {/* Phones pinch to zoom, so the stack there is only what a gesture
             can't do: back to north (once rotated), fit the route, find me,
-            the basemap. Six buttons ran down most of the visible map. */}
-        {!isMobile && (
+            the basemap. Six buttons ran down most of the visible map. A short
+            desktop map drops zoom too: the scroll wheel does it. */}
+        {!isMobile && !shortMap && (
           <>
             <CtrlButton label="Zoom in" testid="rb2-zoom-in" onClick={() => zoomBy(1)}>
               <Plus size={18} />
@@ -153,28 +176,25 @@ export function MapControls({
             <Divider />
           </>
         )}
-        {(!isMobile || isRotated) && (
+        {/* Only once there's a rotation to undo: a compass reading "north"
+            was a button that did nothing. */}
+        {isRotated && (
           <>
             <CtrlButton
-              label={isRotated ? 'Reset to north' : 'Facing north'}
+              label="Reset to north"
               testid="rb2-compass"
               onClick={resetNorth}
               iconStyle={{ transform: `rotate(${-bearing}deg)`, transition: 'transform 0.15s ease-out' }}
-              color={isRotated ? RB2.teal : undefined}
+              color={RB2.teal}
             >
               <Compass size={20} />
             </CtrlButton>
             <Divider />
           </>
         )}
-        {(!isMobile || hasRoute) && (
+        {hasRoute && (
           <>
-            <CtrlButton
-              label="Fit route in view"
-              testid="rb2-fit-route"
-              onClick={fitRoute}
-              disabled={!hasRoute}
-            >
+            <CtrlButton label="Fit route in view" testid="rb2-fit-route" onClick={fitRoute}>
               <Path size={18} />
             </CtrlButton>
             <Divider />
@@ -219,30 +239,32 @@ export function MapControls({
       </Box>
 
       {/* Scale bar */}
-      <Box
-        data-testid="rb2-scale-bar"
-        style={{
-          backgroundColor: RB2.cardBg,
-          border: `1px solid ${RB2.border}`,
-          padding: '3px 8px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'flex-end',
-          gap: 2,
-        }}
-      >
-        <Text
+      {!veryShortMap && (
+        <Box
+          data-testid="rb2-scale-bar"
           style={{
-            fontFamily: RB2_FONT.mono,
-            fontSize: 10,
-            color: RB2.textSecondary,
-            letterSpacing: '0.04em',
+            backgroundColor: RB2.cardBg,
+            border: `1px solid ${RB2.border}`,
+            padding: '3px 8px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-end',
+            gap: 2,
           }}
         >
-          {scale.value} {scale.unit}
-        </Text>
-        <Box style={{ width: scale.width, height: 3, backgroundColor: RB2.textSecondary }} />
-      </Box>
+          <Text
+            style={{
+              fontFamily: RB2_FONT.mono,
+              fontSize: 10,
+              color: RB2.textSecondary,
+              letterSpacing: '0.04em',
+            }}
+          >
+            {scale.value} {scale.unit}
+          </Text>
+          <Box style={{ width: scale.width, height: 3, backgroundColor: RB2.textSecondary }} />
+        </Box>
+      )}
     </Box>
   );
 }

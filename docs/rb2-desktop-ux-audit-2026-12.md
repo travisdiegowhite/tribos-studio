@@ -11,6 +11,83 @@ three phases have shipped. It covers the desktop branch of
 - `ElevationDock` sits under the map;
 - `ChatDock` is on the right.
 
+## Status (2026-12-08): phases 1 and 2 shipped
+
+Measured the same way after the change (same seeded loop, same windows):
+
+| Window | Map box before | Map box after | Route hidden before | after |
+|---|---|---|---|---|
+| 1536×730 | 1128×336 | 1128×634 | 8% | 0% |
+| 1280×600 | 872×206 | 872×504 | 11% | 0% |
+| 1512×860 | 1104×466 | 1104×564 | 31% | 0% |
+| 1920×910 | 1512×516 | 1512×606 | 6% | 0% |
+| 1180×690 | 772×296 | 1084×594 | 59% | 0% |
+| 940×970 | 532×576 | 844×657 | 0% | 0% |
+
+- **The canvas.** Before, it was stale at every size: it was drawn to the
+  window's height and ran under the elevation dock. It now matches its box
+  at every size.
+- **Free map.** Overlays now leave 92–96% of the map free with a route
+  loaded, up from 57–87%.
+- **No collisions.** Nothing overlaps and nothing is truncated at any size.
+
+Where the build differs from the proposal below:
+
+- **Top bar.** It reuses `MobileEditBar` with `variant="desktop"`:
+  - 36 px controls, with the keyboard shortcut in each tooltip;
+  - the ⋯ menu beside the mode chip;
+  - `DesktopRouteSummary` on the right end.
+- **The summary.**
+  - The stats line opens the full stats card.
+  - A target chip appears when the route misses the rider's target.
+  - The comfort chip shows or hides the comfort check.
+  - Save sits at the end.
+- **`EditToolbar` is deleted.** Its profile lists moved to
+  `routeProfileOptions.ts`.
+- **The hint** shows only once there's a route (or in freehand). Before
+  that, the empty-state card says what to do. After the first edit it
+  hides for good (`rb2.desktopEditHintSeen.v1`).
+- **The elevation dock.**
+  - The chart is 16% of the window's height, held between 96 and 160 px
+    (`chartHeightForWindow`).
+  - The climbs sit beside the chart when the dock is at least 900 px wide.
+    Narrower, they're behind a "Climbs (N)" toggle.
+  - Below 760 px of window height the dock starts collapsed. The collapsed
+    bar shows the climbing total and the sparkline.
+  - The chart and the legend use the map's grade bands (`GRADE_BANDS` in
+    `elevationGrade.ts`, from `routeGradient.js`).
+- **Fit route.** `src/utils/mapFitPadding.ts` pads each side by the
+  overlays marked `data-map-inset`, plus 40 px. It then scales the padding
+  down so at least 40% of each axis stays free, because Mapbox ignores a fit
+  that over-pads. It's used by `useMapInteraction.fitBounds`, the Fit route
+  button and the refit after a resize. Phones mark their top column and
+  bottom sheet the same way.
+- **Resizing.** `followMapContainer` (`mapResize.ts`) resizes the canvas
+  with its box. If the route was fully in view and no longer fits, it fits
+  it again.
+- **Map controls.**
+  - The compass shows only when the map is rotated, and Fit route only when
+    there's a route.
+  - Below a 320 px map the zoom buttons go. Below 240 px the scale bar goes
+    too.
+- **Narrow windows.** Below 1200 px wide:
+  - the chat starts closed;
+  - opening the generate form opens the chat, since the form lives there;
+  - rail panels float over the map.
+- **The app header** is a three-column grid, so the nav can't run into the
+  logo or the account buttons. Below 1100 px the About link hides and the
+  tabs tighten.
+
+Still open:
+
+- **Floating panels cover the route** on narrow windows: 33% at 1180×690
+  and 42% at 940×970. That's the price of not squeezing the map.
+- **Phase 3 isn't done.** The rail still has thirteen icons. Some targets
+  are still under 24 px:
+  - the 23 px chat chips;
+  - the 18 px dock toggle;
+  - the road inspector's retry and close buttons.
+
 ## Method
 
 **Window sizes.** These come from PostHog: desktop `$pageview`s on `/ride*`
@@ -328,7 +405,7 @@ desktop rider sees on every route, and it's a few lines.
   and call `getMap().resize()`. `react-map-gl` 7.1 doesn't do this either.
 - **Shared toolbar.** `EditToolbar` is shared with nothing on phones any
   more (phones use `MobileEditBar`). Its desktop replacement can reuse
-  `MobileEditBar`'s mode chip and ⋯ menu.
+  `MobileEditBar`'s mode chip and ⋯ menu. (Done: `EditToolbar` is deleted.)
 - **The sparkline.** `ElevationSparkline.tsx`, from the phone peek, is the
   collapsed dock's sparkline.
 - **What wasn't measured:**

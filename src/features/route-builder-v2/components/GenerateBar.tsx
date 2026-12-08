@@ -145,13 +145,33 @@ export function GenerateBar({
       >
         <Box style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
           <Sparkle size={14} color={RB2.teal} weight="duotone" />
+          {/* Named, so the empty map's "open NEW ROUTE" points at something
+              that says so: the summary alone read as a setting. */}
+          {!expanded && (
+            <Text
+              component="span"
+              data-testid="rb2-generate-bar-label"
+              style={{
+                fontFamily: RB2_FONT.mono,
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: RB2.textPrimary,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              New route
+            </Text>
+          )}
           <Text
             style={{
               fontFamily: RB2_FONT.heading,
               fontSize: 13,
               fontWeight: 600,
               letterSpacing: '0.04em',
-              color: RB2.textPrimary,
+              color: expanded ? RB2.textPrimary : RB2.textSecondary,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
