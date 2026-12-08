@@ -20,12 +20,12 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Text } from '@mantine/core';
+import { Box, Text, UnstyledButton } from '@mantine/core';
 import { RB2, RB2_FONT } from './brand';
 import { convertDistance } from '../../../utils/units.jsx';
 import { cueColor, type WorkoutCue } from '../overlay/intervalOverlay';
 import {
-  GRADE_RAMP,
+  GRADE_BANDS,
   GRADE_RAMP_MAX_PCT,
   computeGradeSegmentation,
   gradeToColor,
@@ -57,6 +57,14 @@ export interface ElevationPanelProps {
   onInspectKm?: (km: number) => void;
   /** Labelled bands across the chart, e.g. the days of a multi-day split. */
   bands?: ChartBand[] | null;
+  /** Chart height in px (default 72 on phones, 112 otherwise). */
+  chartHeightPx?: number;
+  /**
+   * Where the climbs list goes: under the chart (default), beside it (wide
+   * desktop docks), or behind a "Climbs (N)" toggle (narrow ones), so the
+   * list doesn't make the dock taller than the window can spare.
+   */
+  climbsLayout?: 'below' | 'side' | 'toggle';
 }
 
 export interface ChartBand {
@@ -151,6 +159,16 @@ interface Scales {
   toY: (m: number) => number;
 }
 
+/** Total climbing (m) along a profile: the sum of every rise, as the chart's header shows it. */
+export function profileGainM(profile: readonly ElevationPoint[]): number {
+  let gainM = 0;
+  for (let i = 1; i < profile.length; i++) {
+    const delta = profile[i].elevation_m - profile[i - 1].elevation_m;
+    if (delta > 0) gainM += delta;
+  }
+  return gainM;
+}
+
 function buildScales(profile: ElevationPoint[]): Scales {
   let minElev = Infinity;
   let maxElev = -Infinity;
@@ -233,9 +251,12 @@ export function ElevationPanel({
   onSelectRange,
   onInspectKm,
   bands = null,
+  chartHeightPx: chartHeightOverride,
+  climbsLayout = 'below',
 }: ElevationPanelProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [climbsOpen, setClimbsOpen] = useState(false);
 
   const scales = useMemo(
     () => (profile && profile.length >= 2 ? buildScales(profile) : null),
@@ -287,7 +308,7 @@ export function ElevationPanel({
     });
   }, [profile, scales, segmentation]);
 
-  const chartHeightPx = isMobile ? 72 : 112;
+  const chartHeightPx = chartHeightOverride ?? (isMobile ? 72 : 112);
 
   // Altitude gridlines/labels at clean values in the display unit. Every
   // tick draws a gridline, but labels thin out when the rendered gap gets
@@ -438,6 +459,70 @@ export function ElevationPanel({
   const hoverY = hoverPoint ? scales.toY(hoverPoint.elevation_m) : 0;
   const hoverGradePct = hoverIdx != null && segmentation ? segmentation.gradesPct[hoverIdx] : null;
   const maxGradePct = segmentation ? segmentation.maxPct : 0;
+  const side = climbsLayout === 'side' && listedClimbs.length > 0;
+  const climbsToggle = climbsLayout === 'toggle' && listedClimbs.length > 0;
+
+  const climbsList =
+    listedClimbs.length > 0 ? (
+      <Box
+        data-testid="rb2-elevation-climbs"
+        data-layout={side ? 'side' : 'below'}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 2,
+          ...(side
+            ? {
+                // Beside the chart, as tall as it, scrolling if the list is longer.
+                width: 'clamp(220px, 30%, 340px)',
+                flexShrink: 0,
+                maxHeight: chartHeightPx + 44,
+                overflowY: 'auto',
+                borderLeft: `1px solid ${RB2.border}`,
+                paddingLeft: 12,
+              }
+            : { marginTop: 6 }),
+        }}
+      >
+        {listedClimbs.map((c) => {
+          const label = `${climbLabel(c.category)} · ${distLabel(c.length_km, isImperial)} at ${c.avg_grade_pct.toFixed(1)}% · ↑ ${elevLabel(c.gain_m, isImperial)} · from ${distLabel(c.start_km, isImperial)}`;
+          return (
+            <Box
+              key={`${c.start_km}-${c.end_km}`}
+              component={onSelectClimb ? 'button' : 'div'}
+              type={onSelectClimb ? 'button' : undefined}
+              onClick={onSelectClimb ? () => onSelectClimb(c.start_km, c.end_km) : undefined}
+              onMouseEnter={() => onHoverKm?.(c.start_km)}
+              onMouseLeave={() => onHoverKm?.(null)}
+              style={{
+                ...AXIS_LABEL_STYLE,
+                fontSize: 11,
+                color: RB2.textSecondary,
+                textAlign: 'left',
+                background: 'none',
+                border: 0,
+                padding: '1px 0',
+                cursor: onSelectClimb ? 'pointer' : 'default',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span
+                aria-hidden
+                style={{ width: 8, height: 8, background: MAP_PALETTE.route, display: 'inline-block', flexShrink: 0 }}
+              />
+              {label}
+            </Box>
+          );
+        })}
+        {climbs.length > listedClimbs.length && (
+          <Text component="span" style={{ ...AXIS_LABEL_STYLE, fontSize: 10 }}>
+            and {climbs.length - listedClimbs.length} smaller
+          </Text>
+        )}
+      </Box>
+    ) : null;
 
   return (
     <Box
@@ -451,353 +536,338 @@ export function ElevationPanel({
         width: isMobile || fillWidth ? '100%' : 320,
       }}
     >
-      <Box
-        style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          justifyContent: 'space-between',
-          marginBottom: 4,
-        }}
-      >
-        <Text
-          style={{
-            fontFamily: RB2_FONT.mono,
-            fontSize: 10,
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-            color: RB2.textTertiary,
-          }}
-        >
-          Elevation
-        </Text>
-        <Text
-          style={{
-            fontFamily: RB2_FONT.mono,
-            fontSize: 10,
-            letterSpacing: '0.08em',
-            color: RB2.textSecondary,
-          }}
-        >
-          {hoverPoint
-            ? `${distLabel(hoverPoint.distance_km, isImperial)} · ${elevLabel(hoverPoint.elevation_m, isImperial)}${hoverGradePct != null ? ` · ${hoverGradePct.toFixed(1)}%` : ''}`
-            : `↑ ${elevLabel(scales.gainM, isImperial)}${maxGradePct >= 1 ? ` · max ${Math.round(maxGradePct)}%` : ''}`}
-        </Text>
-      </Box>
-
-      <Box style={{ position: 'relative' }}>
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-          preserveAspectRatio="none"
-          width="100%"
-          height={chartHeightPx}
-          onPointerMove={handlePointerMove}
-          onPointerLeave={handlePointerLeave}
-          onPointerDown={handlePointerDown}
-          onPointerUp={handlePointerUp}
-          style={{ display: 'block', touchAction: 'none', cursor: 'crosshair' }}
-          role="img"
-          aria-label={`Elevation profile, ${Math.round(isImperial ? convertDistance.mToFt(scales.gainM) : scales.gainM)} ${isImperial ? 'feet' : 'meters'} of climbing over ${isImperial ? convertDistance.kmToMiles(scales.totalKm).toFixed(1) : formatKm(scales.totalKm)} ${isImperial ? 'miles' : 'kilometers'}`}
-        >
-          <g data-testid="rb2-elevation-grade-bands">
-            {gradeBands.map((band, i) => (
-              <path key={i} d={band.d} fill={band.color} stroke="none" />
-            ))}
-          </g>
-          {/* Hairline altitude gridlines, over the bands so they read on any fill. */}
-          <g>
-            {yTicks.map((t, i) => (
-              <line
-                key={i}
-                x1={0}
-                y1={t.y}
-                x2={VIEW_W}
-                y2={t.y}
-                stroke="rgba(20, 20, 16, 0.10)"
-                strokeWidth={1}
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </g>
-          {bands && bands.length > 1 && (
-            <g data-testid="rb2-elevation-day-bands">
-              {bands.map((b, i) => {
-                const x1 = scales.toX(Math.max(0, Math.min(b.start_km, scales.totalKm)));
-                const x2 = scales.toX(Math.max(0, Math.min(b.end_km, scales.totalKm)));
-                if (x2 - x1 <= 0) return null;
-                return (
-                  <g key={i}>
-                    <rect x={x1} y={0} width={x2 - x1} height={VIEW_H} fill={MAP_PALETTE.ink} fillOpacity={i % 2 === 0 ? 0.04 : 0.09} stroke="none" />
-                    {i > 0 && (
-                      <line x1={x1} y1={0} x2={x1} y2={VIEW_H} stroke={MAP_PALETTE.ink} strokeOpacity={0.55} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
-                    )}
-                  </g>
-                );
-              })}
-            </g>
-          )}
-          {cues && cues.length > 0 && (
-            <g data-testid="rb2-elevation-interval-bands">
-              {cues.map((cue, i) => {
-                const x1 = scales.toX(Math.max(0, Math.min(cue.startDistance, scales.totalKm)));
-                const x2 = scales.toX(Math.max(0, Math.min(cue.endDistance, scales.totalKm)));
-                const w = x2 - x1;
-                if (w <= 0) return null;
-                return (
-                  <rect
-                    key={i}
-                    x={x1}
-                    y={0}
-                    width={w}
-                    height={VIEW_H}
-                    fill={cueColor(cue.zone)}
-                    fillOpacity={0.18}
-                    stroke="none"
-                  />
-                );
-              })}
-            </g>
-          )}
-          {climbs.length > 0 && (
-            <g data-testid="rb2-elevation-climb-bars">
-              {climbs.map((c, i) => {
-                const x1 = scales.toX(Math.max(0, Math.min(c.start_km, scales.totalKm)));
-                const x2 = scales.toX(Math.max(0, Math.min(c.end_km, scales.totalKm)));
-                if (x2 - x1 <= 0) return null;
-                return (
-                  <rect
-                    key={i}
-                    x={x1}
-                    y={0}
-                    width={x2 - x1}
-                    height={c.category ? 6 : 3}
-                    fill={MAP_PALETTE.route}
-                    stroke="none"
-                  />
-                );
-              })}
-            </g>
-          )}
-          {section && (
-            <rect
-              data-testid="rb2-elevation-selection"
-              x={scales.toX(section.start_km)}
-              y={0}
-              width={Math.max(1, scales.toX(section.end_km) - scales.toX(section.start_km))}
-              height={VIEW_H}
-              fill={RB2.textPrimary}
-              fillOpacity={0.12}
-              stroke="none"
-            />
-          )}
-          <path
-            d={linePath}
-            fill="none"
-            stroke={RB2.textSecondary}
-            strokeWidth={2}
-            vectorEffect="non-scaling-stroke"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-          {hoverPoint && (
-            <g>
-              <line
-                x1={hoverX}
-                y1={0}
-                x2={hoverX}
-                y2={VIEW_H}
-                stroke={RB2.textSecondary}
-                strokeWidth={1}
-                vectorEffect="non-scaling-stroke"
-              />
-              <circle cx={hoverX} cy={hoverY} r={4} fill={RB2.cardBg} stroke={RB2.textSecondary} strokeWidth={2} />
-            </g>
-          )}
-        </svg>
-
-        {/* Day labels for a multi-day split (HTML, like the altitude labels). */}
-        {bands && bands.length > 1 &&
-          bands.map((b, i) => (
-            <Text
-              key={`band-${i}`}
-              data-testid="rb2-elevation-day-label"
-              style={{
-                position: 'absolute',
-                top: 2,
-                left: `calc(${(Math.max(0, b.start_km) / scales.totalKm) * 100}% + 3px)`,
-                fontFamily: RB2_FONT.mono,
-                fontSize: 9,
-                fontWeight: 700,
-                color: RB2.textSecondary,
-                pointerEvents: 'none',
-              }}
-            >
-              {b.label}
-            </Text>
-          ))}
-
-        {/* Altitude tick labels — HTML overlay (SVG text would stretch with
-            preserveAspectRatio="none"). Sit just above their gridline. */}
-        {yTicks.map((t, i) =>
-          t.showLabel ? (
-            <Text
-              key={i}
-              component="span"
-              style={{
-                ...AXIS_LABEL_STYLE,
-                fontSize: 8,
-                position: 'absolute',
-                left: 3,
-                top: `${(t.y / VIEW_H) * 100}%`,
-                transform: 'translateY(-100%)',
-                lineHeight: 1.2,
-                padding: '0 3px',
-                backgroundColor: 'rgba(255, 255, 255, 0.55)',
-                pointerEvents: 'none',
-              }}
-            >
-              {i === yTicks.length - 1 ? `${t.label}${isImperial ? 'ft' : 'm'}` : t.label}
-            </Text>
-          ) : null,
-        )}
-      </Box>
-
-      {/* Distance axis. */}
-      <Box style={{ position: 'relative', height: 12, marginTop: 2 }}>
-        <Text component="span" style={{ ...AXIS_LABEL_STYLE, position: 'absolute', left: 0 }}>
-          0
-        </Text>
-        {xTicks.map((t, i) => (
-          <Text
-            key={i}
-            component="span"
-            style={{
-              ...AXIS_LABEL_STYLE,
-              position: 'absolute',
-              left: `${t.pct}%`,
-              transform: 'translateX(-50%)',
-            }}
-          >
-            {t.label}
-          </Text>
-        ))}
-        <Text component="span" style={{ ...AXIS_LABEL_STYLE, position: 'absolute', right: 0 }}>
-          {distLabel(scales.totalKm, isImperial)}
-        </Text>
-      </Box>
-
-      {/* Grade scale legend (desktop only — the hover readout carries grade
-          on mobile). */}
-      {!isMobile && (
-        <Box
-          data-testid="rb2-elevation-grade-legend"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            gap: 8,
-            marginTop: 3,
-          }}
-        >
-          <Text
-            component="span"
-            style={{ ...AXIS_LABEL_STYLE, letterSpacing: '0.08em', textTransform: 'uppercase' }}
-          >
-            Grade %
-          </Text>
-          <Text component="span" style={AXIS_LABEL_STYLE}>
-            0
-          </Text>
+      <Box style={{ display: side ? 'flex' : 'block', gap: 16, alignItems: 'flex-start' }}>
+        <Box style={{ flex: 1, minWidth: 0 }}>
           <Box
             style={{
-              width: 110,
-              height: 7,
-              border: '1px solid rgba(20, 20, 16, 0.12)',
-              background: `linear-gradient(to right, ${GRADE_RAMP.map(
-                (s) => `${s.color} ${(s.pct / GRADE_RAMP_MAX_PCT) * 100}%`,
-              ).join(', ')})`,
+              display: 'flex',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+              marginBottom: 4,
             }}
-          />
-          <Text component="span" style={AXIS_LABEL_STYLE}>
-            {GRADE_RAMP_MAX_PCT}+
-          </Text>
-        </Box>
-      )}
-
-      {section && (
-        <Box
-          data-testid="rb2-elevation-section"
-          style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}
-        >
-          <Text component="span" style={{ ...AXIS_LABEL_STYLE, fontSize: 11, color: RB2.textPrimary }}>
-            {distLabel(section.start_km, isImperial)}–{distLabel(section.end_km, isImperial)} ·{' '}
-            {distLabel(section.distance_km, isImperial)} · ↑ {elevLabel(section.gain_m, isImperial)} · ↓{' '}
-            {elevLabel(section.loss_m, isImperial)} · avg {section.avg_grade_pct.toFixed(1)}%
-            {section.max_grade_pct >= 1 ? ` · max ${Math.round(section.max_grade_pct)}%` : ''}
-          </Text>
-          {onSelectRange && (
-            <Box
-              component="button"
-              type="button"
-              onClick={() => onSelectRange(section.start_km, section.end_km)}
-              style={{ ...AXIS_LABEL_STYLE, fontSize: 11, background: 'none', border: 0, padding: 0, textDecoration: 'underline', cursor: 'pointer', color: RB2.textPrimary }}
-            >
-              Show on map
-            </Box>
-          )}
-          <Box
-            component="button"
-            type="button"
-            aria-label="Clear selection"
-            onClick={() => setSelection(null)}
-            style={{ ...AXIS_LABEL_STYLE, fontSize: 12, background: 'none', border: 0, padding: 0, cursor: 'pointer' }}
           >
-            ✕
-          </Box>
-        </Box>
-      )}
-
-      {listedClimbs.length > 0 && (
-        <Box data-testid="rb2-elevation-climbs" style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {listedClimbs.map((c) => {
-            const label = `${climbLabel(c.category)} · ${distLabel(c.length_km, isImperial)} at ${c.avg_grade_pct.toFixed(1)}% · ↑ ${elevLabel(c.gain_m, isImperial)} · from ${distLabel(c.start_km, isImperial)}`;
-            return (
-              <Box
-                key={`${c.start_km}-${c.end_km}`}
-                component={onSelectClimb ? 'button' : 'div'}
-                type={onSelectClimb ? 'button' : undefined}
-                onClick={onSelectClimb ? () => onSelectClimb(c.start_km, c.end_km) : undefined}
-                onMouseEnter={() => onHoverKm?.(c.start_km)}
-                onMouseLeave={() => onHoverKm?.(null)}
+            <Box style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <Text
                 style={{
-                  ...AXIS_LABEL_STYLE,
-                  fontSize: 11,
-                  color: RB2.textSecondary,
-                  textAlign: 'left',
-                  background: 'none',
-                  border: 0,
-                  padding: '1px 0',
-                  cursor: onSelectClimb ? 'pointer' : 'default',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
+                  fontFamily: RB2_FONT.mono,
+                  fontSize: 10,
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                  color: RB2.textTertiary,
                 }}
               >
-                <span
-                  aria-hidden
-                  style={{ width: 8, height: 8, background: MAP_PALETTE.route, display: 'inline-block', flexShrink: 0 }}
-                />
-                {label}
-              </Box>
-            );
-          })}
-          {climbs.length > listedClimbs.length && (
-            <Text component="span" style={{ ...AXIS_LABEL_STYLE, fontSize: 10 }}>
-              and {climbs.length - listedClimbs.length} smaller
+                Elevation
+              </Text>
+              {climbsToggle && (
+                <UnstyledButton
+                  data-testid="rb2-elevation-climbs-toggle"
+                  aria-expanded={climbsOpen}
+                  onClick={() => setClimbsOpen((o) => !o)}
+                  style={{
+                    fontFamily: RB2_FONT.mono,
+                    fontSize: 10,
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    color: RB2.textPrimary,
+                    textDecoration: 'underline',
+                    textUnderlineOffset: 2,
+                  }}
+                >
+                  Climbs ({climbs.length})
+                </UnstyledButton>
+              )}
+            </Box>
+            <Text
+              style={{
+                fontFamily: RB2_FONT.mono,
+                fontSize: 10,
+                letterSpacing: '0.08em',
+                color: RB2.textSecondary,
+              }}
+            >
+              {hoverPoint
+                ? `${distLabel(hoverPoint.distance_km, isImperial)} · ${elevLabel(hoverPoint.elevation_m, isImperial)}${hoverGradePct != null ? ` · ${hoverGradePct.toFixed(1)}%` : ''}`
+                : `↑ ${elevLabel(scales.gainM, isImperial)}${maxGradePct >= 1 ? ` · max ${Math.round(maxGradePct)}%` : ''}`}
             </Text>
+          </Box>
+
+          <Box style={{ position: 'relative' }}>
+            <svg
+              ref={svgRef}
+              viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+              preserveAspectRatio="none"
+              width="100%"
+              height={chartHeightPx}
+              onPointerMove={handlePointerMove}
+              onPointerLeave={handlePointerLeave}
+              onPointerDown={handlePointerDown}
+              onPointerUp={handlePointerUp}
+              style={{ display: 'block', touchAction: 'none', cursor: 'crosshair' }}
+              role="img"
+              aria-label={`Elevation profile, ${Math.round(isImperial ? convertDistance.mToFt(scales.gainM) : scales.gainM)} ${isImperial ? 'feet' : 'meters'} of climbing over ${isImperial ? convertDistance.kmToMiles(scales.totalKm).toFixed(1) : formatKm(scales.totalKm)} ${isImperial ? 'miles' : 'kilometers'}`}
+            >
+              <g data-testid="rb2-elevation-grade-bands">
+                {gradeBands.map((band, i) => (
+                  <path key={i} d={band.d} fill={band.color} stroke="none" />
+                ))}
+              </g>
+              {/* Hairline altitude gridlines, over the bands so they read on any fill. */}
+              <g>
+                {yTicks.map((t, i) => (
+                  <line
+                    key={i}
+                    x1={0}
+                    y1={t.y}
+                    x2={VIEW_W}
+                    y2={t.y}
+                    stroke="rgba(20, 20, 16, 0.10)"
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </g>
+              {bands && bands.length > 1 && (
+                <g data-testid="rb2-elevation-day-bands">
+                  {bands.map((b, i) => {
+                    const x1 = scales.toX(Math.max(0, Math.min(b.start_km, scales.totalKm)));
+                    const x2 = scales.toX(Math.max(0, Math.min(b.end_km, scales.totalKm)));
+                    if (x2 - x1 <= 0) return null;
+                    return (
+                      <g key={i}>
+                        <rect x={x1} y={0} width={x2 - x1} height={VIEW_H} fill={MAP_PALETTE.ink} fillOpacity={i % 2 === 0 ? 0.04 : 0.09} stroke="none" />
+                        {i > 0 && (
+                          <line x1={x1} y1={0} x2={x1} y2={VIEW_H} stroke={MAP_PALETTE.ink} strokeOpacity={0.55} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+                        )}
+                      </g>
+                    );
+                  })}
+                </g>
+              )}
+              {cues && cues.length > 0 && (
+                <g data-testid="rb2-elevation-interval-bands">
+                  {cues.map((cue, i) => {
+                    const x1 = scales.toX(Math.max(0, Math.min(cue.startDistance, scales.totalKm)));
+                    const x2 = scales.toX(Math.max(0, Math.min(cue.endDistance, scales.totalKm)));
+                    const w = x2 - x1;
+                    if (w <= 0) return null;
+                    return (
+                      <rect
+                        key={i}
+                        x={x1}
+                        y={0}
+                        width={w}
+                        height={VIEW_H}
+                        fill={cueColor(cue.zone)}
+                        fillOpacity={0.18}
+                        stroke="none"
+                      />
+                    );
+                  })}
+                </g>
+              )}
+              {climbs.length > 0 && (
+                <g data-testid="rb2-elevation-climb-bars">
+                  {climbs.map((c, i) => {
+                    const x1 = scales.toX(Math.max(0, Math.min(c.start_km, scales.totalKm)));
+                    const x2 = scales.toX(Math.max(0, Math.min(c.end_km, scales.totalKm)));
+                    if (x2 - x1 <= 0) return null;
+                    return (
+                      <rect
+                        key={i}
+                        x={x1}
+                        y={0}
+                        width={x2 - x1}
+                        height={c.category ? 6 : 3}
+                        fill={MAP_PALETTE.route}
+                        stroke="none"
+                      />
+                    );
+                  })}
+                </g>
+              )}
+              {section && (
+                <rect
+                  data-testid="rb2-elevation-selection"
+                  x={scales.toX(section.start_km)}
+                  y={0}
+                  width={Math.max(1, scales.toX(section.end_km) - scales.toX(section.start_km))}
+                  height={VIEW_H}
+                  fill={RB2.textPrimary}
+                  fillOpacity={0.12}
+                  stroke="none"
+                />
+              )}
+              <path
+                d={linePath}
+                fill="none"
+                stroke={RB2.textSecondary}
+                strokeWidth={2}
+                vectorEffect="non-scaling-stroke"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              {hoverPoint && (
+                <g>
+                  <line
+                    x1={hoverX}
+                    y1={0}
+                    x2={hoverX}
+                    y2={VIEW_H}
+                    stroke={RB2.textSecondary}
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <circle cx={hoverX} cy={hoverY} r={4} fill={RB2.cardBg} stroke={RB2.textSecondary} strokeWidth={2} />
+                </g>
+              )}
+            </svg>
+
+            {/* Day labels for a multi-day split (HTML, like the altitude labels). */}
+            {bands && bands.length > 1 &&
+              bands.map((b, i) => (
+                <Text
+                  key={`band-${i}`}
+                  data-testid="rb2-elevation-day-label"
+                  style={{
+                    position: 'absolute',
+                    top: 2,
+                    left: `calc(${(Math.max(0, b.start_km) / scales.totalKm) * 100}% + 3px)`,
+                    fontFamily: RB2_FONT.mono,
+                    fontSize: 9,
+                    fontWeight: 700,
+                    color: RB2.textSecondary,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  {b.label}
+                </Text>
+              ))}
+
+            {/* Altitude tick labels — HTML overlay (SVG text would stretch with
+                preserveAspectRatio="none"). Sit just above their gridline. */}
+            {yTicks.map((t, i) =>
+              t.showLabel ? (
+                <Text
+                  key={i}
+                  component="span"
+                  style={{
+                    ...AXIS_LABEL_STYLE,
+                    fontSize: 8,
+                    position: 'absolute',
+                    left: 3,
+                    top: `${(t.y / VIEW_H) * 100}%`,
+                    transform: 'translateY(-100%)',
+                    lineHeight: 1.2,
+                    padding: '0 3px',
+                    backgroundColor: 'rgba(255, 255, 255, 0.55)',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  {i === yTicks.length - 1 ? `${t.label}${isImperial ? 'ft' : 'm'}` : t.label}
+                </Text>
+              ) : null,
+            )}
+          </Box>
+
+          {/* Distance axis. */}
+          <Box style={{ position: 'relative', height: 12, marginTop: 2 }}>
+            <Text component="span" style={{ ...AXIS_LABEL_STYLE, position: 'absolute', left: 0 }}>
+              0
+            </Text>
+            {xTicks.map((t, i) => (
+              <Text
+                key={i}
+                component="span"
+                style={{
+                  ...AXIS_LABEL_STYLE,
+                  position: 'absolute',
+                  left: `${t.pct}%`,
+                  transform: 'translateX(-50%)',
+                }}
+              >
+                {t.label}
+              </Text>
+            ))}
+            <Text component="span" style={{ ...AXIS_LABEL_STYLE, position: 'absolute', right: 0 }}>
+              {distLabel(scales.totalKm, isImperial)}
+            </Text>
+          </Box>
+
+          {/* Grade scale legend (desktop only — the hover readout carries grade
+              on mobile). */}
+          {!isMobile && (
+            <Box
+              data-testid="rb2-elevation-grade-legend"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 8,
+                marginTop: 3,
+              }}
+            >
+              <Text
+                component="span"
+                style={{ ...AXIS_LABEL_STYLE, letterSpacing: '0.08em', textTransform: 'uppercase' }}
+              >
+                Grade %
+              </Text>
+              {/* The map's bands, so the legend reads for the gradient line too. */}
+              <Text component="span" style={AXIS_LABEL_STYLE}>
+                −8
+              </Text>
+              <Box style={{ display: 'flex', border: '1px solid rgba(20, 20, 16, 0.12)' }}>
+                {GRADE_BANDS.map((band) => (
+                  <Box
+                    key={band.label}
+                    title={`${band.label} grade`}
+                    style={{ width: 16, height: 7, backgroundColor: band.color }}
+                  />
+                ))}
+              </Box>
+              <Text component="span" style={AXIS_LABEL_STYLE}>
+                {GRADE_RAMP_MAX_PCT}+
+              </Text>
+            </Box>
+          )}
+
+          {section && (
+            <Box
+              data-testid="rb2-elevation-section"
+              style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}
+            >
+              <Text component="span" style={{ ...AXIS_LABEL_STYLE, fontSize: 11, color: RB2.textPrimary }}>
+                {distLabel(section.start_km, isImperial)}–{distLabel(section.end_km, isImperial)} ·{' '}
+                {distLabel(section.distance_km, isImperial)} · ↑ {elevLabel(section.gain_m, isImperial)} · ↓{' '}
+                {elevLabel(section.loss_m, isImperial)} · avg {section.avg_grade_pct.toFixed(1)}%
+                {section.max_grade_pct >= 1 ? ` · max ${Math.round(section.max_grade_pct)}%` : ''}
+              </Text>
+              {onSelectRange && (
+                <Box
+                  component="button"
+                  type="button"
+                  onClick={() => onSelectRange(section.start_km, section.end_km)}
+                  style={{ ...AXIS_LABEL_STYLE, fontSize: 11, background: 'none', border: 0, padding: 0, textDecoration: 'underline', cursor: 'pointer', color: RB2.textPrimary }}
+                >
+                  Show on map
+                </Box>
+              )}
+              <Box
+                component="button"
+                type="button"
+                aria-label="Clear selection"
+                onClick={() => setSelection(null)}
+                style={{ ...AXIS_LABEL_STYLE, fontSize: 12, background: 'none', border: 0, padding: 0, cursor: 'pointer' }}
+              >
+                ✕
+              </Box>
+            </Box>
           )}
         </Box>
-      )}
+        {side && climbsList}
+      </Box>
+      {!side && (climbsLayout === 'below' || climbsOpen) && climbsList}
     </Box>
   );
 }

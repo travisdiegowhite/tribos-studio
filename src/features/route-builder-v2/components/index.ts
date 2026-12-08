@@ -4,7 +4,6 @@ export { RB2DesktopLayout } from './RB2DesktopLayout';
 export { ControlRail, type RailItem } from './ControlRail';
 export { ChatDock } from './ChatDock';
 export { GenerateBar, type GenerateBarHandle } from './GenerateBar';
-export { EditToolbar } from './EditToolbar';
 export { ClipConfirmCard } from './ClipConfirmCard';
 export { EditReviewCard } from './EditReviewCard';
 export { ElevationDock } from './ElevationDock';
@@ -36,6 +35,7 @@ export { DiscoverPanel } from './DiscoverPanel';
 export { RaceDetailsCard } from './RaceDetailsCard';
 export { RB2, RB2_FONT } from './brand';
 export { MobileEditBar } from './MobileEditBar';
+export { DesktopRouteSummary } from './DesktopRouteSummary';
 export { MobileRoutePeek, peekHasProfile } from './MobileRoutePeek';
 export {
   MOBILE_BAR_VAR,

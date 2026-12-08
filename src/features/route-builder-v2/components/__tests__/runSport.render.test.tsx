@@ -3,7 +3,7 @@ import { MantineProvider } from '@mantine/core';
 import { describe, it, expect, vi } from 'vitest';
 import { StatsOverlay, formatPace } from '../StatsOverlay';
 import { LayerToggles, type LayerVisibilityState } from '../LayerToggles';
-import { EditToolbar } from '../EditToolbar';
+import { MobileEditBar } from '../MobileEditBar';
 
 const visibility: LayerVisibilityState = {
   surface: false,
@@ -70,16 +70,29 @@ describe('run sport rendering (multisport phase 2)', () => {
   it('the edit toolbar offers run profiles for a run', () => {
     render(
       <MantineProvider>
-        <EditToolbar
+        <MobileEditBar
+          variant="desktop"
           canUndo={false}
           canRedo={false}
           onUndo={vi.fn()}
           onRedo={vi.fn()}
+          snapEnabled
+          onSetSnap={vi.fn()}
           routeProfile="trail_run"
           onChangeProfile={vi.fn()}
+          onReverse={vi.fn()}
+          canReverse={false}
+          onCloseLoop={vi.fn()}
+          canCloseLoop={false}
+          onOutAndBack={vi.fn()}
+          canOutAndBack={false}
+          unitsImperial={false}
+          onToggleUnits={vi.fn()}
+          onClear={vi.fn()}
+          canClear={false}
         />
       </MantineProvider>,
     );
-    expect(screen.getByTestId('rb2-profile-menu')).toHaveAttribute('aria-label', 'Routing profile: Trail');
+    expect(screen.getByTestId('rb2-mode-chip')).toHaveTextContent('Trail');
   });
 });

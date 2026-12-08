@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
-import { ElevationDock } from '../ElevationDock';
+import { ElevationDock, chartHeightForWindow, CHART_MAX_PX, CHART_MIN_PX } from '../ElevationDock';
 import type { ElevationPoint } from '../../../../hooks/route-builder';
 
 const PROFILE: ElevationPoint[] = [
@@ -46,5 +46,20 @@ describe('ElevationDock', () => {
     fireEvent.click(screen.getByTestId('rb2-elevation-dock-toggle'));
     expect(screen.getByTestId('rb2-elevation-dock')).toBeInTheDocument();
     expect(screen.queryByTestId('rb2-elevation-panel')).toBeNull();
+  });
+});
+
+describe('ElevationDock sized to the window', () => {
+  it('scales the chart with the window height, within limits', () => {
+    expect(chartHeightForWindow(500)).toBe(CHART_MIN_PX);
+    expect(chartHeightForWindow(860)).toBe(138);
+    expect(chartHeightForWindow(1400)).toBe(CHART_MAX_PX);
+  });
+
+  it('shows the climbing total and the silhouette when collapsed', () => {
+    render(<Harness initialCollapsed />);
+    expect(screen.getByTestId('rb2-elevation-dock-gain')).toHaveTextContent('↑ 50 m');
+    expect(screen.getByTestId('rb2-elevation-sparkline')).toBeInTheDocument();
+    expect(screen.getByTestId('rb2-elevation-dock-toggle')).toHaveAccessibleName(/50 m of climbing/);
   });
 });

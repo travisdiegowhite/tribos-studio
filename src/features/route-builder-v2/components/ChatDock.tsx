@@ -49,6 +49,8 @@ export interface ChatDockProps {
   /** Optional content rendered between the title bar and the message list
    *  (e.g. the GenerateBar chips). */
   header?: ReactNode;
+  /** Rendered in the title bar beside the collapse button (the persona picker). */
+  headerExtra?: ReactNode;
   /** Open width in px. */
   width?: number;
 }
@@ -74,6 +76,7 @@ export function ChatDock({
   onRetry,
   hydrated,
   header,
+  headerExtra,
   width = 360,
 }: ChatDockProps) {
   if (collapsed) {
@@ -165,17 +168,20 @@ export function ChatDock({
             Coach Chat
           </Text>
         </Box>
-        <UnstyledButton
-          data-testid="rb2-chat-dock-collapse"
-          onClick={() => {
-            onCollapsedChange(true);
-            trackRb2('chat_minimized', {});
-          }}
-          aria-label="Collapse coach chat"
-          style={{ padding: 4 }}
-        >
-          <CaretRight size={16} color={RB2.textInverse} />
-        </UnstyledButton>
+        <Box style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          {headerExtra}
+          <UnstyledButton
+            data-testid="rb2-chat-dock-collapse"
+            onClick={() => {
+              onCollapsedChange(true);
+              trackRb2('chat_minimized', {});
+            }}
+            aria-label="Collapse coach chat"
+            style={{ padding: 4 }}
+          >
+            <CaretRight size={16} color={RB2.textInverse} />
+          </UnstyledButton>
+        </Box>
       </Box>
       {header}
       <ChatBody

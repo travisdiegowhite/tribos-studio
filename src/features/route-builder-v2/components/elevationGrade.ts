@@ -2,78 +2,50 @@
  * elevationGrade — grade (steepness) segmentation for the RB2 elevation chart.
  *
  * Converts an elevation profile into contiguous runs of (quantized) grade
- * so the chart can paint the area under the terrain line as fine color
- * stripes, the way riders expect from RideWithGPS/Strava climb profiles —
- * but on the Tribos cool→warm ramp (brand teal → ochre gold → orange →
- * terracotta → coral red) instead of stock traffic-light colors: flats
- * and descents wear the calm brand primary, climbs heat up.
+ * so the chart can paint the area under the terrain line as fine colour
+ * stripes, the way riders expect from climb profiles.
  *
- * The ramp is a semantic-heat sequential scale: hue drifts warm with
- * steepness while lightness falls monotonically (anchor stops validated),
- * so the ordering survives red-green color-vision deficiency. Descents and
- * flats share the base color — the fill encodes *climbing* effort; the
- * terrain line itself already shows descent shape.
+ * The colours are the map's grade bands (`GRADE_COLORS` in
+ * src/utils/routeGradient.js): cyan descents, grey flats, magenta climbs
+ * deepening to ink past 12%. One gradient everywhere: the chart used to run
+ * its own teal → ochre → orange → red ramp, which put orange and red on the
+ * screen and disagreed with the gradient line on the map above it.
  */
 
 import type { ElevationPoint } from '../../../hooks/route-builder';
+import { GRADE_COLORS } from '../../../utils/routeGradient';
 
-export interface GradeRampStop {
-  /** Grade in % at which this stop's color applies exactly. */
-  pct: number;
+export interface GradeBand {
+  /** Grade in %: the band covers [min, max). */
+  min: number;
+  max: number;
   color: string;
+  label: string;
 }
 
-/**
- * Continuous ramp anchors, flat → steepest. Grades between stops blend
- * linearly, so even a rolling 2–4% route picks up visible warm tinting
- * instead of collapsing into one flat band. Descents share the flat color —
- * the fill encodes climbing effort.
- */
-export const GRADE_RAMP: readonly GradeRampStop[] = [
-  { pct: 0.5, color: '#A0D6D0' },
-  { pct: 3, color: '#D2A730' },
-  { pct: 5.5, color: '#DE7F2C' },
-  { pct: 8.5, color: '#C9561E' },
-  { pct: 12, color: '#B03122' },
-] as const;
+/** The map's grade bands, steepest descent → steepest climb. */
+export const GRADE_BANDS: readonly GradeBand[] = GRADE_COLORS as GradeBand[];
 
-/** Top of the ramp — grades at/above this all take the steepest color. */
-export const GRADE_RAMP_MAX_PCT = GRADE_RAMP[GRADE_RAMP.length - 1].pct;
+/** Grades beyond ± this all take the end colours; runs are clamped here. */
+export const GRADE_RAMP_MAX_PCT = 12;
 
-function lerpChannel(a: number, b: number, t: number): number {
-  return Math.round(a + (b - a) * t);
-}
-
-function lerpHex(a: string, b: string, t: number): string {
-  const ai = parseInt(a.slice(1), 16);
-  const bi = parseInt(b.slice(1), 16);
-  const r = lerpChannel((ai >> 16) & 0xff, (bi >> 16) & 0xff, t);
-  const g = lerpChannel((ai >> 8) & 0xff, (bi >> 8) & 0xff, t);
-  const bl = lerpChannel(ai & 0xff, bi & 0xff, t);
-  return `#${((r << 16) | (g << 8) | bl).toString(16).padStart(6, '0').toUpperCase()}`;
-}
-
-/** Band fill for a grade, interpolated along the earth ramp. */
+/** Band fill for a grade: the same colour the map's gradient line uses. */
 export function gradeToColor(gradePct: number): string {
-  if (gradePct <= GRADE_RAMP[0].pct) return GRADE_RAMP[0].color;
-  for (let i = 1; i < GRADE_RAMP.length; i++) {
-    const prev = GRADE_RAMP[i - 1];
-    const cur = GRADE_RAMP[i];
-    if (gradePct <= cur.pct) {
-      return lerpHex(prev.color, cur.color, (gradePct - prev.pct) / (cur.pct - prev.pct));
-    }
+  for (const band of GRADE_BANDS) {
+    if (gradePct >= band.min && gradePct < band.max) return band.color;
   }
-  return GRADE_RAMP[GRADE_RAMP.length - 1].color;
+  return GRADE_BANDS[GRADE_BANDS.length - 1].color;
 }
 
 /**
- * Snap a grade to 0.5% steps (clamped to the ramp) so adjacent segments
- * with near-identical grade merge into one band, giving the fine-striped
- * look without one SVG path per sample.
+ * Snap a grade to 0.5% steps (clamped to ±GRADE_RAMP_MAX_PCT) so adjacent
+ * segments with near-identical grade merge into one band, giving the
+ * fine-striped look without one SVG path per sample.
  */
 export function quantizeGradePct(gradePct: number): number {
-  const clamped = Math.max(0, Math.min(gradePct, GRADE_RAMP_MAX_PCT));
-  return Math.round(clamped * 2) / 2;
+  const clamped = Math.max(-GRADE_RAMP_MAX_PCT, Math.min(gradePct, GRADE_RAMP_MAX_PCT));
+  // `|| 0` turns -0 into 0.
+  return Math.round(clamped * 2) / 2 || 0;
 }
 
 export interface GradeRun {
@@ -81,7 +53,7 @@ export interface GradeRun {
   startIdx: number;
   /** Last profile index of the run (inclusive; shared with the next run). */
   endIdx: number;
-  /** Quantized grade of the run, in % (0 … GRADE_RAMP_MAX_PCT). */
+  /** Quantized grade of the run, in % (±GRADE_RAMP_MAX_PCT). */
   gradePct: number;
 }
 

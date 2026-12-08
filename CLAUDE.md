@@ -521,6 +521,20 @@ it ships.
 `layers/MapillaryLayer.tsx`) is hidden unless `VITE_MAPILLARY_TOKEN` (a
 public Mapillary client token) is set.
 
+**The map's box and its overlays (2026-12).** `docs/rb2-desktop-ux-audit-2026-12.md`.
+
+- **The canvas follows its box.** mapbox-gl resizes only on a window
+  resize, so `followMapContainer` (`mapResize.ts`, attached in `Map.tsx`
+  `onLoad`) watches the box.
+- **Fits go through `mapFitPadding`** (`src/utils/mapFitPadding.ts`). A
+  bare number puts the route under the top bar, the sheets or the dock.
+- **Mark new overlays.** Anything that sits on the map and covers the route
+  needs `data-map-inset="top|right|bottom|left"`, so fits land in the free
+  area. Mapbox silently ignores a fit whose padding exceeds the map;
+  `mapFitPadding` scales it down so that can't happen.
+- **Desktop and phones share the edit bar.** Both use `MobileEditBar`
+  (`variant="desktop"` on desktop); `EditToolbar` is gone.
+
 ### Race meetups (2026-12)
 
 `docs/race-meetups.md`. Migrations 145 (tables, RLS, functions) and 146

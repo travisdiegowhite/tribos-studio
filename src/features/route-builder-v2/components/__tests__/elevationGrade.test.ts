@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  GRADE_RAMP,
+  GRADE_BANDS,
   GRADE_RAMP_MAX_PCT,
   gradeToColor,
   quantizeGradePct,
@@ -8,6 +8,7 @@ import {
   niceTicks,
 } from '../elevationGrade';
 import type { ElevationPoint } from '../../../../hooks/route-builder';
+import { GRADE_COLORS } from '../../../../utils/routeGradient';
 
 /** Profile sampled every 100m: 1km flat, 1km at 5%, 1km at 12%. */
 function threeSectionProfile(): ElevationPoint[] {
@@ -26,39 +27,40 @@ function threeSectionProfile(): ElevationPoint[] {
 }
 
 describe('gradeToColor', () => {
-  it('gives descents and flats the base color', () => {
-    expect(gradeToColor(-12)).toBe(GRADE_RAMP[0].color);
-    expect(gradeToColor(0)).toBe(GRADE_RAMP[0].color);
-    expect(gradeToColor(0.5)).toBe(GRADE_RAMP[0].color);
-  });
-
-  it('returns the anchor color exactly at each ramp stop', () => {
-    for (const stop of GRADE_RAMP) {
-      expect(gradeToColor(stop.pct)).toBe(stop.color);
+  it('uses the map gradient line\'s colours, band for band', () => {
+    for (const band of GRADE_COLORS) {
+      const inside = Number.isFinite(band.min) ? band.min + 0.1 : band.max - 0.1;
+      expect(gradeToColor(inside)).toBe(band.color);
     }
   });
 
-  it('clamps to the steepest color above the ramp top', () => {
-    expect(gradeToColor(GRADE_RAMP_MAX_PCT + 10)).toBe(GRADE_RAMP[GRADE_RAMP.length - 1].color);
+  it('colours descents cyan, flats grey and steep climbs ink', () => {
+    expect(gradeToColor(-10)).toBe('#006DA8');
+    expect(gradeToColor(-5)).toBe('#00C2FF');
+    expect(gradeToColor(0)).toBe('#9C9CAA');
+    expect(gradeToColor(7)).toBe('#FF3DB8');
+    expect(gradeToColor(GRADE_RAMP_MAX_PCT + 10)).toBe('#0A0A14');
   });
 
-  it('blends between stops so gentle rollers still pick up tint', () => {
-    const flat = gradeToColor(0);
-    const gentle = gradeToColor(2);
-    const anchored = gradeToColor(3);
-    expect(gentle).not.toBe(flat);
-    expect(gentle).not.toBe(anchored);
-    expect(gentle).toMatch(/^#[0-9A-F]{6}$/);
+  it('has no orange or red in it', () => {
+    for (const band of GRADE_BANDS) {
+      const n = parseInt(band.color.slice(1), 16);
+      const [r, g, b] = [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+      // Orange and red: red well above both blue and green.
+      expect(r > b + 40 && r > g + 40 && b < 120).toBe(false);
+    }
   });
 });
 
 describe('quantizeGradePct', () => {
-  it('snaps to 0.5% steps and clamps to the ramp', () => {
-    expect(quantizeGradePct(-4)).toBe(0);
+  it('snaps to 0.5% steps and clamps to ± the ramp top', () => {
+    expect(quantizeGradePct(-4)).toBe(-4);
+    expect(quantizeGradePct(-0.2)).toBe(0);
     expect(quantizeGradePct(0.2)).toBe(0);
     expect(quantizeGradePct(2.3)).toBe(2.5);
     expect(quantizeGradePct(7.74)).toBe(7.5);
     expect(quantizeGradePct(25)).toBe(GRADE_RAMP_MAX_PCT);
+    expect(quantizeGradePct(-25)).toBe(-GRADE_RAMP_MAX_PCT);
   });
 });
 

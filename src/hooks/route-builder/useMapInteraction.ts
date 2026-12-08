@@ -24,6 +24,7 @@ import {
   resamplePositionsFromGeometry,
 } from './waypointResample';
 import type { Coordinate } from './types';
+import { coordsBounds, mapFitPadding, type FitPadding } from '../../utils/mapFitPadding';
 
 /** Viewport update debounce — too-frequent writes caused re-render jank in v1. */
 export const VIEWPORT_DEBOUNCE_MS = 500;
@@ -48,8 +49,10 @@ export interface MapController {
   flyTo: (opts: { center: [number, number]; zoom?: number; duration?: number }) => void;
   fitBounds: (
     bounds: [[number, number], [number, number]],
-    opts?: { padding?: number; duration?: number; maxZoom?: number },
+    opts?: { padding?: number | FitPadding; duration?: number; maxZoom?: number },
   ) => void;
+  /** The map's container element, so a fit can pad past what's drawn over it. */
+  getContainer?: () => HTMLElement;
 }
 
 export interface UseMapInteractionReturn {
@@ -173,26 +176,18 @@ export function useMapInteraction(): UseMapInteractionReturn {
   }, []);
 
   const fitBounds = useCallback((coords: Coordinate[]) => {
-    if (!coords || coords.length === 0) return;
-    let minLng = Infinity;
-    let minLat = Infinity;
-    let maxLng = -Infinity;
-    let maxLat = -Infinity;
-    for (const [lng, lat] of coords) {
-      if (lng < minLng) minLng = lng;
-      if (lat < minLat) minLat = lat;
-      if (lng > maxLng) maxLng = lng;
-      if (lat > maxLat) maxLat = lat;
-    }
+    const bounds = coordsBounds(coords);
+    if (!bounds) return;
+    const [[minLng, minLat], [maxLng, maxLat]] = bounds;
     const controller = mapControllerRef.current;
     if (controller) {
-      controller.fitBounds(
-        [
-          [minLng, minLat],
-          [maxLng, maxLat],
-        ],
-        { padding: 60, duration: 1000, maxZoom: 15 },
-      );
+      // Pad past the toolbar, stats and controls drawn over the map, so the
+      // route lands where the rider can see it.
+      controller.fitBounds(bounds, {
+        padding: mapFitPadding(controller.getContainer?.()),
+        duration: 1000,
+        maxZoom: 15,
+      });
     }
     // Mirror the center; the map's onMove settles the precise zoom after the
     // animation, so we keep the current zoom as an approximation.

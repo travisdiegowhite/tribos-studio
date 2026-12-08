@@ -142,6 +142,38 @@ describe('ElevationPanel climbs', () => {
     expect(end_km).toBeCloseTo(5, 0);
   });
 
+  it('puts the climbs behind a "Climbs (N)" toggle on a narrow dock', () => {
+    render(
+      <MantineProvider>
+        <ElevationPanel profile={CAT3} climbsLayout="toggle" />
+      </MantineProvider>,
+    );
+    expect(screen.queryByTestId('rb2-elevation-climbs')).toBeNull();
+    const toggle = screen.getByTestId('rb2-elevation-climbs-toggle');
+    expect(toggle).toHaveTextContent('Climbs (1)');
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('rb2-elevation-climbs')).toBeInTheDocument();
+  });
+
+  it('lists the climbs beside the chart on a wide dock', () => {
+    render(
+      <MantineProvider>
+        <ElevationPanel profile={CAT3} climbsLayout="side" />
+      </MantineProvider>,
+    );
+    expect(screen.getByTestId('rb2-elevation-climbs')).toHaveAttribute('data-layout', 'side');
+    expect(screen.queryByTestId('rb2-elevation-climbs-toggle')).toBeNull();
+  });
+
+  it('takes the chart height it is given', () => {
+    render(
+      <MantineProvider>
+        <ElevationPanel profile={CAT3} chartHeightPx={150} />
+      </MantineProvider>,
+    );
+    expect(screen.getByRole('img', { name: /Elevation profile/ })).toHaveAttribute('height', '150');
+  });
+
   it('shows no climb list on a flat route', () => {
     const flat: ElevationPoint[] = Array.from({ length: 30 }, (_, i) => ({ distance_km: i / 10, elevation_m: 1600 }));
     render(

@@ -343,9 +343,10 @@ export function ChatBody({
             <PaperPlaneRight size={14} color={RB2.textTertiary} />
           </UnstyledButton>
         </Box>
-        {/* On a phone, the edit chips above already say what to ask once
-            there's a route; a second row of examples costs the messages. */}
-        {exampleHint.length > 0 && !(compact && quickActions && quickActions.length > 0) && (
+        {/* One row of chips: once there's a route the edit chips above say
+            what to ask, and a second row of examples cost the messages their
+            room (on desktop too: two rows took ~120px of a 300px thread). */}
+        {exampleHint.length > 0 && !(quickActions && quickActions.length > 0) && (
           <ExampleChips
             data-testid="rb2-chat-examples-hint"
             items={exampleHint}

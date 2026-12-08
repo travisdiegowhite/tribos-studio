@@ -24,6 +24,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Box, Text, UnstyledButton } from '@mantine/core';
 import { X } from '@phosphor-icons/react';
 import { RB2, RB2_FONT } from './brand';
+import { MAP_INSET_ATTR } from '../../../utils/mapFitPadding';
 
 /** Peek row height. */
 export const MOBILE_PEEK_HEIGHT = 48;
@@ -149,6 +150,7 @@ export function MobileControlSheet({
       {active && (
         <Box
           data-testid="rb2-mobile-sheet-panel"
+          {...{ [MAP_INSET_ATTR]: 'bottom' }}
           data-size={size}
           style={{
             // Full takes everything under the edit row; half shows a band of map.
@@ -253,6 +255,7 @@ export function MobileControlSheet({
       {!active && peek && (
         <Box
           data-testid="rb2-mobile-peek"
+          {...{ [MAP_INSET_ATTR]: 'bottom' }}
           style={{
             height: peekHeight,
             flexShrink: 0,
@@ -271,6 +274,8 @@ export function MobileControlSheet({
       <Box
         role="tablist"
         aria-label="Route builder tools"
+        // A fitted route lands above the bar (and the sheet, when open).
+        {...{ [MAP_INSET_ATTR]: 'bottom' }}
         style={{
           height: MOBILE_TABS_HEIGHT,
           flexShrink: 0,

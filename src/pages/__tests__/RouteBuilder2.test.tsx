@@ -65,6 +65,9 @@ function renderPage(initialPath = '/route-builder-2') {
 
 describe('RouteBuilder2 (P1.3)', () => {
   beforeEach(() => {
+    // A wide desktop window: below 1200px the chat starts closed.
+    window.innerWidth = 1440;
+    window.innerHeight = 900;
     window.matchMedia =
       window.matchMedia ||
       ((query: string) => ({
@@ -110,6 +113,24 @@ describe('RouteBuilder2 (P1.3)', () => {
   it('renders the chat dock open by default on desktop', () => {
     renderPage();
     expect(screen.getByTestId('rb2-chat-dock')).toBeInTheDocument();
+  });
+
+  it('starts the chat closed on a narrow window, and opens it with the generate form', () => {
+    window.innerWidth = 1100;
+    renderPage();
+    expect(screen.getByTestId('rb2-chat-dock-rail')).toBeInTheDocument();
+    expect(screen.queryByTestId('rb2-chat-dock')).toBeNull();
+    // The persona picker is in the chat's title bar, not over the map.
+    expect(screen.queryByTestId('rb2-persona-dropdown')).toBeNull();
+    fireEvent.click(screen.getByTestId('rb2-chat-dock-expand'));
+    expect(screen.getByTestId('rb2-persona-dropdown')).toBeInTheDocument();
+  });
+
+  it('opens the chat when the generate form is opened from a workout on a narrow window', () => {
+    window.innerWidth = 1100;
+    renderPage('/route-builder-2?workoutId=test_workout');
+    expect(screen.getByTestId('rb2-chat-dock')).toBeInTheDocument();
+    expect(screen.getByTestId('rb2-generate-bar-toggle')).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('renders the empty state when there is no route', () => {

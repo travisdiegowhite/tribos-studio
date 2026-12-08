@@ -3,9 +3,11 @@
  *
  * Replaces the always-open ~352px control sidebar with a thin ~48px rail
  * of icon buttons (VS Code / Figma activity-bar pattern). Clicking an icon
- * opens a 320px flyout panel over the map's left edge; clicking the active
- * icon again (or the flyout's close button) dismisses it. At most one
- * flyout is open at a time, and the map keeps nearly its full width.
+ * opens a 320px flyout panel beside the rail; clicking the active icon again
+ * (or the flyout's close button) dismisses it. At most one flyout is open at
+ * a time. On a wide window the flyout takes its width from the map; with
+ * `floating` (narrow windows) it opens over the map's left edge instead, so
+ * the map doesn't drop to a strip.
  *
  * The rail is purely presentational chrome: each item supplies its own
  * panel content (Layers, Waypoints, Save/Load). Items can be disabled
@@ -35,6 +37,8 @@ export interface ControlRailProps {
   onOpenChange: (next: string | null) => void;
   railWidth?: number;
   panelWidth?: number;
+  /** Open the flyout over the content beside the rail instead of pushing it. */
+  floating?: boolean;
 }
 
 const RAIL_WIDTH = 48;
@@ -46,13 +50,22 @@ export function ControlRail({
   onOpenChange,
   railWidth = RAIL_WIDTH,
   panelWidth = PANEL_WIDTH,
+  floating = false,
 }: ControlRailProps) {
   const active = items.find((i) => i.id === openId && !i.disabled) ?? null;
 
   return (
     <Box
       data-testid="rb2-control-rail"
-      style={{ display: 'flex', flexDirection: 'row', height: '100%', flexShrink: 0 }}
+      style={{
+        display: 'flex',
+        flexDirection: 'row',
+        height: '100%',
+        flexShrink: 0,
+        position: floating ? 'relative' : undefined,
+        // Above the map's top bar (25) when the panel floats over it.
+        zIndex: floating ? 30 : undefined,
+      }}
     >
       {/* Icon rail */}
       <Box
@@ -141,10 +154,12 @@ export function ControlRail({
       {active?.panel && (
         <Box
           data-testid="rb2-rail-flyout"
+          data-floating={floating || undefined}
           style={{
             width: panelWidth,
             flexShrink: 0,
             height: '100%',
+            ...(floating ? { position: 'absolute', top: 0, left: railWidth } : null),
             backgroundColor: RB2.bgBase,
             borderRight: `1px solid ${RB2.border}`,
             display: 'flex',

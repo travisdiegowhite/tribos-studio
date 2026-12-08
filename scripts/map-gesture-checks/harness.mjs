@@ -125,24 +125,30 @@ export async function openBuilder(browser, devices, baseUrl, { phone }) {
  * Finds the route line on screen by its colour (#FF3DB8) and returns points
  * on it at 30%, 50% and 70% of its length, away from the end markers.
  * The search skips the UI above and below the map (the mobile edit bar,
- * hints, the desktop top-left column, the mobile peek), some of which
- * use the same magenta. The screenshot is decoded in the page, so this
- * needs no image library.
+ * hints, the desktop edit bar and the cards under it, the mobile peek, the
+ * desktop elevation dock), some of which use the same magenta. The
+ * screenshot is decoded in the page, so this needs no image library.
  */
 export async function findLine(page) {
   const { top, bottom } = await page.evaluate(() => {
     const bottomOf = (s) => document.querySelector(s)?.getBoundingClientRect().bottom ?? 0;
-    const peek = document.querySelector('[data-testid="rb2-mobile-sheet"] [data-testid="rb2-mobile-peek"]');
+    const topOf = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? window.innerHeight;
     return {
       top:
         Math.max(
           bottomOf('[data-testid="rb2-mobile-edit-bar"]'),
           bottomOf('[data-testid="rb2-freehand-hint"]'),
           bottomOf('[data-testid="rb2-mobile-edit-hint"]'),
-          bottomOf('[data-testid="rb2-desktop-top-left"]'),
+          bottomOf('[data-testid="rb2-desktop-edit-bar"]'),
+          bottomOf('[data-testid="rb2-desktop-cards-left"]'),
           60,
         ) + 4,
-      bottom: (peek?.getBoundingClientRect().top ?? window.innerHeight) - 2,
+      bottom:
+        Math.min(
+          topOf('[data-testid="rb2-mobile-sheet"] [data-testid="rb2-mobile-peek"]'),
+          topOf('[data-testid="rb2-elevation-dock"]'),
+          window.innerHeight,
+        ) - 2,
     };
   });
   const png = await page.screenshot({ scale: 'css' });

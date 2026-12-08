@@ -1,8 +1,9 @@
 /**
  * EmptyState — Route Builder 2.0 empty state.
  *
- * Shown when no route is loaded. Suggests the form panel or chat as
- * the entry point. For guests (who arrive from the landing page's
+ * Shown when no route is loaded (desktop). Names the two ways in: click the
+ * map, or the chat (its NEW ROUTE bar for a goal-based route, or a
+ * description). The copy names the bar the way it reads. For guests (who arrive from the landing page's
  * "Build a route" button or a direct link), it also carries the one-line
  * identity + "no account needed" reassurance, with a link back to the
  * landing page at /welcome for anyone who wants the full pitch.
@@ -10,7 +11,7 @@
 
 import { Box, Text } from '@mantine/core';
 import { Link } from 'react-router-dom';
-import { ArrowUpLeft } from '@phosphor-icons/react';
+import { ArrowUpRight } from '@phosphor-icons/react';
 import { RB2, RB2_FONT } from './brand';
 
 export interface EmptyStateProps {
@@ -57,7 +58,7 @@ export function EmptyState({ isGuest = false }: EmptyStateProps) {
           Tribos — AI route builder for cyclists
         </Text>
       )}
-      <ArrowUpLeft size={20} color={RB2.teal} weight="duotone" />
+      <ArrowUpRight size={20} color={RB2.teal} weight="duotone" />
       <Text
         style={{
           fontFamily: RB2_FONT.heading,
@@ -80,8 +81,8 @@ export function EmptyState({ isGuest = false }: EmptyStateProps) {
           lineHeight: 1.5,
         }}
       >
-        Click the map to drop waypoints and draw your own line — or open the
-        Generate panel for a goal-based route, or just describe it in the chat.
+        Click the map to drop waypoints and draw your own line — or open NEW
+        ROUTE in the chat for a goal-based route, or just describe the ride there.
       </Text>
       {isGuest && (
         <Text

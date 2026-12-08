@@ -44,3 +44,13 @@ describe('RB2DesktopLayout', () => {
     expect(screen.getByTestId('rb2-desktop-top-bar')).toHaveStyle({ pointerEvents: 'none' });
   });
 });
+
+describe('RB2DesktopLayout map region', () => {
+  it('keeps what is drawn over the map inside the map', () => {
+    renderLayout();
+    const slot = screen.getByTestId('rb2-desktop-top-bar');
+    // The slot is the map's box less a margin, and the map region clips it.
+    expect(slot).toHaveStyle({ top: '12px', bottom: '12px', left: '12px', right: '12px' });
+    expect(slot.parentElement).toHaveStyle({ overflow: 'hidden' });
+  });
+});

@@ -37,7 +37,6 @@ import {
   ControlRail,
   ChatDock,
   GenerateBar,
-  EditToolbar,
   ElevationDock,
   FormPanel,
   StatsOverlay,
@@ -58,6 +57,7 @@ import {
   EditReviewCard,
   MobileControlSheet,
   MobileEditBar,
+  DesktopRouteSummary,
   MobileRoutePeek,
   MOBILE_BAR_VAR,
   MOBILE_PEEK_HEIGHT,
@@ -130,6 +130,7 @@ import { useRoadInspector, type InspectSource } from '../hooks/route-builder/use
 import type { AiLimitCheck } from '../hooks/route-builder/useAIGeneration';
 import { LimitsMissCard, LimitsResultCard } from '../features/route-builder-v2/components/LimitsCards';
 import { geometryKey } from '../utils/wayTags';
+import { MAP_INSET_ATTR } from '../utils/mapFitPadding';
 import { useRoadCorrections } from '../hooks/route-builder/useRoadCorrections';
 import { useWindPlanner } from '../hooks/route-builder/useWindPlanner';
 import { useStagePlan } from '../hooks/route-builder/useStagePlan';
@@ -233,6 +234,8 @@ const STATIC_OPENING: ChatMessage = {
 
 export default function RouteBuilder2() {
   const isMobile = useMediaQuery('(max-width: 768px)');
+  // Desktop below NARROW_DESKTOP_PX: rail panels open over the map.
+  const narrowDesktop = useMediaQuery(`(max-width: ${NARROW_DESKTOP_PX - 1}px)`);
   const navigate = useNavigate();
   const { routeId: routeIdFromUrl } = useParams<{ routeId?: string }>();
   const { user } = useAuth() as { user: { id: string; created_at?: string } | null };
@@ -561,9 +564,20 @@ export default function RouteBuilder2() {
   } | null>(null);
   // Mobile: assistant replies that landed while the Coach tab was closed.
   const [chatUnread, setChatUnread] = useState(0);
-  // Desktop region collapse state.
-  const [chatCollapsed, setChatCollapsed] = useState(false);
-  const [elevationCollapsed, setElevationCollapsed] = useState(false);
+  // Desktop region collapse state. On a narrow window the chat starts closed
+  // (it took 360 of ~1100px, and the map was left a strip), and on a short
+  // one the elevation dock starts as its one-line bar.
+  const [chatCollapsed, setChatCollapsed] = useState(() => isNarrowDesktop());
+  const [elevationCollapsed, setElevationCollapsed] = useState(() => isShortDesktop());
+  // Desktop top bar: the full stats card and the comfort strip open from it.
+  const [statsDetailsOpen, setStatsDetailsOpen] = useState(false);
+  const [comfortOpen, setComfortOpen] = useState(false);
+  // The editing hint shows until the rider's first edit to a route.
+  const [editHintSeen, setEditHintSeen] = useLocalStorage<boolean>({
+    key: DESKTOP_EDIT_HINT_KEY,
+    defaultValue: false,
+    getInitialValueInEffect: false,
+  });
   // Desktop left-rail open flyout (layers | waypoints | save), null = closed.
   const [railOpenId, setRailOpenId] = useState<string | null>(null);
   // Incremented to tell RouteActionsPanel to open its Save modal (used by the
@@ -595,6 +609,11 @@ export default function RouteBuilder2() {
   // Auto-expand when seeded from a workout so the prefilled goal/duration
   // show, or when "build something new" was chosen just before a remount.
   const [generateExpanded, setGenerateExpanded] = useState(hasWorkout || arrivalInit.pendingNew);
+  // The generate form lives in the chat's header: whatever opens it opens the
+  // chat too, or on a narrow window (chat closed) it would open out of sight.
+  useEffect(() => {
+    if (generateExpanded && !isMobile) setChatCollapsed(false);
+  }, [generateExpanded, isMobile]);
 
   // Persona-voiced chat opener — fetched once per session. Falls back to
   // the static line on any error.
@@ -964,7 +983,6 @@ export default function RouteBuilder2() {
     setSnapToRoads(snap);
     trackRb2('snap_toggled', { snap_enabled: snap });
   };
-  const handleToggleSnap = () => handleSetSnap(!snapToRoads);
   const handleChangeProfile = (profile: string) => {
     setRouteProfile(profile);
     trackRb2('route_profile_changed', { profile });
@@ -2095,9 +2113,34 @@ export default function RouteBuilder2() {
   }, [selectedStageDay, stageDays.length]);
 
   // The map + its layers — shared by both layouts. Fills its container.
+  // The rider's own edits to a route on the map. The first one retires the
+  // desktop editing hint; adding the points that make the route doesn't.
+  const noteRouteEdit = () => {
+    if (hasRoute && !editHintSeen) setEditHintSeen(true);
+  };
+  const mapForView: typeof map = {
+    ...map,
+    handleMapClick: (coord) => {
+      noteRouteEdit();
+      return map.handleMapClick(coord);
+    },
+    handleWaypointDrag: (index, coord) => {
+      noteRouteEdit();
+      return map.handleWaypointDrag(index, coord);
+    },
+    handleAddWaypointAtClick: (coord, insertAt) => {
+      noteRouteEdit();
+      return map.handleAddWaypointAtClick(coord, insertAt);
+    },
+    handleRemoveWaypoint: (index) => {
+      noteRouteEdit();
+      return map.handleRemoveWaypoint(index);
+    },
+  };
+
   const mapElement = (
     <Map
-      map={map}
+      map={mapForView}
       routeGeometry={geometryForLayers}
       showRouteLine={
         !visibility.surface && !visibility.gradient && !(visibility.intervals && workoutCues)
@@ -2347,8 +2390,8 @@ export default function RouteBuilder2() {
     : hasUnsavedChanges
       ? 'unsaved'
       : 'saved';
-  // The card's measurements; desktop adds Save and Clear to it, while mobile
-  // keeps those in the bottom bar and the ⋯ menu.
+  // The card's measurements. Save and Clear live elsewhere: the desktop top
+  // bar and its ⋯ menu, the phone's bottom bar and ⋯ menu.
   const statsCardProps = {
     stats: shownStats,
     routeName,
@@ -2364,14 +2407,6 @@ export default function RouteBuilder2() {
     onFixTarget: targetStatus ? handleFixTarget : undefined,
     sport,
   };
-  const statsNode = shownStats ? (
-    <StatsOverlay
-      {...statsCardProps}
-      onClear={handleClearRoute}
-      onSave={() => void handleQuickSave()}
-      saveState={saveState}
-    />
-  ) : null;
 
   const comfortNode =
     hasRoute && !isRun ? (
@@ -2679,112 +2714,154 @@ export default function RouteBuilder2() {
                 items={isRun ? railItems.filter((i) => !RIDE_ONLY_RAIL_IDS.has(i.id)) : railItems}
                 openId={railOpenId}
                 onOpenChange={setRailOpenId}
+                floating={narrowDesktop}
               />
             }
             topBar={
-              // One flow, so nothing pinned over the map can land on anything
-              // else: on the left a column of the edit toolbar, what it's
-              // telling you, then the route's stats; on the right the persona.
-              // When the map is too narrow for both, the persona wraps below.
-              <Box style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 }}>
-                <Box
-                  data-testid="rb2-desktop-top-left"
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'flex-start',
-                    gap: 8,
-                    minWidth: 0,
-                    maxWidth: '100%',
-                  }}
-                >
-                  <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
-                    <EditToolbar
-                      canUndo={history.canUndo}
-                      canRedo={history.canRedo}
-                      onUndo={history.undo}
-                      onRedo={history.redo}
-                      onReverse={() => void map.handleReverseRoute()}
-                      canReverse={waypointsForMap.length >= 2}
-                      onCloseLoop={handleCloseLoop}
-                      canCloseLoop={canCloseLoop}
-                      onOutAndBack={handleOutAndBack}
-                      canOutAndBack={canOutAndBack}
-                      onToggleSnap={handleToggleSnap}
-                      snapEnabled={snapToRoads}
-                      routeProfile={routeProfile}
-                      onChangeProfile={handleChangeProfile}
-                      unitsImperial={isImperial}
-                      onToggleUnits={() =>
-                        void updateUnitsPreference(isImperial ? 'metric' : 'imperial')
-                      }
-                      onToggleClipMode={hasRoute ? handleToggleClipMode : undefined}
-                      clipMode={clipMode}
-                      onClear={handleClearRoute}
-                      canClear={canClearMap}
-                      onToggleStress={hasRoute ? handleToggleStress : undefined}
-                      stressActive={visibility.stress}
-                    />
-                  </Box>
-                  {limitsMissNode && (
-                    <Box style={{ width: 360, maxWidth: '100%', pointerEvents: 'auto' }}>{limitsMissNode}</Box>
-                  )}
-                  {clipMode && pendingClip && (
-                    <Box style={{ pointerEvents: 'auto' }}>
-                      <ClipConfirmCard
-                        stats={pendingClip.stats}
-                        isImperial={isImperial}
-                        busy={clipBusy}
-                        onConfirm={handleConfirmClip}
-                        onCancel={handleCancelClip}
-                      />
-                    </Box>
-                  )}
-                  {!clipMode && pendingEditReview && (
-                    <Box style={{ pointerEvents: 'auto' }}>
-                      <EditReviewCard
-                        previous={pendingEditReview.previous.stats}
-                        next={pendingEditReview.next}
-                        partial={pendingEditReview.partial}
-                        isImperial={isImperial}
-                        busy={chat.isProcessing}
-                        onKeep={handleKeepEdit}
-                        onRevert={handleRevertEdit}
-                      />
-                    </Box>
-                  )}
-                  {/* Hints are read-only; they let the pointer through to the map. */}
-                  {clipMode && !pendingClip && <ClipHint />}
-                  {!clipMode && !isLoading && !chatPhase && !pendingEditReview && (
-                    <ClickToPlaceHint snapEnabled={snapToRoads} hasRoute={hasRoute} />
-                  )}
-                  {statsNode && (
-                    <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
-                      {statsNode}
-                      {limitsResultNode && <Box style={{ marginTop: 8 }}>{limitsResultNode}</Box>}
-                      {comfortNode && <Box style={{ marginTop: 8 }}>{comfortNode}</Box>}
-                      {visibility.stress && (
-                        <Box style={{ marginTop: 8 }}>
-                          <TrafficStressLegend
-                            summary={stressResult?.summary ?? null}
-                            isImperial={isImperial}
-                          />
-                        </Box>
-                      )}
-                    </Box>
-                  )}
+              // One bar across the top of the map: editing tools on the left,
+              // the route in one line with Save on the right. Under it, cards
+              // that come and go: what the left tools are telling you, and on
+              // the right what the summary opened, the road inspector and the
+              // traffic legend. Both columns stop at the map's bottom edge and
+              // scroll, and the right one stays clear of the map buttons.
+              <Box style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%', minHeight: 0 }}>
+                <Box {...{ [MAP_INSET_ATTR]: 'top' }} style={{ flexShrink: 0, pointerEvents: 'none' }}>
+                  <MobileEditBar
+                    variant="desktop"
+                    canUndo={history.canUndo}
+                    canRedo={history.canRedo}
+                    onUndo={history.undo}
+                    onRedo={history.redo}
+                    snapEnabled={snapToRoads}
+                    onSetSnap={handleSetSnap}
+                    routeProfile={routeProfile}
+                    onChangeProfile={handleChangeProfile}
+                    onReverse={() => void map.handleReverseRoute()}
+                    canReverse={waypointsForMap.length >= 2}
+                    onCloseLoop={handleCloseLoop}
+                    canCloseLoop={canCloseLoop}
+                    onOutAndBack={handleOutAndBack}
+                    canOutAndBack={canOutAndBack}
+                    onToggleClipMode={hasRoute ? handleToggleClipMode : undefined}
+                    clipMode={clipMode}
+                    onToggleStress={hasRoute && !isRun ? handleToggleStress : undefined}
+                    stressActive={visibility.stress}
+                    unitsImperial={isImperial}
+                    onToggleUnits={() => void updateUnitsPreference(isImperial ? 'metric' : 'imperial')}
+                    onClear={handleClearRoute}
+                    canClear={canClearMap}
+                    trailing={
+                      shownStats ? (
+                        <DesktopRouteSummary
+                          stats={shownStats}
+                          isImperial={isImperial}
+                          sport={sport}
+                          detailsOpen={statsDetailsOpen}
+                          onToggleDetails={() => setStatsDetailsOpen((o) => !o)}
+                          targetStatus={targetStatus}
+                          onFixTarget={targetStatus ? handleFixTarget : undefined}
+                          comfort={hasRoute && !isRun ? { validation: comfort.validation, loading: comfort.loading } : null}
+                          comfortOpen={comfortOpen}
+                          onToggleComfort={() => setComfortOpen((o) => !o)}
+                          onSave={() => void handleQuickSave()}
+                          saveState={saveState}
+                        />
+                      ) : null
+                    }
+                  />
                 </Box>
-                <Box style={{ marginLeft: 'auto', pointerEvents: 'auto' }}>
-                  <PersonaDropdown persona={coach.persona} onChange={onPersonaChange} />
+                <Box style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+                  <Box
+                    data-testid="rb2-desktop-cards-left"
+                    // A fitted route lands below the hint and cards here too.
+                    {...{ [MAP_INSET_ATTR]: 'top' }}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-start',
+                      gap: 8,
+                      minWidth: 0,
+                      maxHeight: '100%',
+                      overflowY: 'auto',
+                    }}
+                  >
+                    {limitsMissNode && (
+                      <Box style={{ width: 360, maxWidth: '100%', pointerEvents: 'auto' }}>{limitsMissNode}</Box>
+                    )}
+                    {clipMode && pendingClip && (
+                      <Box style={{ pointerEvents: 'auto' }}>
+                        <ClipConfirmCard
+                          stats={pendingClip.stats}
+                          isImperial={isImperial}
+                          busy={clipBusy}
+                          onConfirm={handleConfirmClip}
+                          onCancel={handleCancelClip}
+                        />
+                      </Box>
+                    )}
+                    {!clipMode && pendingEditReview && (
+                      <Box style={{ pointerEvents: 'auto' }}>
+                        <EditReviewCard
+                          previous={pendingEditReview.previous.stats}
+                          next={pendingEditReview.next}
+                          partial={pendingEditReview.partial}
+                          isImperial={isImperial}
+                          busy={chat.isProcessing}
+                          onKeep={handleKeepEdit}
+                          onRevert={handleRevertEdit}
+                        />
+                      </Box>
+                    )}
+                    {clipMode && !pendingClip && <ClipHint onDone={handleToggleClipMode} />}
+                    {/* Read-only; lets the pointer through to the map. Freehand is
+                        named for as long as it's on; the gestures once there's a
+                        route, until the rider's first edit to one. Before that the
+                        empty-map card does the teaching. */}
+                    {!clipMode &&
+                      !isLoading &&
+                      !chatPhase &&
+                      !pendingEditReview &&
+                      (!snapToRoads || (hasRoute && !editHintSeen)) && (
+                        <ClickToPlaceHint snapEnabled={snapToRoads} hasRoute={hasRoute} />
+                      )}
+                  </Box>
+                  <Box
+                    data-testid="rb2-desktop-cards-right"
+                    style={{
+                      marginLeft: 'auto',
+                      // Clear of the map buttons in the bottom-right corner.
+                      marginRight: 44,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-end',
+                      gap: 8,
+                      minWidth: 0,
+                      maxHeight: '100%',
+                      overflowY: 'auto',
+                    }}
+                  >
+                    {roadInspectorCard && <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>{roadInspectorCard}</Box>}
+                    {shownStats && statsDetailsOpen && (
+                      <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
+                        <StatsOverlay {...statsCardProps} />
+                      </Box>
+                    )}
+                    {limitsResultNode && <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>{limitsResultNode}</Box>}
+                    {comfortNode && comfortOpen && (
+                      <Box style={{ pointerEvents: 'auto', width: 360, maxWidth: '100%' }}>{comfortNode}</Box>
+                    )}
+                    {visibility.stress && hasRoute && (
+                      <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
+                        <TrafficStressLegend summary={stressResult?.summary ?? null} isImperial={isImperial} />
+                      </Box>
+                    )}
+                  </Box>
                 </Box>
               </Box>
             }
             mapArea={
               <>
                 {mapElement}
-                {roadInspectorCard && (
-                  <Box style={{ position: 'absolute', top: 60, right: 12, zIndex: 26 }}>{roadInspectorCard}</Box>
-                )}
                 {mapStates}
               </>
             }
@@ -2832,6 +2909,9 @@ export default function RouteBuilder2() {
                 onPlanAwareChange={handlePlanAwareChange}
                 autoFocus
                 personaName={personaDisplayName(coach.persona)}
+                // The coach's voice is a chat setting, so its picker sits in the
+                // chat's title bar (as on phones), not over the map.
+                headerExtra={<PersonaDropdown persona={coach.persona} onChange={onPersonaChange} compact />}
                 processingPhase={chatPhase}
                 quickActions={hasRouteForChat ? QUICK_EDIT_CHIPS : undefined}
                 onRetry={handleChatSubmit}
@@ -3150,6 +3230,7 @@ export default function RouteBuilder2() {
 
         {/* Edit row + transient cards — taps in the gaps reach the map. */}
         <Box
+          {...{ [MAP_INSET_ATTR]: 'top' }}
           style={{
             position: 'absolute',
             top: 8,
@@ -3274,7 +3355,7 @@ function friendlyRouteError(raw: string): string {
   return raw;
 }
 
-/** Clip mode's instruction; on a phone it also carries the way out. */
+/** Clip mode's instruction, with the way out (Done). */
 function ClipHint({ isMobile = false, onDone }: { isMobile?: boolean; onDone?: () => void }) {
   return (
     <Box
@@ -3283,9 +3364,9 @@ function ClipHint({ isMobile = false, onDone }: { isMobile?: boolean; onDone?: (
         backgroundColor: RB2.cardBg,
         border: `1px solid ${RB2.border}`,
         boxShadow: RB2.shadowCard,
-        padding: isMobile ? '0 0 0 10px' : '6px 10px',
+        padding: onDone ? '0 0 0 10px' : '6px 10px',
         maxWidth: isMobile ? '100%' : 360,
-        pointerEvents: isMobile ? 'auto' : 'none',
+        pointerEvents: onDone ? 'auto' : 'none',
         display: 'flex',
         alignItems: 'center',
         gap: 8,
@@ -3298,17 +3379,17 @@ function ClipHint({ isMobile = false, onDone }: { isMobile?: boolean; onDone?: (
           fontSize: 11,
           color: RB2.textSecondary,
           letterSpacing: '0.02em',
-          textAlign: isMobile ? 'left' : 'center',
+          textAlign: onDone ? 'left' : 'center',
         }}
       >
         {isMobile ? 'Tap a spur to clip it off' : 'Click a spur to clip it off'}
       </Text>
-      {isMobile && onDone && (
+      {onDone && (
         <UnstyledButton
           data-testid="rb2-clip-done"
           onClick={onDone}
           style={{
-            height: 44,
+            height: isMobile ? 44 : 32,
             padding: '0 14px',
             fontFamily: RB2_FONT.mono,
             fontSize: 11,
@@ -3328,13 +3409,13 @@ function ClipHint({ isMobile = false, onDone }: { isMobile?: boolean; onDone?: (
 
 /**
  * Desktop on-map hint. Before a route exists it teaches the first click; once
- * a route exists it keeps the reshape / remove affordances discoverable (the
- * cursor stays a crosshair throughout). Freehand says so for as long as it's
- * on, with the way back: it's one toolbar icon, and easy to miss.
+ * a route exists it names the reshape / remove gestures (the cursor stays a
+ * crosshair throughout). The page hides both after the rider's first edit to
+ * a route. Freehand says so for as long as it's on, with the way back.
  */
 function ClickToPlaceHint({ snapEnabled, hasRoute }: { snapEnabled: boolean; hasRoute?: boolean }) {
   const copy = !snapEnabled
-    ? 'Freehand: straight lines between points · the pencil in the toolbar switches back to roads'
+    ? 'Freehand: straight lines between points · pick a road type on the FREEHAND chip to snap to roads'
     : hasRoute
       ? 'Drag the line to reshape · drag a point to move · right-click a point to remove'
       : 'Click the map to drop waypoints — snapped to roads';
@@ -3368,6 +3449,18 @@ function ClickToPlaceHint({ snapEnabled, hasRoute }: { snapEnabled: boolean; has
 }
 
 const SIGNAL_FILL = 'var(--color-signal, #FF3DB8)';
+/** Set after the rider's first edit to a route on desktop; the hint stays hidden. */
+export const DESKTOP_EDIT_HINT_KEY = 'rb2.desktopEditHintSeen.v1';
+/** Below this window width the desktop chat starts closed and rail panels float. */
+export const NARROW_DESKTOP_PX = 1200;
+/** Below this window height the desktop elevation dock starts collapsed. */
+export const SHORT_DESKTOP_PX = 760;
+function isNarrowDesktop(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth < NARROW_DESKTOP_PX;
+}
+function isShortDesktop(): boolean {
+  return typeof window !== 'undefined' && window.innerHeight < SHORT_DESKTOP_PX;
+}
 /**
  * Set once the rider closes the phone editing hint. v2 added reshaping the
  * line, so riders who closed the first hint see it once more.
