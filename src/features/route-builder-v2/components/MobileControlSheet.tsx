@@ -14,8 +14,10 @@
  * (`parentId`): it has no button of its own and lights its parent's.
  *
  * The page must end above the app's fixed bottom nav (AppShell); this bar
- * sits at the page's bottom edge. MOBILE_BAR_HEIGHT is what map overlays
- * (controls, cards) clear.
+ * sits at the page's bottom edge. The peek row grows when it carries the
+ * route's elevation sparkline, so map overlays (controls, cards) clear the
+ * bar through `mobileBarBottom()`, which reads the CSS variable the page
+ * sets to the bar's current height (MOBILE_BAR_HEIGHT if unset).
  */
 
 import { useRef, useState, type ReactNode } from 'react';
@@ -25,10 +27,18 @@ import { RB2, RB2_FONT } from './brand';
 
 /** Peek row height. */
 export const MOBILE_PEEK_HEIGHT = 48;
+/** Peek row height with the elevation sparkline under the stats. */
+export const MOBILE_PEEK_PROFILE_HEIGHT = 64;
 /** Tab row height (the global mobile rule makes every button ≥ 44px). */
 export const MOBILE_TABS_HEIGHT = 48;
-/** The collapsed bar: what map overlays must sit above. */
+/** The collapsed bar with a plain peek row: the fallback overlays clear. */
 export const MOBILE_BAR_HEIGHT = MOBILE_PEEK_HEIGHT + MOBILE_TABS_HEIGHT;
+/** CSS variable the page sets to the collapsed bar's current height. */
+export const MOBILE_BAR_VAR = '--rb2-mobile-bar';
+/** `bottom` for a map overlay that sits `gap_px` above the collapsed bar. */
+export function mobileBarBottom(gap_px = 8): string {
+  return `calc(var(${MOBILE_BAR_VAR}, ${MOBILE_BAR_HEIGHT}px) + ${gap_px}px)`;
+}
 
 /** Room kept above a full sheet for the edit row over the map. */
 const TOP_ROW_CLEARANCE = 60;
@@ -73,9 +83,18 @@ export interface MobileControlSheetProps {
    * sheet gives up the height it needs rather than being covered by it.
    */
   notice?: ReactNode;
+  /** Peek row height: MOBILE_PEEK_HEIGHT, or MOBILE_PEEK_PROFILE_HEIGHT with a sparkline. */
+  peekHeight?: number;
 }
 
-export function MobileControlSheet({ tabs, activeId, onActiveChange, peek, notice }: MobileControlSheetProps) {
+export function MobileControlSheet({
+  tabs,
+  activeId,
+  onActiveChange,
+  peek,
+  notice,
+  peekHeight = MOBILE_PEEK_HEIGHT,
+}: MobileControlSheetProps) {
   const active = tabs.find((t) => t.id === activeId) ?? null;
   const litId = active?.parentId ?? active?.id ?? null;
   const stripTabs = tabs.filter((t) => !t.parentId);
@@ -235,7 +254,7 @@ export function MobileControlSheet({ tabs, activeId, onActiveChange, peek, notic
         <Box
           data-testid="rb2-mobile-peek"
           style={{
-            height: MOBILE_PEEK_HEIGHT,
+            height: peekHeight,
             flexShrink: 0,
             backgroundColor: RB2.cardBg,
             borderTop: `1px solid ${RB2.textPrimary}`,

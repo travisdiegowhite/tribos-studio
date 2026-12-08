@@ -12,7 +12,7 @@ the persisted store; element boxes were measured with
 blank in the captures, but every overlay is real. The rider's own
 production screenshot matches.
 
-## Status (2026-12-08): phases 1 and 2 shipped
+## Status (2026-12-08): phases 1, 2 and 3 shipped
 
 Measured the same way after the change, the map now has 444 px of 664
 (67%) on an iPhone 13 and 348 px of 568 (61%) on an SE, up from 39% and 29%.
@@ -30,17 +30,27 @@ Where the build differs from the proposal below:
 - **Zoom buttons are gone on phones** (pinch does it). That leaves Locate and
   Basemap, plus Fit route once there is a route and the compass once the map
   is rotated or tilted.
-- **Phase 3 item 10 (the empty-state call to action) shipped too**: "Plan a
-  route" opens Build. There is no search in the peek. The item 11 sparkline
-  is not built.
+- **Phase 3 item 10 (the empty-state call to action)**: "Plan a route"
+  opens Build. There is no search in the peek.
+- **Phase 3 item 11 (the elevation sparkline)**: once the route has an
+  elevation profile, a 16 px silhouette runs edge to edge under the stats
+  row, start to finish, in ink on grey rather than the chart's grade colours.
+  Tapping it opens Route. The peek is then 64 px, so the map has 428 px
+  (64%) on an iPhone 13 and 332 px (58%) on an SE while it shows. With no
+  profile (still loading, or no elevation data) the peek stays 48 px rather
+  than holding an empty strip. The page sets the bar's height in the CSS
+  variable `--rb2-mobile-bar`, and map overlays sit above it through
+  `mobileBarBottom()`. Flat routes stay flat: the vertical scale never
+  covers less than 60 m (`ElevationSparkline.tsx`).
 - **Errors show as a compact notice above the bar**, inside the sheet's
   stack, instead of a floating toast, which covered the edit row.
 - **Dragging the route line still works only with a mouse.** The touch hint
   says tap / drag a point / long-press, so it doesn't promise line drag.
 
 Code: `MobileEditBar.tsx` (the top row), `MobileRoutePeek.tsx` (the peek
-row), `MobileControlSheet.tsx` (sheet sizes, `parentId` sections, the
-notice slot), and the mobile branch of `RouteBuilder2.tsx`.
+row), `ElevationSparkline.tsx`, `MobileControlSheet.tsx` (sheet sizes,
+`parentId` sections, the notice slot, the bar height), and the mobile branch
+of `RouteBuilder2.tsx`.
 
 ## The screen budget today
 

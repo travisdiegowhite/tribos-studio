@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { describe, it, expect } from 'vitest';
 import { useState } from 'react';
-import { MobileControlSheet, type MobileSheetTab } from '../MobileControlSheet';
+import { MobileControlSheet, mobileBarBottom, type MobileSheetTab } from '../MobileControlSheet';
 
 const tabs: MobileSheetTab[] = [
   { id: 'build', label: 'Build', icon: <span>b</span>, content: <div data-testid="content-build">BUILD</div> },
@@ -136,5 +136,27 @@ describe('MobileControlSheet', () => {
   it('renders a notice above the bar', () => {
     render(<Harness notice={<div data-testid="notice">oops</div>} />);
     expect(screen.getByTestId('notice')).toBeInTheDocument();
+  });
+
+  it('sizes the peek row from peekHeight', () => {
+    render(
+      <MantineProvider>
+        <MobileControlSheet
+          tabs={tabs}
+          activeId={null}
+          onActiveChange={() => {}}
+          peek={<div>PEEK</div>}
+          peekHeight={64}
+        />
+      </MantineProvider>,
+    );
+    expect(screen.getByTestId('rb2-mobile-peek')).toHaveStyle({ height: '64px' });
+  });
+});
+
+describe('mobileBarBottom', () => {
+  it('reads the bar height variable, falling back to the plain bar', () => {
+    expect(mobileBarBottom()).toBe('calc(var(--rb2-mobile-bar, 96px) + 8px)');
+    expect(mobileBarBottom(12)).toBe('calc(var(--rb2-mobile-bar, 96px) + 12px)');
   });
 });

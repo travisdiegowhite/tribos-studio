@@ -6,7 +6,7 @@
  * chat floating bottom-right (desktop) or bottom-sheet (mobile).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Box, SegmentedControl, Text, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useLocalStorage, useMediaQuery } from '@mantine/hooks';
@@ -59,7 +59,12 @@ import {
   MobileControlSheet,
   MobileEditBar,
   MobileRoutePeek,
-  MOBILE_BAR_HEIGHT,
+  MOBILE_BAR_VAR,
+  MOBILE_PEEK_HEIGHT,
+  MOBILE_PEEK_PROFILE_HEIGHT,
+  MOBILE_TABS_HEIGHT,
+  mobileBarBottom,
+  peekHasProfile,
   EmptyState,
   LoadingState,
   RouteBuildingOverlay,
@@ -3088,9 +3093,13 @@ export default function RouteBuilder2() {
     },
   ];
 
+  // The peek grows to carry the elevation sparkline once there's a profile;
+  // map overlays follow through the bar-height CSS variable on the page.
+  const peekHeight = peekHasProfile(shownStats, stageProfile) ? MOBILE_PEEK_PROFILE_HEIGHT : MOBILE_PEEK_HEIGHT;
   const peekNode = (
     <MobileRoutePeek
       stats={shownStats}
+      profile={stageProfile}
       routeName={routeName}
       isImperial={isImperial}
       sport={sport}
@@ -3116,12 +3125,13 @@ export default function RouteBuilder2() {
           height: 'calc(100dvh - 60px - 64px)',
           backgroundColor: RB2.bgBase,
           overflow: 'hidden',
-        }}
+          [MOBILE_BAR_VAR]: `${peekHeight + MOBILE_TABS_HEIGHT}px`,
+        } as CSSProperties}
       >
         <Box style={{ position: 'absolute', inset: 0 }}>{mapElement}</Box>
         {roadInspectorCard && (
           <Box
-            style={{ position: 'absolute', left: 8, right: 8, bottom: MOBILE_BAR_HEIGHT + 8, zIndex: 40 }}
+            style={{ position: 'absolute', left: 8, right: 8, bottom: mobileBarBottom(), zIndex: 40 }}
           >
             {roadInspectorCard}
           </Box>
@@ -3204,6 +3214,7 @@ export default function RouteBuilder2() {
           activeId={mobileTab}
           onActiveChange={setMobileTab}
           peek={peekNode}
+          peekHeight={peekHeight}
           notice={error ? <ErrorState message={error} onDismiss={dismissError} inline /> : null}
         />
 

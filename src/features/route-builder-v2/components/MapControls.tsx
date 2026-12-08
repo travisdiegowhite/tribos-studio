@@ -15,7 +15,7 @@ import { Box, Loader, Menu, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { Compass, Crosshair, MapTrifold, Minus, Path, Plus } from '@phosphor-icons/react';
 import type { MapRef } from 'react-map-gl';
 import { RB2, RB2_FONT } from './brand';
-import { MOBILE_BAR_HEIGHT } from './MobileControlSheet';
+import { mobileBarBottom } from './MobileControlSheet';
 import { BASEMAP_STYLES } from '../../../components/RouteBuilder';
 import { calculateScale } from './mapScale';
 import type { Coordinate } from '../../../types/geo';
@@ -113,7 +113,8 @@ export function MapControls({
       style={{
         position: 'absolute',
         // Phones: clear the bottom bar (stats + tool tabs).
-        bottom: isMobile ? MOBILE_BAR_HEIGHT + 8 : 16,
+        bottom: isMobile ? mobileBarBottom() : 16,
+        transition: 'bottom 150ms ease-out',
         right: isMobile ? 8 : 12,
         zIndex: 10,
         display: 'flex',
