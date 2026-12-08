@@ -19,6 +19,7 @@
     "audit:schema": "node scripts/audit-schema.mjs",
     "backfill:evidence": "node scripts/backfill-evidence.mjs",
     "harness:comfort": "node scripts/comfort-harness/run.mjs",
+    "check:map-gestures": "node scripts/map-gesture-checks/run.mjs",
     "audit:osm-coverage": "node scripts/osm-coverage-audit.mjs"
   },
   "dependencies": {
