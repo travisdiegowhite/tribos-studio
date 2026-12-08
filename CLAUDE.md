@@ -81,6 +81,7 @@ npm run test:run     # Vitest single run
 npm run test:coverage # Vitest with v8 coverage
 npm run type-check   # TypeScript type checking (tsc --noEmit)
 npm run dev:vercel   # Local dev with Vercel CLI (for API routes)
+npm run check:map-gestures # RB2 map taps, drags and holds on a live map (docs/map-gesture-checks.md)
 ```
 
 **To test API serverless functions locally**, use `npm run dev:vercel` (requires Vercel CLI).
@@ -430,6 +431,9 @@ line still for `LINE_HOLD_MS` picks it up to reshape. A press that starts on
 a waypoint marker is the marker's. A click after a drag is suppressed for
 `TRAILING_CLICK_MS` only; Mapbox fires no click after a press that moved, so
 a "swallow the next click" flag ate the rider's next real click.
+`npm run check:map-gestures` drives these gestures on a live map in
+Chromium (`docs/map-gesture-checks.md`); run it after changing them, since
+the unit tests mock the map.
 `src/utils/roadInspection.ts` builds the stretches from the same classifier
 as the comfort check; keep it that way so the card and the strip agree.
 A click never does nothing: `useRoadInspector` reports `status` (loading, or
