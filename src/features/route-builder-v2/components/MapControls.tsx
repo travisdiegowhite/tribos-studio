@@ -107,9 +107,6 @@ export function MapControls({
   return (
     <Box
       data-testid="rb2-map-controls"
-      // Stop control interactions from reaching the map's click/drag handlers.
-      onMouseDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
       style={{
         position: 'absolute',
         // Phones: clear the bottom bar (stats + tool tabs).
@@ -121,10 +118,19 @@ export function MapControls({
         flexDirection: 'column',
         alignItems: 'flex-end',
         gap: 6,
+        // The box is as wide as the scale bar, so it spread an invisible
+        // press-swallowing area beside the buttons. Only the buttons take
+        // presses; the rest is map.
+        pointerEvents: 'none',
       }}
     >
       <Box
+        data-testid="rb2-map-control-buttons"
+        // Stop control interactions from reaching the map's click/drag handlers.
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
         style={{
+          pointerEvents: 'auto',
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: RB2.cardBg,

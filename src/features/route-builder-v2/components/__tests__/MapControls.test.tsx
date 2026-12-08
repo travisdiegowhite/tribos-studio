@@ -139,6 +139,14 @@ describe('MapControls', () => {
   });
 });
 
+describe('MapControls pointer area', () => {
+  it('only the buttons take presses; the box around them (as wide as the scale bar) is map', () => {
+    renderControls();
+    expect(screen.getByTestId('rb2-map-controls')).toHaveStyle({ pointerEvents: 'none' });
+    expect(screen.getByTestId('rb2-map-control-buttons')).toHaveStyle({ pointerEvents: 'auto' });
+  });
+});
+
 describe('MapControls on a phone', () => {
   it('drops zoom buttons (pinch does it) and keeps geolocate and basemap', () => {
     renderControls({ isMobile: true });

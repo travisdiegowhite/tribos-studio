@@ -3368,8 +3368,11 @@ function ClickToPlaceHint({ snapEnabled, hasRoute }: { snapEnabled: boolean; has
 }
 
 const SIGNAL_FILL = 'var(--color-signal, #FF3DB8)';
-/** Set once the rider closes the phone editing hint. */
-export const MOBILE_EDIT_HINT_KEY = 'rb2.mobileEditHintDismissed';
+/**
+ * Set once the rider closes the phone editing hint. v2 added reshaping the
+ * line, so riders who closed the first hint see it once more.
+ */
+export const MOBILE_EDIT_HINT_KEY = 'rb2.mobileEditHintDismissed.v2';
 
 /**
  * The phone's on-map hint, in touch words. Freehand is announced for as long
@@ -3431,7 +3434,7 @@ function MobileHint({ freehand, hasRoute }: { freehand: boolean; hasRoute: boole
         pointerEvents: 'auto',
       }}
     >
-      {text('Tap to add a point · drag a point to move it · long-press to remove it')}
+      {text('Tap to add a point · drag a point to move it · long-press a point to remove it · hold the line, then drag to reshape')}
       <UnstyledButton
         data-testid="rb2-mobile-edit-hint-close"
         aria-label="Hide this tip"
