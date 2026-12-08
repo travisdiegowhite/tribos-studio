@@ -48,6 +48,11 @@ export interface ChatBodyProps {
   onRetry?: (text: string) => void;
   /** False while the persisted thread is loading; shows a placeholder. */
   hydrated?: boolean;
+  /**
+   * Phone sheet: chip rows scroll sideways instead of wrapping and the input
+   * starts at one line, so the messages keep most of a small screen.
+   */
+  compact?: boolean;
 }
 
 const PHASE_LABEL: Record<ChatPhase, string> = {
@@ -74,6 +79,7 @@ export function ChatBody({
   quickActions,
   onRetry,
   hydrated = true,
+  compact = false,
 }: ChatBodyProps) {
   const [draft, setDraft] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -251,7 +257,13 @@ export function ChatBody({
         {quickActions && quickActions.length > 0 && (
           <Box
             data-testid="rb2-chat-quick-actions"
-            style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 }}
+            style={{
+              display: 'flex',
+              flexWrap: compact ? 'nowrap' : 'wrap',
+              overflowX: compact ? 'auto' : undefined,
+              gap: 4,
+              marginBottom: 8,
+            }}
           >
             {quickActions.map((action) => (
               <UnstyledButton
@@ -276,6 +288,8 @@ export function ChatBody({
                   textTransform: 'uppercase',
                   cursor: isProcessing ? 'default' : 'pointer',
                   opacity: isProcessing ? 0.6 : 1,
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {action.label}
@@ -299,7 +313,7 @@ export function ChatBody({
             placeholder="Type a request…"
             readOnly={isProcessing}
             autosize
-            minRows={2}
+            minRows={compact ? 1 : 2}
             maxRows={10}
             styles={{
               root: { flex: 1 },
@@ -329,11 +343,14 @@ export function ChatBody({
             <PaperPlaneRight size={14} color={RB2.textTertiary} />
           </UnstyledButton>
         </Box>
-        {exampleHint.length > 0 && (
+        {/* On a phone, the edit chips above already say what to ask once
+            there's a route; a second row of examples costs the messages. */}
+        {exampleHint.length > 0 && !(compact && quickActions && quickActions.length > 0) && (
           <ExampleChips
             data-testid="rb2-chat-examples-hint"
             items={exampleHint}
             disabled={isProcessing}
+            singleRow={compact}
             onPick={(phrase) => {
               trackRb2('chat_example_chip_clicked', { phrase });
               submitPhrase(phrase);
@@ -654,17 +671,20 @@ interface ExampleChipsProps {
   onPick: (phrase: string) => void;
   disabled: boolean;
   prominent?: boolean;
+  /** One sideways-scrolling row instead of wrapping (phone sheet). */
+  singleRow?: boolean;
   'data-testid'?: string;
 }
 
-function ExampleChips({ items, onPick, disabled, prominent = false, ...rest }: ExampleChipsProps) {
+function ExampleChips({ items, onPick, disabled, prominent = false, singleRow = false, ...rest }: ExampleChipsProps) {
   return (
     <Box
       data-testid={rest['data-testid']}
       style={{
         marginTop: prominent ? 8 : 6,
         display: 'flex',
-        flexWrap: 'wrap',
+        flexWrap: singleRow ? 'nowrap' : 'wrap',
+        overflowX: singleRow ? 'auto' : undefined,
         alignItems: 'center',
         gap: 6,
       }}
@@ -700,6 +720,8 @@ function ExampleChips({ items, onPick, disabled, prominent = false, ...rest }: E
             fontStyle: 'italic',
             cursor: disabled ? 'default' : 'pointer',
             opacity: disabled ? 0.6 : 1,
+            flexShrink: 0,
+            whiteSpace: singleRow ? 'nowrap' : undefined,
           }}
         >
           {phrase}

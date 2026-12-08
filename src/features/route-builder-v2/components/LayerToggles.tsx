@@ -44,6 +44,11 @@ export interface LayerTogglesProps {
    */
   defaultExpanded?: boolean;
   /**
+   * Inside a container already titled "Layers" (the phone sheet): no
+   * collapsible header of its own, the switches always showing.
+   */
+  hideHeader?: boolean;
+  /**
    * The rider has synced rides (any provider), so the familiar-roads overlay
    * has something to show. It used to be `hasStravaConnection`, hard-coded
    * false, which left the toggle permanently disabled.
@@ -84,6 +89,7 @@ export function LayerToggles({
   activePoiLayers,
   isMobile = false,
   defaultExpanded,
+  hideHeader = false,
   hasRideHistory = false,
   isGuest = false,
   hasWorkout = false,
@@ -93,7 +99,8 @@ export function LayerToggles({
   const poiLayers = isRun
     ? POI_LAYERS.filter((p) => p.id !== 'bike_shop' && p.id !== 'repair_station')
     : POI_LAYERS;
-  const [expanded, setExpanded] = useState(defaultExpanded ?? !isMobile);
+  const [expandedState, setExpanded] = useState(defaultExpanded ?? !isMobile);
+  const expanded = hideHeader || expandedState;
 
   const toggle = useCallback(
     (key: keyof LayerVisibilityState, next: boolean) => {
@@ -114,38 +121,45 @@ export function LayerToggles({
         boxShadow: RB2.shadowCard,
       }}
     >
-      <UnstyledButton
-        onClick={() => setExpanded((e) => !e)}
-        aria-expanded={expanded}
-        style={{
-          width: '100%',
-          padding: '12px 14px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Text
+      {!hideHeader && (
+        <UnstyledButton
+          onClick={() => setExpanded((e) => !e)}
+          aria-expanded={expanded}
           style={{
-            fontFamily: RB2_FONT.mono,
-            fontSize: 11,
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-            color: RB2.textSecondary,
-            fontWeight: 600,
+            width: '100%',
+            padding: '12px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
           }}
         >
-          Layers
-        </Text>
-        {expanded ? (
-          <CaretDown size={14} color={RB2.textTertiary} />
-        ) : (
-          <CaretRight size={14} color={RB2.textTertiary} />
-        )}
-      </UnstyledButton>
+          <Text
+            style={{
+              fontFamily: RB2_FONT.mono,
+              fontSize: 11,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              color: RB2.textSecondary,
+              fontWeight: 600,
+            }}
+          >
+            Layers
+          </Text>
+          {expanded ? (
+            <CaretDown size={14} color={RB2.textTertiary} />
+          ) : (
+            <CaretRight size={14} color={RB2.textTertiary} />
+          )}
+        </UnstyledButton>
+      )}
 
       {expanded && (
-        <Box style={{ padding: '0 14px 12px', borderTop: `1px solid ${RB2.border}` }}>
+        <Box
+          style={{
+            padding: hideHeader ? '4px 14px 12px' : '0 14px 12px',
+            borderTop: hideHeader ? undefined : `1px solid ${RB2.border}`,
+          }}
+        >
           <ToggleRow
             label="Surface"
             checked={visibility.surface}

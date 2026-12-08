@@ -64,6 +64,11 @@ export interface MapWrapperProps {
    * renders so line-drag keeps working.
    */
   showRouteLine?: boolean;
+  /**
+   * The line was drawn freehand (straight segments, no road snapping): draw
+   * it dashed so it can't be mistaken for a routed line.
+   */
+  freehand?: boolean;
   // ── On-map controls (rendered inside <Map> where mapRef lives) ──
   userLocation?: Coordinate | null;
   onGeolocate?: () => void;
@@ -110,6 +115,7 @@ export function Map({
   cursor,
   mapStyle = DEFAULT_STYLE,
   showRouteLine = true,
+  freehand = false,
   userLocation = null,
   onGeolocate,
   isLocating = false,
@@ -371,8 +377,13 @@ export function Map({
             <Layer
               id="rb2-route-line"
               type="line"
-              paint={{ 'line-color': MAP_PALETTE.route, 'line-width': 5, 'line-opacity': 1 }}
-              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{
+                'line-color': MAP_PALETTE.route,
+                'line-width': 5,
+                'line-opacity': 1,
+                ...(freehand ? { 'line-dasharray': [1.2, 1.4] } : {}),
+              }}
+              layout={{ 'line-cap': freehand ? 'butt' : 'round', 'line-join': 'round' }}
             />
           )}
           <Layer

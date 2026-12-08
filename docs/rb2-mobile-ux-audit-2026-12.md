@@ -12,6 +12,36 @@ the persisted store; element boxes were measured with
 blank in the captures, but every overlay is real. The rider's own
 production screenshot matches.
 
+## Status (2026-12-08): phases 1 and 2 shipped
+
+Measured the same way after the change, the map now has 444 px of 664
+(67%) on an iPhone 13 and 348 px of 568 (61%) on an SE, up from 39% and 29%.
+The page now ends at the app nav, and nothing scrolls.
+
+Where the build differs from the proposal below:
+
+- **The details tab is named Route**, not Details. The tabs are Build
+  (Discover is a New/Discover switch in its header), Layers (a half-height
+  sheet), Route, and Chat.
+- **The peek row is 48 px**, with 48 px tabs under it, not one 64 px peek.
+  The row shows the stats line, the route name (or the rider's target), and
+  Save. Tapping it opens Route. The swipe handle lets a half sheet grow to
+  full height and lets any sheet swipe down to close.
+- **Zoom buttons are gone on phones** (pinch does it). That leaves Locate and
+  Basemap, plus Fit route once there is a route and the compass once the map
+  is rotated or tilted.
+- **Phase 3 item 10 (the empty-state call to action) shipped too**: "Plan a
+  route" opens Build. There is no search in the peek. The item 11 sparkline
+  is not built.
+- **Errors show as a compact notice above the bar**, inside the sheet's
+  stack, instead of a floating toast, which covered the edit row.
+- **Dragging the route line still works only with a mouse.** The touch hint
+  says tap / drag a point / long-press, so it doesn't promise line drag.
+
+Code: `MobileEditBar.tsx` (the top row), `MobileRoutePeek.tsx` (the peek
+row), `MobileControlSheet.tsx` (sheet sizes, `parentId` sections, the
+notice slot), and the mobile branch of `RouteBuilder2.tsx`.
+
 ## The screen budget today
 
 iPhone 13, a ride route on the map:

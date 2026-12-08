@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Box, Button, Group, Loader, Menu, NumberInput, SegmentedControl, Text, UnstyledButton } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { RB2, RB2_FONT } from './brand';
 import { STAGE_COPY, type OvernightPreference, type StageMode, type StageSettings } from '../../../utils/stagePlanner';
 import type { PlannedDay, UseStagePlanReturn } from '../../../hooks/route-builder/useStagePlan';
@@ -12,12 +13,16 @@ import type { PlannedDay, UseStagePlanReturn } from '../../../hooks/route-builde
 const MI = 1.609344;
 const FT = 0.3048;
 
-const MODE_OPTIONS: Array<{ value: StageMode; label: string }> = [
-  { value: 'days', label: 'Days' },
-  { value: 'distance', label: 'Dist/day' },
-  { value: 'climbing', label: 'Climb/day' },
-  { value: 'time', label: 'Hours/day' },
-];
+// Short enough for a phone's width (four segments in ~250px); the number
+// field's label says "per day".
+function modeOptions(isImperial: boolean): Array<{ value: StageMode; label: string }> {
+  return [
+    { value: 'days', label: 'Days' },
+    { value: 'distance', label: isImperial ? 'Miles' : 'Km' },
+    { value: 'climbing', label: 'Climb' },
+    { value: 'time', label: 'Hours' },
+  ];
+}
 
 const label = {
   fontFamily: RB2_FONT.mono,
@@ -152,6 +157,7 @@ export function StagePlanPanel({ plan, hasRoute, isImperial = false, selectedDay
   const [mode, setMode] = useState<StageMode>(plan.settings.mode);
   const [value, setValue] = useState<number>(toDisplay(plan.settings.mode, plan.settings.value, isImperial));
   const [overnight, setOvernight] = useState<OvernightPreference>(plan.settings.overnight);
+  const isTouchWidth = useMediaQuery('(max-width: 768px)') ?? false;
 
   useEffect(() => {
     setMode(plan.settings.mode);
@@ -189,7 +195,7 @@ export function StagePlanPanel({ plan, hasRoute, isImperial = false, selectedDay
         radius={0}
         value={mode}
         onChange={(v) => apply({ mode: v as StageMode })}
-        data={MODE_OPTIONS}
+        data={modeOptions(isImperial)}
         data-testid="rb2-stage-mode"
       />
       <Group mt={8} gap={8} align="flex-end" wrap="nowrap">
@@ -207,6 +213,9 @@ export function StagePlanPanel({ plan, hasRoute, isImperial = false, selectedDay
             if (e.key === 'Enter') apply({ displayValue: value });
           }}
           data-testid="rb2-stage-value"
+          // The phone keyboard steps the number; the tiny steppers didn't
+          // fit the 44px touch-height inputs.
+          hideControls={isTouchWidth}
           style={{ flex: 1 }}
         />
         <Button size="xs" radius={0} color="dark" onClick={() => apply({ displayValue: value })} data-testid="rb2-stage-split">

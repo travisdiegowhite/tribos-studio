@@ -15,6 +15,7 @@ import { Box, Loader, Menu, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { Compass, Crosshair, MapTrifold, Minus, Path, Plus } from '@phosphor-icons/react';
 import type { MapRef } from 'react-map-gl';
 import { RB2, RB2_FONT } from './brand';
+import { MOBILE_BAR_HEIGHT } from './MobileControlSheet';
 import { BASEMAP_STYLES } from '../../../components/RouteBuilder';
 import { calculateScale } from './mapScale';
 import type { Coordinate } from '../../../types/geo';
@@ -111,7 +112,8 @@ export function MapControls({
       onClick={(e) => e.stopPropagation()}
       style={{
         position: 'absolute',
-        bottom: isMobile ? 64 : 16,
+        // Phones: clear the bottom bar (stats + tool tabs).
+        bottom: isMobile ? MOBILE_BAR_HEIGHT + 8 : 16,
         right: isMobile ? 8 : 12,
         zIndex: 10,
         display: 'flex',
@@ -129,33 +131,48 @@ export function MapControls({
           boxShadow: RB2.shadowCard,
         }}
       >
-        <CtrlButton label="Zoom in" testid="rb2-zoom-in" onClick={() => zoomBy(1)}>
-          <Plus size={18} />
-        </CtrlButton>
-        <Divider />
-        <CtrlButton label="Zoom out" testid="rb2-zoom-out" onClick={() => zoomBy(-1)}>
-          <Minus size={18} />
-        </CtrlButton>
-        <Divider />
-        <CtrlButton
-          label={isRotated ? 'Reset to north' : 'Facing north'}
-          testid="rb2-compass"
-          onClick={resetNorth}
-          iconStyle={{ transform: `rotate(${-bearing}deg)`, transition: 'transform 0.15s ease-out' }}
-          color={isRotated ? RB2.teal : undefined}
-        >
-          <Compass size={20} />
-        </CtrlButton>
-        <Divider />
-        <CtrlButton
-          label="Fit route in view"
-          testid="rb2-fit-route"
-          onClick={fitRoute}
-          disabled={!hasRoute}
-        >
-          <Path size={18} />
-        </CtrlButton>
-        <Divider />
+        {/* Phones pinch to zoom, so the stack there is only what a gesture
+            can't do: back to north (once rotated), fit the route, find me,
+            the basemap. Six buttons ran down most of the visible map. */}
+        {!isMobile && (
+          <>
+            <CtrlButton label="Zoom in" testid="rb2-zoom-in" onClick={() => zoomBy(1)}>
+              <Plus size={18} />
+            </CtrlButton>
+            <Divider />
+            <CtrlButton label="Zoom out" testid="rb2-zoom-out" onClick={() => zoomBy(-1)}>
+              <Minus size={18} />
+            </CtrlButton>
+            <Divider />
+          </>
+        )}
+        {(!isMobile || isRotated) && (
+          <>
+            <CtrlButton
+              label={isRotated ? 'Reset to north' : 'Facing north'}
+              testid="rb2-compass"
+              onClick={resetNorth}
+              iconStyle={{ transform: `rotate(${-bearing}deg)`, transition: 'transform 0.15s ease-out' }}
+              color={isRotated ? RB2.teal : undefined}
+            >
+              <Compass size={20} />
+            </CtrlButton>
+            <Divider />
+          </>
+        )}
+        {(!isMobile || hasRoute) && (
+          <>
+            <CtrlButton
+              label="Fit route in view"
+              testid="rb2-fit-route"
+              onClick={fitRoute}
+              disabled={!hasRoute}
+            >
+              <Path size={18} />
+            </CtrlButton>
+            <Divider />
+          </>
+        )}
         <CtrlButton
           label={userLocation ? 'Go to my location' : 'Find my location'}
           testid="rb2-geolocate"

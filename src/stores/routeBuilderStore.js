@@ -33,6 +33,10 @@ const CLEARED_ROUTE = {
   raceDate: null,
   targetFinishMinutes: null,
   builderMode: 'ready',
+  // Freehand is a choice for the route being drawn, not a standing setting:
+  // kept through Clear, one accidental tap drew every later route as
+  // straight lines.
+  snapToRoads: true,
 };
 
 // Initial state values

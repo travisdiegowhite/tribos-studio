@@ -82,7 +82,7 @@ export function formatPace(distanceKm: number, seconds: number, isImperial: bool
   return formatRunPace(paceSecPerKm(distanceKm * 1000, seconds), isImperial);
 }
 
-function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number): string {
   if (!seconds || seconds <= 0) return '—';
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -92,7 +92,7 @@ function formatDuration(seconds: number): string {
 
 // Compact distance: <10 → one decimal, else integer. Converts to miles when
 // imperial, preserving the same glued "<n><unit>" style (e.g. "52km" / "33mi").
-function formatDistanceCompact(km: number, isImperial: boolean): string {
+export function formatDistanceCompact(km: number, isImperial: boolean): string {
   const value = isImperial ? convertDistance.kmToMiles(km) : km;
   const unit = isImperial ? 'mi' : 'km';
   if (!value || value <= 0) return `0${unit}`;
@@ -100,7 +100,7 @@ function formatDistanceCompact(km: number, isImperial: boolean): string {
   return `${num}${unit}`;
 }
 
-function formatElevationCompact(m: number, isImperial: boolean): string {
+export function formatElevationCompact(m: number, isImperial: boolean): string {
   // Guard against a non-finite gain (e.g. an in-flight/failed elevation fetch
   // that left the stat undefined) so we never render "NaNft".
   const safeM = Number.isFinite(m) ? m : 0;
