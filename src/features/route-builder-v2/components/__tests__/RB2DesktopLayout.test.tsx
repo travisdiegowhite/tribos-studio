@@ -8,7 +8,7 @@ function renderLayout(props: Partial<Parameters<typeof RB2DesktopLayout>[0]> = {
     <MantineProvider>
       <RB2DesktopLayout
         left={<div>RAIL</div>}
-        statsStrip={<div>STATS</div>}
+        topBar={<div>TOP BAR</div>}
         mapArea={<div>MAP</div>}
         elevation={<div>ELEVATION</div>}
         chat={<div>CHAT</div>}
@@ -23,19 +23,24 @@ describe('RB2DesktopLayout', () => {
     renderLayout();
     expect(screen.getByTestId('rb2-desktop-layout')).toBeInTheDocument();
     expect(screen.getByText('RAIL')).toBeInTheDocument();
-    expect(screen.getByText('STATS')).toBeInTheDocument();
+    expect(screen.getByText('TOP BAR')).toBeInTheDocument();
     expect(screen.getByText('MAP')).toBeInTheDocument();
     expect(screen.getByText('ELEVATION')).toBeInTheDocument();
     expect(screen.getByText('CHAT')).toBeInTheDocument();
   });
 
   it('omits optional slots when not provided', () => {
-    renderLayout({ statsStrip: undefined, elevation: undefined, chat: undefined });
-    expect(screen.queryByText('STATS')).toBeNull();
+    renderLayout({ topBar: undefined, elevation: undefined, chat: undefined });
+    expect(screen.queryByText('TOP BAR')).toBeNull();
     expect(screen.queryByText('ELEVATION')).toBeNull();
     expect(screen.queryByText('CHAT')).toBeNull();
     // Required slots still render.
     expect(screen.getByText('RAIL')).toBeInTheDocument();
     expect(screen.getByText('MAP')).toBeInTheDocument();
+  });
+
+  it('lets taps in the top bar\'s gaps through to the map', () => {
+    renderLayout();
+    expect(screen.getByTestId('rb2-desktop-top-bar')).toHaveStyle({ pointerEvents: 'none' });
   });
 });

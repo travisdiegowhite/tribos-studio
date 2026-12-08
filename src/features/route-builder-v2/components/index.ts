@@ -36,5 +36,11 @@ export { DiscoverPanel } from './DiscoverPanel';
 export { RaceDetailsCard } from './RaceDetailsCard';
 export { RB2, RB2_FONT } from './brand';
 export { MobileEditBar } from './MobileEditBar';
-export { MobileRoutePeek } from './MobileRoutePeek';
-export { MOBILE_BAR_HEIGHT } from './MobileControlSheet';
+export { MobileRoutePeek, peekHasProfile } from './MobileRoutePeek';
+export {
+  MOBILE_BAR_VAR,
+  MOBILE_PEEK_HEIGHT,
+  MOBILE_PEEK_PROFILE_HEIGHT,
+  MOBILE_TABS_HEIGHT,
+  mobileBarBottom,
+} from './MobileControlSheet';

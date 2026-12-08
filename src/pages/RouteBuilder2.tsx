@@ -6,7 +6,7 @@
  * chat floating bottom-right (desktop) or bottom-sheet (mobile).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Box, SegmentedControl, Text, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useLocalStorage, useMediaQuery } from '@mantine/hooks';
@@ -59,7 +59,12 @@ import {
   MobileControlSheet,
   MobileEditBar,
   MobileRoutePeek,
-  MOBILE_BAR_HEIGHT,
+  MOBILE_BAR_VAR,
+  MOBILE_PEEK_HEIGHT,
+  MOBILE_PEEK_PROFILE_HEIGHT,
+  MOBILE_TABS_HEIGHT,
+  mobileBarBottom,
+  peekHasProfile,
   EmptyState,
   LoadingState,
   RouteBuildingOverlay,
@@ -2676,99 +2681,110 @@ export default function RouteBuilder2() {
                 onOpenChange={setRailOpenId}
               />
             }
-            statsStrip={
-              statsNode ? (
-                <>
-                  {statsNode}
-                  {limitsResultNode && <Box style={{ marginTop: 8 }}>{limitsResultNode}</Box>}
-                  {comfortNode && <Box style={{ marginTop: 8 }}>{comfortNode}</Box>}
-                  {visibility.stress && (
-                    <Box style={{ marginTop: 8 }}>
-                      <TrafficStressLegend
-                        summary={stressResult?.summary ?? null}
+            topBar={
+              // One flow, so nothing pinned over the map can land on anything
+              // else: on the left a column of the edit toolbar, what it's
+              // telling you, then the route's stats; on the right the persona.
+              // When the map is too narrow for both, the persona wraps below.
+              <Box style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 }}>
+                <Box
+                  data-testid="rb2-desktop-top-left"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    gap: 8,
+                    minWidth: 0,
+                    maxWidth: '100%',
+                  }}
+                >
+                  <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
+                    <EditToolbar
+                      canUndo={history.canUndo}
+                      canRedo={history.canRedo}
+                      onUndo={history.undo}
+                      onRedo={history.redo}
+                      onReverse={() => void map.handleReverseRoute()}
+                      canReverse={waypointsForMap.length >= 2}
+                      onCloseLoop={handleCloseLoop}
+                      canCloseLoop={canCloseLoop}
+                      onOutAndBack={handleOutAndBack}
+                      canOutAndBack={canOutAndBack}
+                      onToggleSnap={handleToggleSnap}
+                      snapEnabled={snapToRoads}
+                      routeProfile={routeProfile}
+                      onChangeProfile={handleChangeProfile}
+                      unitsImperial={isImperial}
+                      onToggleUnits={() =>
+                        void updateUnitsPreference(isImperial ? 'metric' : 'imperial')
+                      }
+                      onToggleClipMode={hasRoute ? handleToggleClipMode : undefined}
+                      clipMode={clipMode}
+                      onClear={handleClearRoute}
+                      canClear={canClearMap}
+                      onToggleStress={hasRoute ? handleToggleStress : undefined}
+                      stressActive={visibility.stress}
+                    />
+                  </Box>
+                  {limitsMissNode && (
+                    <Box style={{ width: 360, maxWidth: '100%', pointerEvents: 'auto' }}>{limitsMissNode}</Box>
+                  )}
+                  {clipMode && pendingClip && (
+                    <Box style={{ pointerEvents: 'auto' }}>
+                      <ClipConfirmCard
+                        stats={pendingClip.stats}
                         isImperial={isImperial}
+                        busy={clipBusy}
+                        onConfirm={handleConfirmClip}
+                        onCancel={handleCancelClip}
                       />
                     </Box>
                   )}
-                </>
-              ) : undefined
+                  {!clipMode && pendingEditReview && (
+                    <Box style={{ pointerEvents: 'auto' }}>
+                      <EditReviewCard
+                        previous={pendingEditReview.previous.stats}
+                        next={pendingEditReview.next}
+                        partial={pendingEditReview.partial}
+                        isImperial={isImperial}
+                        busy={chat.isProcessing}
+                        onKeep={handleKeepEdit}
+                        onRevert={handleRevertEdit}
+                      />
+                    </Box>
+                  )}
+                  {/* Hints are read-only; they let the pointer through to the map. */}
+                  {clipMode && !pendingClip && <ClipHint />}
+                  {!clipMode && !isLoading && !chatPhase && !pendingEditReview && (
+                    <ClickToPlaceHint snapEnabled={snapToRoads} hasRoute={hasRoute} />
+                  )}
+                  {statsNode && (
+                    <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
+                      {statsNode}
+                      {limitsResultNode && <Box style={{ marginTop: 8 }}>{limitsResultNode}</Box>}
+                      {comfortNode && <Box style={{ marginTop: 8 }}>{comfortNode}</Box>}
+                      {visibility.stress && (
+                        <Box style={{ marginTop: 8 }}>
+                          <TrafficStressLegend
+                            summary={stressResult?.summary ?? null}
+                            isImperial={isImperial}
+                          />
+                        </Box>
+                      )}
+                    </Box>
+                  )}
+                </Box>
+                <Box style={{ marginLeft: 'auto', pointerEvents: 'auto' }}>
+                  <PersonaDropdown persona={coach.persona} onChange={onPersonaChange} />
+                </Box>
+              </Box>
             }
             mapArea={
               <>
                 {mapElement}
-                <Box style={{ position: 'absolute', top: 12, right: 12, zIndex: 25 }}>
-                  <PersonaDropdown persona={coach.persona} onChange={onPersonaChange} />
-                </Box>
                 {roadInspectorCard && (
                   <Box style={{ position: 'absolute', top: 60, right: 12, zIndex: 26 }}>{roadInspectorCard}</Box>
                 )}
-                <Box
-                  style={{
-                    position: 'absolute',
-                    top: 12,
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    zIndex: 25,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <EditToolbar
-                    canUndo={history.canUndo}
-                    canRedo={history.canRedo}
-                    onUndo={history.undo}
-                    onRedo={history.redo}
-                    onReverse={() => void map.handleReverseRoute()}
-                    canReverse={waypointsForMap.length >= 2}
-                    onCloseLoop={handleCloseLoop}
-                    canCloseLoop={canCloseLoop}
-                    onOutAndBack={handleOutAndBack}
-                    canOutAndBack={canOutAndBack}
-                    onToggleSnap={handleToggleSnap}
-                    snapEnabled={snapToRoads}
-                    routeProfile={routeProfile}
-                    onChangeProfile={handleChangeProfile}
-                    unitsImperial={isImperial}
-                    onToggleUnits={() =>
-                      void updateUnitsPreference(isImperial ? 'metric' : 'imperial')
-                    }
-                    onToggleClipMode={hasRoute ? handleToggleClipMode : undefined}
-                    clipMode={clipMode}
-                    onClear={handleClearRoute}
-                    canClear={canClearMap}
-                    onToggleStress={hasRoute ? handleToggleStress : undefined}
-                    stressActive={visibility.stress}
-                  />
-                  {limitsMissNode && <Box style={{ width: 360, maxWidth: '90vw' }}>{limitsMissNode}</Box>}
-                  {clipMode && pendingClip && (
-                    <ClipConfirmCard
-                      stats={pendingClip.stats}
-                      isImperial={isImperial}
-                      busy={clipBusy}
-                      onConfirm={handleConfirmClip}
-                      onCancel={handleCancelClip}
-                    />
-                  )}
-                  {!clipMode && pendingEditReview && (
-                    <EditReviewCard
-                      previous={pendingEditReview.previous.stats}
-                      next={pendingEditReview.next}
-                      partial={pendingEditReview.partial}
-                      isImperial={isImperial}
-                      busy={chat.isProcessing}
-                      onKeep={handleKeepEdit}
-                      onRevert={handleRevertEdit}
-                    />
-                  )}
-                  {clipMode && !pendingClip && (
-                    <ClipHint />
-                  )}
-                  {!clipMode && !isLoading && !chatPhase && !pendingEditReview && (
-                    <ClickToPlaceHint snapEnabled={snapToRoads} hasRoute={hasRoute} />
-                  )}
-                </Box>
                 {mapStates}
               </>
             }
@@ -3088,9 +3104,13 @@ export default function RouteBuilder2() {
     },
   ];
 
+  // The peek grows to carry the elevation sparkline once there's a profile;
+  // map overlays follow through the bar-height CSS variable on the page.
+  const peekHeight = peekHasProfile(shownStats, stageProfile) ? MOBILE_PEEK_PROFILE_HEIGHT : MOBILE_PEEK_HEIGHT;
   const peekNode = (
     <MobileRoutePeek
       stats={shownStats}
+      profile={stageProfile}
       routeName={routeName}
       isImperial={isImperial}
       sport={sport}
@@ -3116,12 +3136,13 @@ export default function RouteBuilder2() {
           height: 'calc(100dvh - 60px - 64px)',
           backgroundColor: RB2.bgBase,
           overflow: 'hidden',
-        }}
+          [MOBILE_BAR_VAR]: `${peekHeight + MOBILE_TABS_HEIGHT}px`,
+        } as CSSProperties}
       >
         <Box style={{ position: 'absolute', inset: 0 }}>{mapElement}</Box>
         {roadInspectorCard && (
           <Box
-            style={{ position: 'absolute', left: 8, right: 8, bottom: MOBILE_BAR_HEIGHT + 8, zIndex: 40 }}
+            style={{ position: 'absolute', left: 8, right: 8, bottom: mobileBarBottom(), zIndex: 40 }}
           >
             {roadInspectorCard}
           </Box>
@@ -3204,6 +3225,7 @@ export default function RouteBuilder2() {
           activeId={mobileTab}
           onActiveChange={setMobileTab}
           peek={peekNode}
+          peekHeight={peekHeight}
           notice={error ? <ErrorState message={error} onDismiss={dismissError} inline /> : null}
         />
 

@@ -10,7 +10,13 @@
  * The left region is a thin icon rail (with an optional flyout); resting
  * chrome is ~48px instead of a 352px sidebar. Set-once controls live behind
  * the rail, the structured form is folded into the chat, and only the map,
- * a compact stats strip, and chat are ever permanently on screen.
+ * the top bar over it (edit toolbar, stats, persona), and chat are ever
+ * permanently on screen.
+ *
+ * Everything pinned to the top of the map goes through the one `topBar`
+ * slot, so the page lays it out in normal flow and pieces can't land on top
+ * of each other. (The toolbar used to be centred on its own while the stats
+ * card sat top-left, and at common widths they overlapped.)
  *
  * Pure presentational: every region is a slot. Business logic stays in the
  * page. Mobile uses a different layout entirely (handled by the page).
@@ -24,8 +30,12 @@ export interface RB2DesktopLayoutProps {
   left: ReactNode;
   /** The map and its on-map overlays (persona, loading/error/empty). */
   mapArea: ReactNode;
-  /** Compact stats strip pinned to the top of the map area. Omit to hide. */
-  statsStrip?: ReactNode;
+  /**
+   * Controls pinned across the top of the map area. Its box ignores the
+   * pointer, so the gaps between controls still reach the map: give each
+   * control `pointerEvents: 'auto'`.
+   */
+  topBar?: ReactNode;
   /** Bottom dock under the map (elevation). Omit to hide. */
   elevation?: ReactNode;
   /** Right region (chat dock). Sizes itself via its own open/collapsed state. */
@@ -35,7 +45,7 @@ export interface RB2DesktopLayoutProps {
 export function RB2DesktopLayout({
   left,
   mapArea,
-  statsStrip,
+  topBar,
   elevation,
   chat,
 }: RB2DesktopLayoutProps) {
@@ -65,17 +75,19 @@ export function RB2DesktopLayout({
       >
         <Box style={{ flex: 1, position: 'relative', minHeight: 0 }}>
           {mapArea}
-          {statsStrip && (
+          {topBar && (
             <Box
+              data-testid="rb2-desktop-top-bar"
               style={{
                 position: 'absolute',
                 top: 12,
                 left: 12,
-                zIndex: 20,
-                maxWidth: 'calc(100% - 24px)',
+                right: 12,
+                zIndex: 25,
+                pointerEvents: 'none',
               }}
             >
-              {statsStrip}
+              {topBar}
             </Box>
           )}
         </Box>
