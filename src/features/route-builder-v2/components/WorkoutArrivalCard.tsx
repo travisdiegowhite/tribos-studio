@@ -24,6 +24,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { RB2, RB2_FONT } from './brand';
+import { MOBILE_BAR_HEIGHT } from './MobileControlSheet';
 import type { RouteFit } from '../discover/rankRoutes';
 
 export interface PastRideOption {
@@ -422,8 +423,8 @@ export function WorkoutArrivalPill({
       aria-label="Reopen workout ride options"
       style={{
         position: 'absolute',
-        // Clear the mobile bottom-sheet tab bar; sit above the desktop map edge.
-        bottom: isMobile ? 84 : 16,
+        // Clear the mobile bottom bar; sit above the desktop map edge.
+        bottom: isMobile ? MOBILE_BAR_HEIGHT + 8 : 16,
         left: 12,
         zIndex: 26,
         display: 'flex',

@@ -352,6 +352,8 @@ function ToolbarButton({
           width: wide ? undefined : 38,
           padding: wide ? '0 10px' : undefined,
           height: 34,
+          // Never squeeze a button to fit: the row scrolls instead.
+          flexShrink: 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

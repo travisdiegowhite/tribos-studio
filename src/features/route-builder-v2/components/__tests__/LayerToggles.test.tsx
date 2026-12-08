@@ -53,6 +53,13 @@ describe('LayerToggles', () => {
     expect(screen.getByText('Traffic Stress')).toBeInTheDocument();
   });
 
+  it('hideHeader shows the switches with no collapse header (the sheet has its own title)', () => {
+    renderToggles({ isMobile: true, hideHeader: true });
+    const root = screen.getByTestId('rb2-layer-toggles');
+    expect(root.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThan(0);
+    expect(root.querySelector('[aria-expanded]')).toBeNull();
+  });
+
   it('fires onToggle with the layer key when a switch flips', () => {
     const { props } = renderToggles();
     const switches = screen

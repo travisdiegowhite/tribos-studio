@@ -35,3 +35,6 @@ export { RouteActionsPanel } from './RouteActionsPanel';
 export { DiscoverPanel } from './DiscoverPanel';
 export { RaceDetailsCard } from './RaceDetailsCard';
 export { RB2, RB2_FONT } from './brand';
+export { MobileEditBar } from './MobileEditBar';
+export { MobileRoutePeek } from './MobileRoutePeek';
+export { MOBILE_BAR_HEIGHT } from './MobileControlSheet';

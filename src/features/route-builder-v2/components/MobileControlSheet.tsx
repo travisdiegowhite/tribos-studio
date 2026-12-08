@@ -1,23 +1,47 @@
 /**
- * MobileControlSheet — Route Builder 2.0 mobile bottom sheet.
+ * MobileControlSheet — Route Builder 2.0 mobile bottom bar + sheet.
  *
- * Replaces the old full-height stacked overlay column that buried the map.
- * The map stays the hero: by default only a ~56px tab strip sits at the
- * bottom. Tapping a tab raises a sheet (~58vh) with that section's content;
- * tapping the active tab (or the close ✕) collapses it again. One section is
- * open at a time. Controlled by the page so it can open a relevant tab
- * programmatically (e.g. "Build" on a chat cold-start).
+ * The map stays the hero. Collapsed, only the bar shows: a peek row (the
+ * route's stats and Save, or a "plan a route" prompt before there is one)
+ * over a row of tabs. Tapping a tab raises its sheet; tapping the active tab,
+ * the ✕, or swiping the handle down collapses it. One section is open at a
+ * time. Controlled by the page so it can open a section programmatically
+ * (e.g. Build on a chat cold-start).
+ *
+ * Sheets come in two heights: `half` leaves the top of the map visible (so a
+ * layer toggle can be seen taking effect) and can be swiped up to full;
+ * `full` is for forms and the chat. A section can live under another tab
+ * (`parentId`): it has no button of its own and lights its parent's.
+ *
+ * The page must end above the app's fixed bottom nav (AppShell); this bar
+ * sits at the page's bottom edge. MOBILE_BAR_HEIGHT is what map overlays
+ * (controls, cards) clear.
  */
 
-import { type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Box, Text, UnstyledButton } from '@mantine/core';
 import { X } from '@phosphor-icons/react';
 import { RB2, RB2_FONT } from './brand';
 
+/** Peek row height. */
+export const MOBILE_PEEK_HEIGHT = 48;
+/** Tab row height (the global mobile rule makes every button ≥ 44px). */
+export const MOBILE_TABS_HEIGHT = 48;
+/** The collapsed bar: what map overlays must sit above. */
+export const MOBILE_BAR_HEIGHT = MOBILE_PEEK_HEIGHT + MOBILE_TABS_HEIGHT;
+
+/** Room kept above a full sheet for the edit row over the map. */
+const TOP_ROW_CLEARANCE = 60;
+
+/** Drag distance (px) on the handle that counts as a swipe. */
+const SWIPE_PX = 40;
+
+export type MobileSheetSize = 'half' | 'full';
+
 export interface MobileSheetTab {
   id: string;
   label: string;
-  icon: ReactNode;
+  icon?: ReactNode;
   content: ReactNode;
   /** Optional count badge on the tab (e.g. active layers). */
   badge?: number;
@@ -26,6 +50,15 @@ export interface MobileSheetTab {
    * padding/scroll) — for chat-style layouts with a pinned input.
    */
   fillContent?: boolean;
+  /** Height when opened. Default 'full'. */
+  size?: MobileSheetSize;
+  /**
+   * Lives under another tab: no button of its own, and its parent's button
+   * stays lit while it's open.
+   */
+  parentId?: string;
+  /** Rendered in the sheet header, after the title (a sub-switch, a picker). */
+  headerExtra?: ReactNode;
 }
 
 export interface MobileControlSheetProps {
@@ -33,74 +66,142 @@ export interface MobileControlSheetProps {
   /** Active tab id, or null when collapsed. Controlled by the page. */
   activeId: string | null;
   onActiveChange: (id: string | null) => void;
-  /** Sheet height when a tab is open. */
-  openHeight?: string;
+  /** The peek row's content (stats + Save, or a call to action). */
+  peek?: ReactNode;
+  /**
+   * Stacked directly above the open sheet or the bar (an error toast). A full
+   * sheet gives up the height it needs rather than being covered by it.
+   */
+  notice?: ReactNode;
 }
 
-export function MobileControlSheet({
-  tabs,
-  activeId,
-  onActiveChange,
-  openHeight = '58vh',
-}: MobileControlSheetProps) {
+export function MobileControlSheet({ tabs, activeId, onActiveChange, peek, notice }: MobileControlSheetProps) {
   const active = tabs.find((t) => t.id === activeId) ?? null;
+  const litId = active?.parentId ?? active?.id ?? null;
+  const stripTabs = tabs.filter((t) => !t.parentId);
+
+  // A half sheet can be swiped up to full; reset whenever the section changes.
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const size: MobileSheetSize =
+    active && (active.size === 'half' && expandedId !== active.id) ? 'half' : 'full';
+
+  const dragStartY = useRef<number | null>(null);
+  const onHandleDown = (e: React.PointerEvent) => {
+    dragStartY.current = e.clientY;
+  };
+  const onHandleUp = (e: React.PointerEvent) => {
+    const start = dragStartY.current;
+    dragStartY.current = null;
+    if (start == null || !active) return;
+    const dy = e.clientY - start;
+    if (dy > SWIPE_PX) {
+      // Down: a full sheet that started as half drops back to half; else close.
+      if (size === 'full' && active.size === 'half') setExpandedId(null);
+      else onActiveChange(null);
+    } else if (dy < -SWIPE_PX && size === 'half') {
+      setExpandedId(active.id);
+    }
+  };
+
+  const select = (id: string) => {
+    setExpandedId(null);
+    onActiveChange(litId === id ? null : id);
+  };
 
   return (
     <Box
       data-testid="rb2-mobile-sheet"
       style={{
         position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
+        inset: 0,
+        // The edit row stays reachable: the stack (notice, sheet, bar) fits
+        // below it, and a notice takes its height from the sheet.
+        paddingTop: TOP_ROW_CLEARANCE,
+        boxSizing: 'border-box',
         zIndex: 30,
         display: 'flex',
         flexDirection: 'column',
+        justifyContent: 'flex-end',
+        // The empty space above the sheet belongs to the map.
+        pointerEvents: 'none',
       }}
     >
-      {/* Open panel */}
+      {notice}
       {active && (
         <Box
           data-testid="rb2-mobile-sheet-panel"
+          data-size={size}
           style={{
-            height: openHeight,
+            // Full takes everything under the edit row; half shows a band of map.
+            height: size === 'full' ? `calc(100% - ${MOBILE_TABS_HEIGHT}px)` : '46%',
+            minHeight: 0,
+            flexShrink: 1,
             backgroundColor: RB2.bgBase,
-            borderTop: `1px solid ${RB2.border}`,
-            boxShadow: RB2.shadowOverlay,
+            borderTop: `1px solid ${RB2.textPrimary}`,
             display: 'flex',
             flexDirection: 'column',
+            pointerEvents: 'auto',
           }}
         >
           <Box
+            data-testid="rb2-mobile-sheet-handle"
+            onPointerDown={onHandleDown}
+            onPointerUp={onHandleUp}
+            onPointerCancel={() => {
+              dragStartY.current = null;
+            }}
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '8px 12px',
-              borderBottom: `1px solid ${RB2.border}`,
               flexShrink: 0,
+              borderBottom: `1px solid ${RB2.border}`,
+              touchAction: 'none',
+              backgroundColor: RB2.cardBg,
             }}
           >
-            <Text
+            <Box
+              aria-hidden
+              style={{ width: 36, height: 4, backgroundColor: RB2.border, margin: '6px auto 0' }}
+            />
+            <Box
               style={{
-                fontFamily: RB2_FONT.heading,
-                fontSize: 13,
-                fontWeight: 700,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: RB2.textPrimary,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '0 4px 0 12px',
+                minHeight: 44,
               }}
             >
-              {active.label}
-            </Text>
-            <UnstyledButton
-              data-testid="rb2-mobile-sheet-close"
-              aria-label={`Close ${active.label}`}
-              onClick={() => onActiveChange(null)}
-              style={{ padding: 4 }}
-            >
-              <X size={18} color={RB2.textTertiary} />
-            </UnstyledButton>
+              <Text
+                style={{
+                  fontFamily: RB2_FONT.heading,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: RB2.textPrimary,
+                  flexShrink: 0,
+                }}
+              >
+                {active.label}
+              </Text>
+              <Box style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'flex-end' }}>
+                {active.headerExtra}
+              </Box>
+              <UnstyledButton
+                data-testid="rb2-mobile-sheet-close"
+                aria-label={`Close ${active.label}`}
+                onClick={() => onActiveChange(null)}
+                style={{
+                  width: 44,
+                  height: 44,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <X size={18} color={RB2.textTertiary} />
+              </UnstyledButton>
+            </Box>
           </Box>
           <Box
             data-testid="rb2-mobile-sheet-content"
@@ -115,6 +216,7 @@ export function MobileControlSheet({
                   }
                 : {
                     flex: 1,
+                    minHeight: 0,
                     overflowY: 'auto',
                     padding: 12,
                     display: 'flex',
@@ -128,43 +230,71 @@ export function MobileControlSheet({
         </Box>
       )}
 
+      {/* Peek row — hidden while a sheet is open (the sheet has its own header). */}
+      {!active && peek && (
+        <Box
+          data-testid="rb2-mobile-peek"
+          style={{
+            height: MOBILE_PEEK_HEIGHT,
+            flexShrink: 0,
+            backgroundColor: RB2.cardBg,
+            borderTop: `1px solid ${RB2.textPrimary}`,
+            display: 'flex',
+            alignItems: 'center',
+            pointerEvents: 'auto',
+          }}
+        >
+          {peek}
+        </Box>
+      )}
+
       {/* Tab strip — always visible */}
       <Box
+        role="tablist"
+        aria-label="Route builder tools"
         style={{
+          height: MOBILE_TABS_HEIGHT,
+          flexShrink: 0,
           display: 'flex',
           backgroundColor: RB2.bgSecondary,
           borderTop: `1px solid ${RB2.border}`,
+          pointerEvents: 'auto',
         }}
       >
-        {tabs.map((tab) => {
-          const isActive = tab.id === activeId;
+        {stripTabs.map((tab) => {
+          const isActive = tab.id === litId;
           return (
             <UnstyledButton
               key={tab.id}
               data-testid={`rb2-mobile-tab-${tab.id}`}
+              role="tab"
               aria-label={tab.label}
+              aria-selected={isActive}
               aria-pressed={isActive}
-              onClick={() => onActiveChange(isActive ? null : tab.id)}
+              onClick={() => select(tab.id)}
               style={{
                 position: 'relative',
                 flex: 1,
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: 2,
-                padding: '8px 4px',
-                borderTop: `2px solid ${isActive ? RB2.teal : 'transparent'}`,
+                justifyContent: 'center',
+                gap: 1,
+                padding: '0 2px',
+                borderTop: `2px solid ${isActive ? RB2.textPrimary : 'transparent'}`,
                 backgroundColor: isActive ? RB2.cardBg : 'transparent',
-                color: isActive ? RB2.teal : RB2.textSecondary,
+                color: isActive ? RB2.textPrimary : RB2.textSecondary,
               }}
             >
               {tab.icon}
               <Text
                 style={{
                   fontFamily: RB2_FONT.mono,
-                  fontSize: 9,
+                  fontSize: 10,
+                  fontWeight: isActive ? 700 : 400,
                   letterSpacing: '0.06em',
                   textTransform: 'uppercase',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {tab.label}
@@ -173,17 +303,16 @@ export function MobileControlSheet({
                 <Box
                   style={{
                     position: 'absolute',
-                    top: 4,
-                    right: '50%',
-                    transform: 'translateX(14px)',
-                    minWidth: 14,
-                    height: 14,
-                    padding: '0 3px',
-                    backgroundColor: RB2.teal,
+                    top: 3,
+                    left: 'calc(50% + 8px)',
+                    minWidth: 16,
+                    height: 16,
+                    padding: '0 4px',
+                    backgroundColor: RB2.textPrimary,
                     color: RB2.textInverse,
                     fontFamily: RB2_FONT.mono,
-                    fontSize: 9,
-                    lineHeight: '14px',
+                    fontSize: 10,
+                    lineHeight: '16px',
                     textAlign: 'center',
                   }}
                 >

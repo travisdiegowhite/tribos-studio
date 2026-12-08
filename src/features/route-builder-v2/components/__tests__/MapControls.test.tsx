@@ -138,3 +138,29 @@ describe('MapControls', () => {
     expect(screen.getByTestId('rb2-scale-bar').textContent).toMatch(/\b(ft|mi)\b/);
   });
 });
+
+describe('MapControls on a phone', () => {
+  it('drops zoom buttons (pinch does it) and keeps geolocate and basemap', () => {
+    renderControls({ isMobile: true });
+    expect(screen.queryByTestId('rb2-zoom-in')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('rb2-zoom-out')).not.toBeInTheDocument();
+    expect(screen.getByTestId('rb2-geolocate')).toBeInTheDocument();
+    expect(screen.getByTestId('rb2-basemap-menu')).toBeInTheDocument();
+  });
+
+  it('shows the compass only once the map is rotated or tilted', () => {
+    const { unmount } = renderControls({ isMobile: true });
+    expect(screen.queryByTestId('rb2-compass')).not.toBeInTheDocument();
+    unmount();
+    renderControls({ isMobile: true, bearing: 30 });
+    expect(screen.getByTestId('rb2-compass')).toBeInTheDocument();
+  });
+
+  it('shows fit-route only with a route', () => {
+    const { unmount } = renderControls({ isMobile: true });
+    expect(screen.queryByTestId('rb2-fit-route')).not.toBeInTheDocument();
+    unmount();
+    renderControls({ isMobile: true, routeGeometry: ROUTE });
+    expect(screen.getByTestId('rb2-fit-route')).toBeInTheDocument();
+  });
+});

@@ -69,6 +69,12 @@ export interface RouteActionsPanelProps {
    * for a route that doesn't have a name yet).
    */
   openSaveSignal?: number;
+  /**
+   * Called once the panel has acted on openSaveSignal, so the page can reset
+   * it. The panel remounts whenever its sheet or flyout reopens, and an
+   * unreset signal would reopen the Save dialog every time.
+   */
+  onSaveSignalConsumed?: () => void;
   isMobile?: boolean;
   /**
    * The route passes its comfort check at the rider's level: after a save of
@@ -131,6 +137,7 @@ export function RouteActionsPanel({
   onLoaded,
   onImported,
   openSaveSignal = 0,
+  onSaveSignalConsumed,
   isMobile = false,
   comfortPasses = false,
   onAddToCollection,
@@ -224,7 +231,10 @@ export function RouteActionsPanel({
 
   // External quick-save trigger (stats card) — 0 is the initial no-op value.
   useEffect(() => {
-    if (openSaveSignal > 0) handleOpenSave();
+    if (openSaveSignal > 0) {
+      handleOpenSave();
+      onSaveSignalConsumed?.();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSaveSignal]);
 
@@ -467,7 +477,8 @@ export function RouteActionsPanel({
         >
           Route Actions
         </Text>
-        <Group gap={6} wrap="nowrap">
+        {/* Three labelled buttons don't fit a phone's width: let them wrap. */}
+        <Group gap={6} wrap={isMobile ? 'wrap' : 'nowrap'}>
           <Button
             data-testid="rb2-save-route-button"
             variant="outline"

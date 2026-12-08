@@ -65,7 +65,7 @@ describe('StagePlanPanel', () => {
     fireEvent.change(screen.getByTestId('rb2-stage-value'), { target: { value: '3' } });
     fireEvent.click(screen.getByTestId('rb2-stage-split'));
     expect(plan.split).toHaveBeenLastCalledWith({ mode: 'days', value: 3, overnight: 'either' });
-    fireEvent.click(screen.getByRole('radio', { name: 'Dist/day' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Km' }));
     expect(plan.split).toHaveBeenLastCalledWith({ mode: 'distance', value: 100, overnight: 'either' });
   });
 
