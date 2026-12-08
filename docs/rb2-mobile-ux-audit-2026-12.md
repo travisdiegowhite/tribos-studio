@@ -44,8 +44,16 @@ Where the build differs from the proposal below:
   covers less than 60 m (`ElevationSparkline.tsx`).
 - **Errors show as a compact notice above the bar**, inside the sheet's
   stack, instead of a floating toast, which covered the edit row.
-- **Dragging the route line still works only with a mouse.** The touch hint
-  says tap / drag a point / long-press, so it doesn't promise line drag.
+- **Reshaping the line works on touch (2026-12-08).** A rider holds the line
+  still for 0.4 s to pick it up, then drags. A swipe over the line still
+  pans, a tap still inspects the road, and a second finger cancels. The
+  phone hint says so, under a new dismissal key so riders who closed the
+  first hint see it once. The same change fixed three desktop bugs found
+  while testing on a live map:
+  - dragging a waypoint started a line drag instead, so the point didn't
+    move;
+  - the click after a line drag was swallowed;
+  - the map-controls box was an invisible dead zone beside the buttons.
 
 Code: `MobileEditBar.tsx` (the top row), `MobileRoutePeek.tsx` (the peek
 row), `ElevationSparkline.tsx`, `MobileControlSheet.tsx` (sheet sizes,

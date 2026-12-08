@@ -10,7 +10,15 @@
  *  - Drag a waypoint      → move it and reroute.
  *  - Drag the route line  → insert a shaping point between control points,
  *                           with a rubber-band preview through its neighbours.
+ *                           Touch: hold the line still for LINE_HOLD_MS to
+ *                           pick it up, then drag. A swipe over the line still
+ *                           pans, and a tap still inspects.
+ *  - Click / tap the line → inspect the road there (onInspectLine).
  *  - Remove a waypoint    → hover ✕ / right-click (desktop), long-press (touch).
+ *
+ * A press that starts on a waypoint marker belongs to the marker (drag it,
+ * long-press it). Markers sit on the line, and before this rule a press on
+ * one also started a line drag that stopped the marker from moving.
  *
  * Line-drag stays available even when an analysis layer (surface/gradient/
  * intervals) draws the visible line: the page passes the geometry through for
@@ -20,13 +28,14 @@
  * Reads MAPBOX_TOKEN + BASEMAP_STYLES from the shared RouteBuilder exports.
  */
 
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import MapboxMap, {
   Marker,
   Source,
   Layer,
   type MapRef,
   type MapLayerMouseEvent,
+  type MapLayerTouchEvent,
 } from 'react-map-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { Box, Text } from '@mantine/core';
@@ -51,6 +60,26 @@ const LONG_PRESS_MOVE_TOLERANCE = 10;
  */
 export const CLICK_SLOP_PX = 8;
 const LONG_PRESS_MS = 500;
+/**
+ * Touch: hold the route line still this long (ms) to pick it up for
+ * reshaping. Shorter than a waypoint's long-press (remove) so the two never
+ * feel alike, long enough that a pan rarely starts with a pause this still.
+ */
+export const LINE_HOLD_MS = 400;
+/**
+ * A click arriving this soon (ms) after a drag ends belongs to the drag. A
+ * time window, not a "swallow the next click" flag: Mapbox fires no click
+ * after a press that moved, so the flag used to eat the rider's next real
+ * click instead.
+ */
+export const TRAILING_CLICK_MS = 600;
+
+/** Whether a map event started on the map itself rather than on a marker. */
+function startedOnCanvas(evt: { originalEvent?: Event }): boolean {
+  const target = evt.originalEvent?.target as Element | null | undefined;
+  // No target (synthetic events in tests): treat as the canvas.
+  return !target || !!target.classList?.contains('mapboxgl-canvas');
+}
 
 export interface MapWrapperProps {
   map: UseMapInteractionReturn;
@@ -106,6 +135,24 @@ export interface MapWrapperProps {
 interface GhostState {
   coord: Coordinate;
   insertAt: number;
+  /** Picked up with a finger: draw a ring that shows around the fingertip. */
+  touch?: boolean;
+}
+
+/** A touch on the route line: waiting out the hold, then dragging. */
+interface TouchLineDrag {
+  timer: ReturnType<typeof setTimeout> | null;
+  startX: number;
+  startY: number;
+  /** Where the finger is now (px and map coordinate). */
+  x: number;
+  y: number;
+  coord: Coordinate;
+  insertAt: number;
+  /** Picked up: the hold elapsed, so moves reshape instead of pan. */
+  lifted: boolean;
+  liftX: number;
+  liftY: number;
 }
 
 export function Map({
@@ -133,6 +180,7 @@ export function Map({
   children,
 }: MapWrapperProps) {
   const mapRef = useRef<MapRef | null>(null);
+  /** A waypoint marker is being dragged right now. */
   const dragRef = useRef(false);
   const lineDragRef = useRef<{ active: boolean; insertAt: number; startX: number; startY: number }>({
     active: false,
@@ -140,13 +188,23 @@ export function Map({
     startX: 0,
     startY: 0,
   });
-  const suppressClickRef = useRef(false);
+  /** Clicks before this time (Date.now()) are the tail of a drag. */
+  const suppressClickUntilRef = useRef(0);
+  /**
+   * Mouse events before this time are the browser's emulation of a touch
+   * gesture we already handled (a line hold). Plain taps are left alone: their
+   * emulated mouse events are what make a tap inspect or add a point.
+   */
+  const ignoreMouseUntilRef = useRef(0);
+  const touchLineRef = useRef<TouchLineDrag | null>(null);
   // Touch long-press (mobile delete) bookkeeping — one active touch at a time.
   const longPressRef = useRef<{
     timer: ReturnType<typeof setTimeout> | null;
     startX: number;
     startY: number;
-  }>({ timer: null, startX: 0, startY: 0 });
+    /** The long-press removed the point; the finger hasn't lifted yet. */
+    fired: boolean;
+  }>({ timer: null, startX: 0, startY: 0, fired: false });
   const [ghost, setGhost] = useState<GhostState | null>(null);
   const [overLine, setOverLine] = useState(false);
   const [hoveredWp, setHoveredWp] = useState<number | null>(null);
@@ -174,15 +232,15 @@ export function Map({
     }
   }, []);
 
+  const swallowTrailingClick = useCallback(() => {
+    suppressClickUntilRef.current = Date.now() + TRAILING_CLICK_MS;
+  }, []);
+
   const handleClick = useCallback(
     (evt: MapLayerMouseEvent) => {
-      // Suppress the click that ends a marker drag or a line-drag.
-      if (dragRef.current) {
-        dragRef.current = false;
-        return;
-      }
-      if (suppressClickRef.current) {
-        suppressClickRef.current = false;
+      // The click that ends a marker drag, a line drag or a long-press.
+      if (Date.now() < suppressClickUntilRef.current) {
+        suppressClickUntilRef.current = 0;
         return;
       }
       const coord: Coordinate = [evt.lngLat.lng, evt.lngLat.lat];
@@ -212,6 +270,9 @@ export function Map({
     (evt: MapLayerMouseEvent) => {
       // Clip mode suppresses line-drag so a clip click can't insert a point.
       if (clipMode || dragRef.current || !hasLine) return;
+      if (Date.now() < ignoreMouseUntilRef.current) return;
+      // A press on a waypoint marker is the marker's to drag.
+      if (!startedOnCanvas(evt)) return;
       const onLine = evt.features?.some((f) => f.layer?.id === ROUTE_HIT_LAYER_ID);
       if (!onLine) return;
       const point: Coordinate = [evt.lngLat.lng, evt.lngLat.lat];
@@ -247,8 +308,8 @@ export function Map({
       lineDragRef.current = { active: false, insertAt: -1, startX: 0, startY: 0 };
       setGhost(null);
       mapRef.current?.getMap?.().dragPan.enable();
-      // The drag ends with a click we don't want to also append a point.
-      suppressClickRef.current = true;
+      // The drag may end with a click we don't want to also append a point.
+      swallowTrailingClick();
       const moved_px = Math.hypot((evt.point?.x ?? startX) - startX, (evt.point?.y ?? startY) - startY);
       if (onInspectLine && moved_px < CLICK_SLOP_PX) {
         onInspectLine(coord);
@@ -256,8 +317,109 @@ export function Map({
       }
       void map.handleAddWaypointAtClick(coord, insertAt);
     },
-    [map, onInspectLine],
+    [map, onInspectLine, swallowTrailingClick],
   );
+
+  // ── Touch: hold the line, then drag to reshape ──────────────────────────
+  // One finger, still, on the line for LINE_HOLD_MS picks it up: the map
+  // stops panning and the finger drags a shaping point, with the same ghost
+  // and rubber band as the mouse. Moving before then is a pan; a quick tap
+  // is left to the browser's emulated click (inspect); a second finger
+  // cancels; putting it down where it was picked up changes nothing.
+
+  const endTouchLine = useCallback(() => {
+    const t = touchLineRef.current;
+    if (!t) return;
+    if (t.timer) clearTimeout(t.timer);
+    touchLineRef.current = null;
+    if (t.lifted) {
+      setGhost(null);
+      mapRef.current?.getMap?.().dragPan.enable();
+    }
+  }, []);
+
+  useEffect(() => () => endTouchLine(), [endTouchLine]);
+
+  const handleTouchStart = useCallback(
+    (evt: MapLayerTouchEvent) => {
+      endTouchLine();
+      if (clipMode || !hasLine || (evt.points?.length ?? 1) !== 1) return;
+      // A touch on a waypoint marker is the marker's (drag, long-press).
+      if (!startedOnCanvas(evt)) return;
+      if (!evt.features?.some((f) => f.layer?.id === ROUTE_HIT_LAYER_ID)) return;
+      const coord: Coordinate = [evt.lngLat.lng, evt.lngLat.lat];
+      const t: TouchLineDrag = {
+        timer: null,
+        startX: evt.point.x,
+        startY: evt.point.y,
+        x: evt.point.x,
+        y: evt.point.y,
+        coord,
+        insertAt: nearestInsertIndex(
+          routeGeometry!.coordinates,
+          waypoints.map((w) => w.position),
+          coord,
+        ),
+        lifted: false,
+        liftX: 0,
+        liftY: 0,
+      };
+      t.timer = setTimeout(() => {
+        if (touchLineRef.current !== t) return;
+        t.timer = null;
+        t.lifted = true;
+        t.liftX = t.x;
+        t.liftY = t.y;
+        mapRef.current?.getMap?.().dragPan.disable();
+        setGhost({ coord: t.coord, insertAt: t.insertAt, touch: true });
+        // A tick under the finger where the device can (not iOS Safari).
+        navigator.vibrate?.(10);
+      }, LINE_HOLD_MS);
+      touchLineRef.current = t;
+    },
+    [clipMode, hasLine, routeGeometry, waypoints, endTouchLine],
+  );
+
+  const handleTouchMove = useCallback(
+    (evt: MapLayerTouchEvent) => {
+      const t = touchLineRef.current;
+      if (!t) return;
+      if ((evt.points?.length ?? 1) !== 1) {
+        endTouchLine();
+        return;
+      }
+      t.x = evt.point.x;
+      t.y = evt.point.y;
+      t.coord = [evt.lngLat.lng, evt.lngLat.lat];
+      if (!t.lifted) {
+        // Moved before the hold elapsed: it's a pan, not a pick-up.
+        if (Math.hypot(t.x - t.startX, t.y - t.startY) > LONG_PRESS_MOVE_TOLERANCE) endTouchLine();
+        return;
+      }
+      if (evt.originalEvent?.cancelable) evt.originalEvent.preventDefault();
+      setGhost({ coord: t.coord, insertAt: t.insertAt, touch: true });
+    },
+    [endTouchLine],
+  );
+
+  const handleTouchEnd = useCallback(() => {
+    const t = touchLineRef.current;
+    if (!t) return;
+    if (!t.lifted) {
+      // A tap or a short press: the browser's emulated click handles it.
+      endTouchLine();
+      return;
+    }
+    const { coord, insertAt } = t;
+    const moved_px = Math.hypot(t.x - t.liftX, t.y - t.liftY);
+    endTouchLine();
+    // Whatever the browser makes of the hold afterwards (emulated mouse
+    // events, a click), it was this gesture.
+    ignoreMouseUntilRef.current = Date.now() + TRAILING_CLICK_MS;
+    swallowTrailingClick();
+    if (moved_px < CLICK_SLOP_PX) return; // put back where it was picked up
+    void map.handleAddWaypointAtClick(coord, insertAt);
+  }, [map, endTouchLine, swallowTrailingClick]);
 
   if (!MAPBOX_TOKEN) {
     return (
@@ -345,6 +507,10 @@ export function Map({
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={endTouchLine}
       interactiveLayerIds={interactiveIds}
       onLoad={() => map.registerMap(mapRef.current as unknown as MapController)}
       mapStyle={mapStyle as string}
@@ -472,6 +638,8 @@ export function Map({
               clearLongPress();
             }}
             onDragEnd={(e) => {
+              dragRef.current = false;
+              swallowTrailingClick();
               const coord: Coordinate = [e.lngLat.lng, e.lngLat.lat];
               void map.handleWaypointDrag(index, coord);
             }}
@@ -492,9 +660,10 @@ export function Map({
                 longPressRef.current.startX = t.clientX;
                 longPressRef.current.startY = t.clientY;
                 clearLongPress();
+                longPressRef.current.fired = false;
                 longPressRef.current.timer = setTimeout(() => {
                   longPressRef.current.timer = null;
-                  dragRef.current = true; // suppress the trailing click
+                  longPressRef.current.fired = true;
                   void map.handleRemoveWaypoint(index);
                 }, LONG_PRESS_MS);
               }}
@@ -506,7 +675,14 @@ export function Map({
                 );
                 if (moved > LONG_PRESS_MOVE_TOLERANCE) clearLongPress();
               }}
-              onTouchEnd={clearLongPress}
+              onTouchEnd={() => {
+                clearLongPress();
+                // Any click the lift produces is part of the long-press.
+                if (longPressRef.current.fired) {
+                  longPressRef.current.fired = false;
+                  swallowTrailingClick();
+                }
+              }}
               style={{
                 position: 'relative',
                 cursor: 'grab',
@@ -584,16 +760,31 @@ export function Map({
         <Marker longitude={ghost.coord[0]} latitude={ghost.coord[1]} anchor="center">
           <div
             data-testid="rb2-line-drag-ghost"
+            data-touch={ghost.touch || undefined}
             style={{
-              width: 16,
-              height: 16,
+              // A finger covers the dot, so a touch pick-up gets a ring wide
+              // enough to show around the fingertip.
+              width: ghost.touch ? 56 : 16,
+              height: ghost.touch ? 56 : 16,
               borderRadius: '50%',
-              backgroundColor: WAYPOINT_COLORS.start,
-              border: '2px solid #FFFFFF',
-              boxShadow: '0 0 0 2px rgba(42,140,130,0.5)',
+              border: ghost.touch ? `2px solid ${WAYPOINT_COLORS.start}` : 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               pointerEvents: 'none',
             }}
-          />
+          >
+            <div
+              style={{
+                width: 16,
+                height: 16,
+                borderRadius: '50%',
+                backgroundColor: WAYPOINT_COLORS.start,
+                border: '2px solid #FFFFFF',
+                boxShadow: '0 0 0 2px rgba(42,140,130,0.5)',
+              }}
+            />
+          </div>
         </Marker>
       )}
 

@@ -425,6 +425,11 @@ lists too: the `POILayer` union and `EMPTY_POIS` (`useRouteAnalysis.ts`),
 **"Why this road" and rider corrections (Phase 3, 2026-11).** A click on the
 route line inspects (a press that moves under 8 px; a drag still reshapes),
 as do a plain click on the elevation chart and a comfort-strip stretch.
+On touch (`Map.tsx`, 2026-12) a tap inspects, a swipe pans, and holding the
+line still for `LINE_HOLD_MS` picks it up to reshape. A press that starts on
+a waypoint marker is the marker's. A click after a drag is suppressed for
+`TRAILING_CLICK_MS` only; Mapbox fires no click after a press that moved, so
+a "swallow the next click" flag ate the rider's next real click.
 `src/utils/roadInspection.ts` builds the stretches from the same classifier
 as the comfort check; keep it that way so the card and the strip agree.
 A click never does nothing: `useRoadInspector` reports `status` (loading, or
