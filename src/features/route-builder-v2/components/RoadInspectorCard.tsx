@@ -159,7 +159,7 @@ export function RoadInspectorCard({
             {formatLength(stretch.length_m, isImperial)} · from {formatAt(stretch.start_m, isImperial)}
           </Text>
         </Box>
-        <UnstyledButton onClick={onClose} aria-label="Close road details" data-testid="rb2-road-inspector-close">
+        <UnstyledButton onClick={onClose} aria-label="Close road details" data-testid="rb2-road-inspector-close" style={{ width: 28, height: 28, margin: -6, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <X size={16} color={RB2.textSecondary} />
         </UnstyledButton>
       </Box>
@@ -206,7 +206,7 @@ export function RoadInspectorCard({
 
       <Box style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10, flexWrap: 'wrap' }}>
         {onZoom && (
-          <UnstyledButton onClick={onZoom} style={{ fontFamily: RB2_FONT.mono, fontSize: 11, textDecoration: 'underline', color: RB2.textPrimary }}>
+          <UnstyledButton onClick={onZoom} style={{ fontFamily: RB2_FONT.mono, fontSize: 11, textDecoration: 'underline', color: RB2.textPrimary, minHeight: 28, display: 'inline-flex', alignItems: 'center' }}>
             Zoom to
           </UnstyledButton>
         )}

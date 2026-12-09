@@ -534,6 +534,10 @@ public Mapillary client token) is set.
   `mapFitPadding` scales it down so that can't happen.
 - **Desktop and phones share the edit bar.** Both use `MobileEditBar`
   (`variant="desktop"` on desktop); `EditToolbar` is gone.
+- **The desktop rail is six labelled groups** (`ControlRail`): Layers,
+  Plan, Route, Ride day, Road prefs and Routes. Add a new panel to a
+  group's `children`, where it shows as a tab, not as a seventh button.
+  `openId` names the panel, not the group.
 
 ### Race meetups (2026-12)
 

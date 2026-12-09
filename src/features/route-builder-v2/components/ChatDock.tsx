@@ -90,10 +90,10 @@ export function ChatDock({
           borderLeft: `2px solid ${RB2.teal}`,
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          paddingTop: 12,
         }}
       >
+        {/* The whole strip opens the chat: the button used to be just its
+            20 px of text (desktop audit, finding 15). */}
         <UnstyledButton
           data-testid="rb2-chat-dock-expand"
           onClick={() => {
@@ -102,14 +102,19 @@ export function ChatDock({
           }}
           aria-label="Open coach chat"
           style={{
+            flex: 1,
+            width: '100%',
+            paddingTop: 12,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
+            justifyContent: 'flex-start',
             gap: 8,
             color: RB2.textInverse,
           }}
         >
-          <ChatCircle size={20} color={RB2.teal} weight="duotone" />
+          {/* currentColor: the ink icon was invisible on the dark strip. */}
+          <ChatCircle size={20} color="currentColor" weight="duotone" />
           <Text
             style={{
               fontFamily: RB2_FONT.heading,

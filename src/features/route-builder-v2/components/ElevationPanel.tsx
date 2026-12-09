@@ -19,7 +19,7 @@
  * rewrite.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Box, Text, UnstyledButton } from '@mantine/core';
 import { RB2, RB2_FONT } from './brand';
 import { convertDistance } from '../../../utils/units.jsx';
@@ -65,6 +65,8 @@ export interface ElevationPanelProps {
    * list doesn't make the dock taller than the window can spare.
    */
   climbsLayout?: 'below' | 'side' | 'toggle';
+  /** A control at the right end of the header row (the dock's collapse button). */
+  headerAction?: ReactNode;
 }
 
 export interface ChartBand {
@@ -134,6 +136,8 @@ export function sectionMetrics(
 
 /** Climbs listed under the chart before "and N more". */
 const MAX_LISTED_CLIMBS = 5;
+/** Climb rows and the Climbs toggle are at least this tall (desktop audit Phase 3). */
+const ROW_MIN_PX = 24;
 
 // Resolution-independent viewBox; the SVG scales to the card width via
 // width:100% + preserveAspectRatio="none". Strokes use
@@ -253,6 +257,7 @@ export function ElevationPanel({
   bands = null,
   chartHeightPx: chartHeightOverride,
   climbsLayout = 'below',
+  headerAction,
 }: ElevationPanelProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -502,6 +507,7 @@ export function ElevationPanel({
                 background: 'none',
                 border: 0,
                 padding: '1px 0',
+                minHeight: ROW_MIN_PX,
                 cursor: onSelectClimb ? 'pointer' : 'default',
                 display: 'flex',
                 alignItems: 'center',
@@ -541,12 +547,13 @@ export function ElevationPanel({
           <Box
             style={{
               display: 'flex',
-              alignItems: 'baseline',
+              alignItems: 'center',
               justifyContent: 'space-between',
+              gap: 8,
               marginBottom: 4,
             }}
           >
-            <Box style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            <Box style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <Text
                 style={{
                   fontFamily: RB2_FONT.mono,
@@ -564,6 +571,7 @@ export function ElevationPanel({
                   aria-expanded={climbsOpen}
                   onClick={() => setClimbsOpen((o) => !o)}
                   style={{
+                    minHeight: ROW_MIN_PX,
                     fontFamily: RB2_FONT.mono,
                     fontSize: 10,
                     fontWeight: 700,
@@ -590,6 +598,7 @@ export function ElevationPanel({
                 ? `${distLabel(hoverPoint.distance_km, isImperial)} · ${elevLabel(hoverPoint.elevation_m, isImperial)}${hoverGradePct != null ? ` · ${hoverGradePct.toFixed(1)}%` : ''}`
                 : `↑ ${elevLabel(scales.gainM, isImperial)}${maxGradePct >= 1 ? ` · max ${Math.round(maxGradePct)}%` : ''}`}
             </Text>
+            {headerAction && <Box style={{ marginLeft: 'auto', flexShrink: 0 }}>{headerAction}</Box>}
           </Box>
 
           <Box style={{ position: 'relative' }}>

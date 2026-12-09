@@ -61,13 +61,13 @@ export function RoadInspectorStatus({ status, isMobile = false, onRetry, onClose
           <UnstyledButton
             onClick={onRetry}
             data-testid="rb2-road-inspector-retry"
-            style={{ fontFamily: RB2_FONT.body, fontSize: 12, textDecoration: 'underline', color: RB2.textPrimary, marginTop: 4 }}
+            style={{ fontFamily: RB2_FONT.body, fontSize: 12, textDecoration: 'underline', color: RB2.textPrimary, marginTop: 2, minHeight: 28, display: 'inline-flex', alignItems: 'center' }}
           >
             {INSPECT_STATUS_COPY.retry}
           </UnstyledButton>
         </Box>
       )}
-      <UnstyledButton onClick={onClose} aria-label="Close" data-testid="rb2-road-inspector-status-close">
+      <UnstyledButton onClick={onClose} aria-label="Close" data-testid="rb2-road-inspector-status-close" style={{ width: 28, height: 28, margin: -6, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <X size={14} color={RB2.textSecondary} />
       </UnstyledButton>
     </Box>

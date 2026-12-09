@@ -11,7 +11,7 @@ three phases have shipped. It covers the desktop branch of
 - `ElevationDock` sits under the map;
 - `ChatDock` is on the right.
 
-## Status (2026-12-08): phases 1 and 2 shipped
+## Status (2026-12-09): phases 1, 2 and 3 shipped
 
 Measured the same way after the change (same seeded loop, same windows):
 
@@ -78,15 +78,41 @@ Where the build differs from the proposal below:
   logo or the account buttons. Below 1100 px the About link hides and the
   tabs tighten.
 
+**Phase 3 (2026-12-09).**
+
+- **The rail is six labelled groups** in a 64 px rail: Layers, Plan,
+  Route, Ride day, Road prefs and Routes.
+  - Plan holds Search, Discover, Workout and Quick loop.
+  - Route holds Waypoints, Cues and Days.
+  - Ride day holds Weather, Fuel and Tire PSI.
+  - A group's flyout shows a tab per panel. It reopens on the tab last
+    used.
+- **How the rail works.**
+  - `openId` still names a panel, not a group, so the page opens
+    `'discover'` or `'routes'` directly.
+  - A tab that needs a route is greyed, with a hint. A group whose panels
+    all need one is disabled.
+  - A run hides the bike-only panels, which leaves Ride day with Weather
+    only. A group of one shows as that panel, so a run's rail has Weather
+    where Ride day was.
+- **Targets.**
+  - The chat chips are now 28 px tall.
+  - The dock's collapse control is a 28 px button in the chart's header
+    row. The strip it sat in is gone, which gives the chart back about
+    10 px.
+  - The whole closed chat strip opens the chat, not just its label. Its
+    icon used to be ink on the dark strip and couldn't be seen.
+  - The road card's close button is 28 px, and its Zoom to and Try again
+    links are 28 px tall.
+  - The climb rows and the "Climbs (N)" toggle are 24 px.
+- **The audit now finds no control under 24 px** at any of the six sizes.
+  The one exception is the "What is tribos?" link, which is exempt because
+  it sits inside a sentence.
+
 Still open:
 
-- **Floating panels cover the route** on narrow windows: 33% at 1180×690
-  and 42% at 940×970. That's the price of not squeezing the map.
-- **Phase 3 isn't done.** The rail still has thirteen icons. Some targets
-  are still under 24 px:
-  - the 23 px chat chips;
-  - the 18 px dock toggle;
-  - the road inspector's retry and close buttons.
+- **Floating panels cover the route** on narrow windows: 34% at 1180×690
+  and 43% at 940×970. That's the price of not squeezing the map.
 
 ## Method
 

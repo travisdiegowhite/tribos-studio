@@ -48,6 +48,11 @@ describe('ChatDock', () => {
     expect(screen.getByTestId('rb2-chat-dock')).toBeInTheDocument();
     expect(screen.getByText('Hello rider')).toBeInTheDocument();
   });
+
+  it('the whole closed strip is the button, not just its label', () => {
+    render(<Harness initialCollapsed />);
+    expect(screen.getByTestId('rb2-chat-dock-expand')).toHaveStyle({ width: '100%' });
+  });
 });
 
 describe('ChatDock title bar', () => {
