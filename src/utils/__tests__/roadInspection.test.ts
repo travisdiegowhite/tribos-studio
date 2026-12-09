@@ -175,6 +175,15 @@ describe('exact OSM tags over routing data', () => {
     expect(refineWithOsm(s, null)).toBeNull();
   });
 
+  it('reads a looked-up way’s per-direction limits only when the routing data had no limit', () => {
+    const dir = { 'maxspeed:forward': '50 mph', 'maxspeed:backward': '35 mph' };
+    // No limit from routing: the lookup's higher direction fills it in.
+    expect(stretchFacts(at({}), osm(dir)).maxspeed).toBe('50 mph');
+    // Routing already resolved the travelled direction: keep it.
+    expect(stretchFacts(at({ maxspeed: '60' }), osm(dir))).toMatchObject({ maxspeed: '60', maxspeedApprox: true });
+    expect(refineWithOsm(at({ maxspeed: '60' }), osm(dir))).toBeNull();
+  });
+
   it('refines with the same rider corrections the check used', () => {
     const insp = buildRouteInspection(route, bro({ maxspeed: '60' }), 2, { extrasForWay: () => ({ felt: 'harder' }) })!;
     const r = refineWithOsm(insp.stretches[0], osm({ maxspeed: '35 mph' }))!;
@@ -191,6 +200,47 @@ describe('exact OSM tags over routing data', () => {
     expect(approxSpeedText('60', true)).toBe('About 35–40 mph');
     expect(approxSpeedText('80', false)).toBe('About 80 km/h');
     expect(approxSpeedText('50 mph', true)).toBeNull();
+  });
+});
+
+describe('one stretch per run of identical facts', () => {
+  // BRouter splits its rows wherever any tag changes, including the
+  // environmental estimates the card never shows.
+  const piece = (id: number, from: number, to: number, extra: Record<string, string> = {}) =>
+    way(id, from, to, { highway: 'secondary', maxspeed: '90', lanes: '2', name: 'Nelson Rd', ...extra });
+
+  it('merges consecutive BRouter pieces that read the same', () => {
+    const insp = buildRouteInspection(route, [
+      piece(-1, 0, 10, { estimated_noise_class: '3' }),
+      piece(-2, 10, 20, { estimated_noise_class: '5' }),
+      piece(-3, 20, 30),
+    ], 3)!;
+    expect(insp.stretches).toHaveLength(1);
+    const s = insp.stretches[0];
+    expect([s.startIdx, s.endIdx]).toEqual([0, 29]);
+    expect(s.length_m).toBeCloseTo(insp.total_m, 0);
+    expect(s.way?.id).toBe(-1);
+  });
+
+  it('splits where a fact the rider sees changes', () => {
+    const insp = buildRouteInspection(route, [
+      piece(-1, 0, 10),
+      piece(-2, 10, 20, { maxspeed: '70' }),
+      piece(-3, 20, 30, { maxspeed: '70', cycleway: 'lane' }),
+    ], 3)!;
+    expect(insp.stretches.map((s) => [s.startIdx, s.endIdx])).toEqual([[0, 9], [10, 19], [20, 29]]);
+  });
+
+  it('keeps two real OSM ways apart, since corrections attach by way id', () => {
+    const insp = buildRouteInspection(route, [piece(101, 0, 15), piece(102, 15, 30)], 3)!;
+    expect(insp.stretches.map((s) => s.way?.id)).toEqual([101, 102]);
+  });
+
+  it('does not merge across a different rider correction', () => {
+    const insp = buildRouteInspection(route, [piece(-1, 0, 15), piece(-2, 15, 30)], 3, {
+      extrasForWay: (w) => (w.id === -2 ? { felt: 'harder' } : null),
+    })!;
+    expect(insp.stretches).toHaveLength(2);
   });
 });
 

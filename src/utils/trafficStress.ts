@@ -115,6 +115,27 @@ export function parseMaxspeedKph(value: string | undefined | null): number | nul
   return m[2] === 'mph' ? n * MPH_TO_KPH : n;
 }
 
+/**
+ * The speed-limit tag to use for a way. Plain `maxspeed` when it's there.
+ * Otherwise OSM may carry one limit per direction (`maxspeed:forward` /
+ * `maxspeed:backward`); BRouter ways already have the travelled direction's
+ * value copied into `maxspeed` (wayTags `withTravelledMaxspeed`), so this
+ * fallback only meets ways with no known direction (Overpass), and takes the
+ * higher of the two, the cautious reading.
+ */
+export function maxspeedForTags(tags: Record<string, string> | null | undefined): string | null {
+  if (!tags) return null;
+  if (tags.maxspeed) return tags.maxspeed;
+  const fwd = tags['maxspeed:forward'];
+  const back = tags['maxspeed:backward'];
+  if (!fwd || !back) return fwd || back || null;
+  const f = parseMaxspeedKph(fwd);
+  const b = parseMaxspeedKph(back);
+  if (f == null) return back;
+  if (b == null) return fwd;
+  return b > f ? back : fwd;
+}
+
 export function assumedSpeedKph(highway: string | undefined): number {
   if (!highway) return 0;
   if (SEPARATED_HIGHWAYS.has(highway)) return 0;
@@ -210,7 +231,7 @@ export function ltsForTags(tags: Record<string, string> | null | undefined): Lts
   if (facility === 'separated') return 1;
   if (highway === 'motorway' || highway === 'motorway_link') return 4;
 
-  const speed = parseMaxspeedKph(tags.maxspeed) ?? assumedSpeedKph(highway);
+  const speed = parseMaxspeedKph(maxspeedForTags(tags)) ?? assumedSpeedKph(highway);
   const lanes = parseLanes(tags, highway);
   const parking = hasAdjacentParking(tags) ? 1 : 0;
 

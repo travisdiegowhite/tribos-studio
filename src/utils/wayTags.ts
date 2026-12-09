@@ -53,6 +53,18 @@ export function parseWayTags(tags: unknown): Record<string, string> {
   return out;
 }
 
+/**
+ * Copy the travelled direction's speed limit into `maxspeed` when the way
+ * only has per-direction limits. BRouter marks a run ridden against the OSM
+ * way's direction with `reversedirection=yes`, so `maxspeed:backward`
+ * applies there and `maxspeed:forward` otherwise. A plain `maxspeed` wins.
+ */
+export function withTravelledMaxspeed(tags: Record<string, string>): Record<string, string> {
+  if (tags.maxspeed) return tags;
+  const value = tags.reversedirection === 'yes' ? tags['maxspeed:backward'] : tags['maxspeed:forward'];
+  return value ? { ...tags, maxspeed: value } : tags;
+}
+
 function columnIndex(header: unknown[], name: string): number {
   const wanted = name.toLowerCase();
   return header.findIndex((col) => typeof col === 'string' && col.toLowerCase() === wanted);
@@ -92,7 +104,7 @@ export function parseBRouterMessages(properties: unknown): WayTagRow[] {
     rows.push({
       end: [lng, lat],
       distance_m: Number.isFinite(distance) ? distance : 0,
-      tags: parseWayTags(row[tagsIdx]),
+      tags: withTravelledMaxspeed(parseWayTags(row[tagsIdx])),
     });
   }
   return rows;

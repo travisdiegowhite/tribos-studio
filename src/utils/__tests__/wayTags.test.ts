@@ -5,6 +5,7 @@ import {
   taggedWaysFromBRouter,
   taggedWaysFromBRouterProperties,
   taggedWaysCoverage,
+  withTravelledMaxspeed,
 } from '../wayTags';
 import { brouterUsesFerry } from '../ferryGuard';
 import type { Coordinate } from '../../types/geo';
@@ -84,6 +85,28 @@ describe('parseBRouterMessages', () => {
     expect(parseBRouterMessages({ messages: [HEADER] })).toEqual([]);
     expect(parseBRouterMessages({ messages: [['Foo'], ['bar']] })).toEqual([]);
     expect(parseBRouterMessages({ messages: 'nope' })).toEqual([]);
+  });
+
+  it('takes the travelled direction’s speed limit when the way has one per direction', () => {
+    const header = ['Longitude', 'Latitude', 'Distance', 'WayTags'];
+    const row = (tags: string) => ['-105000000', '40000000', '100', tags];
+    const [ridden, against] = parseBRouterMessages({
+      messages: [
+        header,
+        row('highway=secondary maxspeed:forward=70 maxspeed:backward=60'),
+        row('reversedirection=yes highway=secondary maxspeed:forward=70 maxspeed:backward=60'),
+      ],
+    });
+    expect(ridden.tags.maxspeed).toBe('70');
+    expect(against.tags.maxspeed).toBe('60');
+    expect(withTravelledMaxspeed({ 'maxspeed:forward': '45 mph', 'maxspeed:backward': '35 mph' }).maxspeed).toBe('45 mph');
+    expect(
+      withTravelledMaxspeed({ reversedirection: 'yes', 'maxspeed:forward': '45 mph', 'maxspeed:backward': '35 mph' }).maxspeed,
+    ).toBe('35 mph');
+    // A plain limit wins; nothing directional leaves the tags as they were.
+    expect(withTravelledMaxspeed({ maxspeed: '25 mph', 'maxspeed:forward': '45 mph' }).maxspeed).toBe('25 mph');
+    const plain = { highway: 'residential' };
+    expect(withTravelledMaxspeed(plain)).toBe(plain);
   });
 
   it('skips rows with unparseable coordinates', () => {

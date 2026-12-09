@@ -100,6 +100,29 @@ Passes fall because unknown stretches don't count against the limits: a
 route that was 82% unknown "passed", and with speeds known its fast roads
 count. The harness sends the parameter too, so it reads what the app reads.
 
+### Directional limits and one stretch per run (2026-12)
+
+Some OSM roads carry one limit per direction (`maxspeed:forward` /
+`maxspeed:backward`) and no plain `maxspeed`. Those read as unknown until
+`withTravelledMaxspeed` (`wayTags.ts`) copied the travelled direction's limit
+into `maxspeed` (BRouter marks a run against the way's direction
+`reversedirection=yes`). Ways with no direction (Overpass) take the higher of
+the two (`maxspeedForTags`, `trafficStress.ts`).
+
+BRouter also splits its rows wherever any tag changes, including the
+`estimated_*` environment classes, so a click highlighted ~200 m of a road.
+`buildRouteInspection` now merges consecutive BRouter pieces whose facts on
+the card are identical (`stretchFactsKey`); two real OSM ways (Overpass ids)
+stay apart, since corrections attach to those by id. The comfort check is
+unchanged by the merge (status is per class, not per length).
+
+| Same 18 loops, 686 km | Before | After |
+|---|---|---|
+| BRouter rows | 4,976 | 4,976 |
+| Card stretches | 3,343 (205 m avg) | 1,403 (489 m avg, median 234 m, p90 1.2 km) |
+| Nelson Rd, 6.9 km | 81 | 20 |
+| Mean unknown | 28.9% | 28.8% |
+
 ## OSM coverage audit (Phase 0A)
 
 ```bash

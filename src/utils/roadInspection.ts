@@ -19,6 +19,14 @@
  * route check's so the card and the strip agree; the reasons use the exact
  * values, and a line says so when the exact class differs.
 
+ * Stretches: BRouter reports one row per OSM way, and its rows split again
+ * wherever any tag changes, including its environmental estimates
+ * (`estimated_noise_class` …). Consecutive BRouter pieces whose rider-facing
+ * facts are identical (`stretchFactsKey`) merge into one stretch, so a click
+ * highlights the whole run the card describes. Two different real OSM ways
+ * (Overpass, positive ids) never merge: a correction attaches to a real way
+ * by its id, while BRouter pieces match corrections by the stored line.
+
  * Copy rule: no absolutes in anything a rider reads (`allInspectionCopy` is
  * grepped by the test).
  *
@@ -32,7 +40,7 @@ import { matchRouteWays } from './surfaceOverlay.js';
 import { CLASS_DESCRIPTIONS, levelsAboveText, type ComfortClass, type ComfortLevel } from './comfortLevels';
 import { comfortClassForTags, speedReason, REASONS, type ComfortClassResult, type ComfortExtras } from './comfortClass';
 import { classifyComfortSegment, type SegmentStatus, type SegmentTone } from './comfortValidator';
-import { facilityForTags, ltsForTags, type FacilityKind, type Lts } from './trafficStress';
+import { facilityForTags, ltsForTags, maxspeedForTags, type FacilityKind, type Lts } from './trafficStress';
 import { inferSurface, type SurfaceInference } from './surfaceInference';
 import { parseMaxspeedKph } from './trafficStress';
 
@@ -130,6 +138,7 @@ export function buildRouteInspection(
   };
 
   const stretches: InspectedStretch[] = [];
+  const keys: string[] = [];
   for (let i = 0; i < lengths.length; i++) {
     const way = matched[i] ?? null;
     const last = stretches[stretches.length - 1];
@@ -141,7 +150,7 @@ export function buildRouteInspection(
     }
     const comfort = classFor(way);
     const seg = classifyComfortSegment(comfort, level, lengths[i]);
-    stretches.push({
+    const next: InspectedStretch = {
       index: stretches.length,
       startIdx: i,
       endIdx: i,
@@ -158,10 +167,51 @@ export function buildRouteInspection(
       surface: way ? (options.surfaceForWay?.(way) ?? inferSurface(way.tags)) : NO_SURFACE,
       lanes: parseLanes(way),
       extras: way ? extrasFor(way) : null,
-    });
+    };
+    const key = stretchFactsKey(next);
+    if (last && canMerge(last.way, way) && keys[keys.length - 1] === key) {
+      last.endIdx = i;
+      last.end_m += lengths[i];
+      last.length_m += lengths[i];
+      continue;
+    }
+    stretches.push(next);
+    keys.push(key);
   }
 
   return { level, total_m: acc, offsets_m, stretches };
+}
+
+/** Only BRouter pieces (synthetic ids) merge; see the header. */
+function canMerge(a: TaggedWay | null, b: TaggedWay | null): boolean {
+  return !!a && !!b && a.id <= 0 && b.id <= 0;
+}
+
+/**
+ * Everything the card and the strip say about a stretch. Two neighbouring
+ * pieces with the same key read identically, so they are one stretch.
+ */
+export function stretchFactsKey(s: InspectedStretch): string {
+  const c = s.comfort;
+  const t = s.way?.tags;
+  return JSON.stringify([
+    c?.cls ?? null,
+    c?.confidence ?? null,
+    c?.worstCaseCls ?? null,
+    c?.speedMph ?? null,
+    c?.reasons ?? null,
+    s.status,
+    s.tone,
+    s.lts,
+    s.facility,
+    s.surface.category,
+    s.surface.evidence,
+    s.surface.detail,
+    s.lanes,
+    maxspeedForTags(t),
+    s.name,
+    s.extras ?? null,
+  ]);
 }
 
 /** The stretch covering `distance_m` from the start (clamped to the route). */
@@ -305,6 +355,21 @@ export interface ExactRefinement {
  * when there's nothing to refine: no lookup yet, a different road, or the
  * exact tags say what the routing data said. Pure.
  */
+/**
+ * The looked-up way's limit. A lookup has no direction of travel, so a way
+ * with only per-direction limits gives one only when the routing data had
+ * none; otherwise the routing data's travelled-direction value stands.
+ */
+function exactTag(
+  key: (typeof EXACT_TAG_KEYS)[number],
+  osmTags: Record<string, string>,
+  own: Record<string, string>,
+): string | null {
+  if (key !== 'maxspeed') return osmTags[key] || null;
+  if (osmTags.maxspeed) return osmTags.maxspeed;
+  return maxspeedForTags(own) ? null : maxspeedForTags(osmTags);
+}
+
 export function refineWithOsm(
   stretch: InspectedStretch,
   osmWay: TaggedWay | null | undefined,
@@ -314,7 +379,7 @@ export function refineWithOsm(
   const tags: Record<string, string> = { ...base };
   const changed: ExactRefinement['changed'] = [];
   for (const key of EXACT_TAG_KEYS) {
-    const exact = osmWay.tags[key];
+    const exact = exactTag(key, osmWay.tags, base);
     if (!exact || exact === base[key]) continue;
     // The same limit in a different spelling ("50 mph" vs BRouter's 80) is
     // only a change when it parses to a different speed.
@@ -347,8 +412,8 @@ export interface StretchFacts {
 export function stretchFacts(stretch: InspectedStretch, osmWay: TaggedWay | null | undefined): StretchFacts {
   const own = stretch.way?.tags ?? {};
   const exact = sameRoad(stretch, osmWay) || (osmWay && !stretch.way) ? osmWay!.tags : null;
-  const exactSpeed = exact?.maxspeed || null;
-  const ownSpeed = own.maxspeed || null;
+  const exactSpeed = exact ? exactTag('maxspeed', exact, own) : null;
+  const ownSpeed = maxspeedForTags(own);
   return {
     maxspeed: exactSpeed ?? ownSpeed,
     maxspeedApprox: !exactSpeed && !!ownSpeed && fromRoutingData(stretch.way) && /^\d+$/.test(ownSpeed),

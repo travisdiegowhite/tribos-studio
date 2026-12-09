@@ -30,7 +30,7 @@
  */
 
 import type { ComfortClass } from './comfortLevels';
-import { assumedLanes, assumedSpeedKph, bikeFacility, parseMaxspeedKph, type BikeFacility } from './trafficStress';
+import { assumedLanes, assumedSpeedKph, bikeFacility, maxspeedForTags, parseMaxspeedKph, type BikeFacility } from './trafficStress';
 import { inferSurface } from './surfaceInference';
 
 export type { ComfortClass } from './comfortLevels';
@@ -325,7 +325,7 @@ function baseComfortClass(
 
   const { lanes } = parseLaneCount(tags, highway, extras);
 
-  const taggedKph = parseMaxspeedKph(tags.maxspeed);
+  const taggedKph = parseMaxspeedKph(maxspeedForTags(tags));
   const extraMph = typeof extras?.maxspeed_mph === 'number' && extras.maxspeed_mph > 0 ? extras.maxspeed_mph : null;
   const knownMph = extraMph ?? (taggedKph != null ? taggedKph * MPH_PER_KPH : null);
 

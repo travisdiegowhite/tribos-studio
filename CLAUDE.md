@@ -436,6 +436,10 @@ Chromium (`docs/map-gesture-checks.md`); run it after changing them, since
 the unit tests mock the map.
 `src/utils/roadInspection.ts` builds the stretches from the same classifier
 as the comfort check; keep it that way so the card and the strip agree.
+It merges consecutive BRouter pieces whose card facts match
+(`stretchFactsKey`), but never two real OSM ways (corrections match those by
+id). Read a speed limit through `maxspeedForTags`, which handles
+`maxspeed:forward/backward`, never `tags.maxspeed` directly.
 A click never does nothing: `useRoadInspector` reports `status` (loading, or
 road data that couldn't load, with a retry, shown by `RoadInspectorStatus`),
 never remembers a failed load, and `lookupOsmWay` tells "OpenStreetMap didn't
