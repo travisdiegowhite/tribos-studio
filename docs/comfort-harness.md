@@ -74,10 +74,31 @@ How a run works:
 
 ## Things the harness found in BRouter data
 
-- **BRouter reports only the tags its profile reads.** The stock profiles (trekking, safety, gravel) don't read `maxspeed`, `lanes` or `shoulder`, so routes built with them, and `brouterTrace.ts` re-rides (which force `trekking`), carry no speed data. **The LTS overlay in production is affected**: on any route whose tags came from a stock-profile BRouter run, `trafficStress` falls back to class-default speeds. The harness reads tags with the Tribos road profile plus a probe (`withTagProbe` in `engines.ts`) that references `shoulder:right` and friends.
+- **BRouter reports only the tags its profile reads** unless asked with `profile:processUnusedTags=1`, which the app has sent on every request since 2026-12 (see below). The stock profiles (trekking, safety, gravel) don't read `maxspeed`, `lanes` or `shoulder`, so routes built with them, and `brouterTrace.ts` re-rides (which force `trekking`), carry no speed data. **The LTS overlay in production is affected**: on any route whose tags came from a stock-profile BRouter run, `trafficStress` falls back to class-default speeds. The harness reads tags with the Tribos road profile plus a probe (`withTagProbe` in `engines.ts`) that references `shoulder:right` and friends.
 - **maxspeed is bucketed** (BRouter `lookups.dat`): the 60 bucket holds both 35 and 40 mph, so BRouter-sourced 35 mph roads read as 40 (one class cautious). 50 is 30 mph, 70 is 45, 100 is 60–65.
 - **`cycleway=yes` / `cycleway=shoulder`** are how US shoulders are often tagged; `trafficStress.bikeFacility` ignores both. `comfortClass` reads them as a shoulder.
 - **`estimated_traffic_class`** (BRouter's own 1–7 traffic estimate) is present on most paved roads even where `maxspeed` isn't. It's a candidate signal for the unknown-speed roads; the coverage table reports it.
+
+## Unused tags on in the app (2026-12)
+
+`src/utils/brouter.js` now sends `profile:processUnusedTags=1`, so stock-profile
+routes and `brouterTrace.ts` re-rides carry `maxspeed`, `lanes` and
+`estimated_traffic_class`. The harness's own reads already went through the
+Tribos profile and the tag probe, so its baselines don't move; the change is
+in what the app saw. Measured on 18 stock-`trekking` loops (10 start points,
+25 and 50 km, the same route with and without the parameter, validated at
+Comfort 2 and 3):
+
+| | Without | With |
+|---|---:|---:|
+| Route length carrying `maxspeed` | 0% | 33% |
+| Mean unknown | 54.6% | 28.9% |
+| Mean within comfort | 37.6% | 48.4% |
+| Checks that pass | 14 / 36 | 4 / 36 |
+
+Passes fall because unknown stretches don't count against the limits: a
+route that was 82% unknown "passed", and with speeds known its fast roads
+count. The harness sends the parameter too, so it reads what the app reads.
 
 ## OSM coverage audit (Phase 0A)
 

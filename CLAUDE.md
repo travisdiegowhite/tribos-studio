@@ -739,10 +739,16 @@ result view). Phase 0 is measurement only and is wired into nothing:
 - `npm run harness:comfort` (`docs/comfort-harness.md`) measures routing
   against 20 Front Range start points; diff every profile or data change
   against a committed baseline.
-- **BRouter reports only the tags its profile reads.** Stock profiles
-  (trekking/safety/gravel, and `brouterTrace.ts`) return no `maxspeed`,
-  `lanes` or `shoulder`, so anything classified from them falls back to
-  class-default speeds.
+- **Every BRouter request sends `profile:processUnusedTags=1`**
+  (`UNUSED_TAGS_PARAM` in `brouter.js`; `api/brouter.js` allowlists it).
+  Without it BRouter reports only the tags its profile reads, and the stock
+  profiles (trekking/safety/gravel, and `brouterTrace.ts` re-rides) don't
+  read `maxspeed`, `lanes` or `shoulder`: until 2026-12 every such route was
+  classified at class-default speeds, with ~55% of it "unknown". It changes
+  the response only, never the route. Don't drop it from a new BRouter call.
+  Speeds are still buckets (60 = 35 or 40 mph); the road card lays the
+  looked-up OSM way's exact `maxspeed`/`lanes` over them (`refineWithOsm`
+  in `roadInspection.ts`) without changing the check's verdict.
 - No absolutes ("never", "always", "guaranteed") in rider-facing comfort
   copy; `comfortLevels.test.ts` enforces it.
 - **The routing landing** (`src/features/routing-landing/`, spec

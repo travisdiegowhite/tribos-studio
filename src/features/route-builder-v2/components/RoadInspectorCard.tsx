@@ -11,7 +11,7 @@ import { Box, Loader, Text, UnstyledButton } from '@mantine/core';
 import { X } from '@phosphor-icons/react';
 import { RB2, RB2_FONT } from './brand';
 import { COMFORT_TONE_COLORS } from '../../../utils/mapPalette';
-import { explainStretch } from '../../../utils/roadInspection';
+import { explainStretch, stretchFacts, approxSpeedText } from '../../../utils/roadInspection';
 import { parseMaxspeedKph, LTS_LABELS } from '../../../utils/trafficStress';
 import type { FacilityKind } from '../../../utils/trafficStress';
 import type { ComfortLevel } from '../../../utils/comfortLevels';
@@ -76,8 +76,10 @@ export function formatGrade(grade: { avg_grade_pct: number; max_grade_pct: numbe
   return showMax ? `${avg} · ${grade.max_grade_pct.toFixed(1)}% max` : avg;
 }
 
-function formatSpeed(maxspeed: string | undefined, imperial: boolean): string {
+function formatSpeed(maxspeed: string | null | undefined, imperial: boolean, approx = false): string {
   if (!maxspeed) return 'Not mapped';
+  // A routing-data bucket covers several posted limits; say so.
+  if (approx) return approxSpeedText(maxspeed, imperial) ?? maxspeed;
   const kph = parseMaxspeedKph(maxspeed);
   if (kph == null) return maxspeed;
   if (/mph/i.test(maxspeed)) return maxspeed.replace(/\s*mph/i, ' mph');
@@ -125,13 +127,14 @@ export function RoadInspectorCard({
   // Facts prefer the real OSM way (exact speed, name) and fall back to the
   // tags the comfort check used.
   const tags = osm.way?.tags ?? stretch.way?.tags ?? {};
+  const facts = stretchFacts(stretch, osm.way);
   const name =
     osm.way?.tags?.name ||
     osm.way?.tags?.ref ||
     stretch.name ||
     roadNameAt(cues, (stretch.start_m + stretch.length_m / 2) / 1000) ||
     (tags.highway ? `Unnamed ${tags.highway.replace(/_/g, ' ')}` : 'Unnamed road');
-  const why = explainStretch(stretch, level);
+  const why = explainStretch(stretch, level, osm.way);
   const grade = useMemo(() => {
     if (!profile || profile.length < 2) return null;
     const seg = computeGradeSegmentation(profile);
@@ -209,8 +212,8 @@ export function RoadInspectorCard({
       )}
 
       <Box data-testid="rb2-road-inspector-facts" style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 12 }}>
-        {!isRun && <Fact label="Speed limit" value={formatSpeed(tags.maxspeed, isImperial)} testId="rb2-road-inspector-speed" />}
-        {!isRun && <Fact label="Lanes" value={tags.lanes ? tags.lanes : 'Not mapped'} />}
+        {!isRun && <Fact label="Speed limit" value={formatSpeed(facts.maxspeed, isImperial, facts.maxspeedApprox)} testId="rb2-road-inspector-speed" />}
+        {!isRun && <Fact label="Lanes" value={facts.lanes ?? 'Not mapped'} testId="rb2-road-inspector-lanes" />}
         {!isRun && <Fact label="Bike space" value={FACILITY_LABELS[stretch.facility]} />}
         {!isRun && <Fact label="Traffic stress" value={LTS_LABELS[stretch.lts]} />}
         <Fact label="Surface" value={surfaceText} testId="rb2-road-inspector-surface" />

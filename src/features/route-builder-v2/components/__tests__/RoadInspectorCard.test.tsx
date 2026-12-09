@@ -47,6 +47,14 @@ describe('RoadInspectorCard', () => {
     expect(screen.getByTestId('rb2-road-inspector-title')).toHaveTextContent('levels above your comfort');
   });
 
+  it('marks a routing-data speed as approximate while the OSM lookup runs', () => {
+    const bucketed: TaggedWay = { id: -8, geometry: line(20), tags: { highway: 'tertiary', maxspeed: '60', lanes: '2', cycleway: 'lane' } };
+    const s = buildRouteInspection(route, [bucketed], 2)!.stretches[0];
+    renderCard({ stretch: s, osm: { status: 'loading', way: null } }, { isImperial: true });
+    expect(screen.getByTestId('rb2-road-inspector-speed')).toHaveTextContent('About 35–40 mph');
+    expect(screen.getByTestId('rb2-road-inspector-lanes')).toHaveTextContent('2');
+  });
+
   it('falls back to the turn-cue street name, and hides comfort for runs', () => {
     renderCard(
       { stretch: insp.stretches[0] },

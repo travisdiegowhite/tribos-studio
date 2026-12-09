@@ -93,6 +93,16 @@ describe('api/brouter (routing proxy)', () => {
     expect(res.headers['content-type']).toBe('text/plain');
   });
 
+  it('forwards the unused-tags profile parameter, and only with a boolean value', async () => {
+    fetchMock.mockResolvedValue(upstream(200, '{}'));
+    await brouterHandler({ method: 'GET', query: { ...ROUTE_QUERY, 'profile:processUnusedTags': '1' }, headers: {} }, mockRes());
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('profile:processUnusedTags')).toBe('1');
+    await brouterHandler({ method: 'GET', query: { ...ROUTE_QUERY, 'profile:processUnusedTags': '1&x=y' }, headers: {} }, mockRes());
+    expect(new URL(fetchMock.mock.calls[1][0]).searchParams.has('profile:processUnusedTags')).toBe(false);
+    await brouterHandler({ method: 'GET', query: { ...ROUTE_QUERY, 'profile:allowSteps': '1' }, headers: {} }, mockRes());
+    expect(new URL(fetchMock.mock.calls[2][0]).searchParams.has('profile:allowSteps')).toBe(false);
+  });
+
   it('rejects malformed input before touching the quota or upstream', async () => {
     const res = mockRes();
     await brouterHandler({ method: 'GET', query: { ...ROUTE_QUERY, lonlats: 'x;drop' }, headers: {} }, res);
