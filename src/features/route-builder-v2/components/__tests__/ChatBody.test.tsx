@@ -230,6 +230,11 @@ describe('ChatBody — route option cards', () => {
     expect(onSubmit).toHaveBeenCalledWith('Make it flatter');
   });
 
+  it('chips are at least 28 px tall', () => {
+    renderBody({ quickActions: [{ id: 'flatten', label: 'Flatter', phrase: 'Make it flatter' }] });
+    expect(screen.getByTestId('rb2-chat-quick-flatten')).toHaveStyle({ minHeight: '28px' });
+  });
+
   it('shows one row of chips: the edits once there is a route, else the examples', () => {
     renderBody({
       exampleHint: ['make it flatter'],

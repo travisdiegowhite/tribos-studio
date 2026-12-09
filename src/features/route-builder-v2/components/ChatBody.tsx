@@ -15,6 +15,9 @@ import { LimitsChecklist } from './LimitsChecklist';
 import { CoachMarkdown } from '../../../components/coach/CoachMarkdown';
 import { formatDistance, formatElevation } from '../../../utils/units';
 import { trackRb2 } from '../telemetry/trackRb2';
+
+/** Chips are at least this tall (desktop audit Phase 3: they were 23 px). */
+export const CHIP_MIN_PX = 28;
 import type { ChatMessage, ChatPhase, RouteOptionSummary } from '../chat/types';
 
 export interface ChatBodyProps {
@@ -278,6 +281,9 @@ export function ChatBody({
                 }}
                 style={{
                   padding: '3px 8px',
+                  minHeight: CHIP_MIN_PX,
+                  display: 'inline-flex',
+                  alignItems: 'center',
                   backgroundColor: RB2.bgSecondary,
                   color: RB2.textSecondary,
                   border: `1px solid ${RB2.border}`,
@@ -551,6 +557,9 @@ function PlanModeToggle({ planAware, disabled, onChange }: PlanModeToggleProps) 
             }}
             style={{
               padding: '3px 8px',
+              minHeight: CHIP_MIN_PX,
+              display: 'inline-flex',
+              alignItems: 'center',
               backgroundColor: active ? RB2.teal : RB2.bgSecondary,
               color: active ? RB2.textInverse : RB2.textSecondary,
               border: `1px solid ${active ? RB2.teal : RB2.border}`,
@@ -636,6 +645,9 @@ function Bubble({ message, isProcessing, onRetry }: BubbleProps) {
             style={{
               marginTop: 6,
               padding: '2px 8px',
+              minHeight: CHIP_MIN_PX,
+              display: 'inline-flex',
+              alignItems: 'center',
               border: `1px solid ${RB2.coral}`,
               color: RB2.coral,
               borderRadius: 0,
@@ -712,6 +724,9 @@ function ExampleChips({ items, onPick, disabled, prominent = false, singleRow = 
           }}
           style={{
             padding: '2px 8px',
+            minHeight: CHIP_MIN_PX,
+            display: 'inline-flex',
+            alignItems: 'center',
             backgroundColor: prominent ? RB2.cardBg : 'transparent',
             border: `1px solid ${RB2.border}`,
             borderRadius: 0,

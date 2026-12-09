@@ -101,7 +101,24 @@ describe('RouteBuilder2 (P1.3)', () => {
 
   it('exposes the in-builder Workout picker via the rail', () => {
     renderPage();
-    expect(screen.getByTestId('rb2-rail-workout')).toBeInTheDocument();
+    // Workout is a tab under Plan.
+    fireEvent.click(screen.getByTestId('rb2-rail-plan'));
+    fireEvent.click(screen.getByTestId('rb2-rail-tab-workout'));
+    expect(screen.getByTestId('rb2-rail-flyout')).toHaveAttribute('data-panel', 'workout');
+  });
+
+  it('the rail is six labelled groups', () => {
+    renderPage();
+    const rail = screen.getByTestId('rb2-control-rail');
+    const buttons = Array.from(rail.querySelectorAll('nav > button'));
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      'Layers',
+      'Plan',
+      'Route',
+      'Ride day',
+      'Road prefs',
+      'Routes',
+    ]);
   });
 
   it('renders the generate bar collapsed by default', () => {
@@ -271,17 +288,24 @@ describe('RouteBuilder2 (P1.3)', () => {
       renderPage('/route-builder-2?sport=running');
       expect(useRouteBuilderStore.getState().sport).toBe('running');
       expect(useRouteBuilderStore.getState().routeProfile).toBe('run');
-      expect(screen.queryByTestId('rb2-rail-tire')).toBeNull();
       expect(screen.queryByTestId('rb2-rail-roadprefs')).toBeNull();
-      expect(screen.queryByTestId('rb2-rail-fuel')).toBeNull();
+      // Ride day loses Fuel and Tire PSI, leaving Weather on its own.
+      expect(screen.queryByTestId('rb2-rail-rideday')).toBeNull();
+      expect(screen.getByTestId('rb2-rail-weather')).toBeInTheDocument();
       expect(screen.getByTestId('rb2-rail-layers')).toBeInTheDocument();
+      // Plan keeps Search, Discover and Workout, not Quick loop.
+      fireEvent.click(screen.getByTestId('rb2-rail-plan'));
+      expect(screen.getByTestId('rb2-rail-tab-workout')).toBeInTheDocument();
+      expect(screen.queryByTestId('rb2-rail-tab-loop')).toBeNull();
     });
 
     it('a ride keeps them', () => {
       renderPage('/route-builder-2');
       expect(useRouteBuilderStore.getState().sport).toBe('cycling');
-      expect(screen.getByTestId('rb2-rail-tire')).toBeInTheDocument();
       expect(screen.getByTestId('rb2-rail-roadprefs')).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('rb2-rail-rideday'));
+      expect(screen.getByTestId('rb2-rail-tab-tire')).toBeInTheDocument();
+      expect(screen.getByTestId('rb2-rail-tab-fuel')).toBeInTheDocument();
     });
   });
 });

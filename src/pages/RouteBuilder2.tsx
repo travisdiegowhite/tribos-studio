@@ -94,7 +94,7 @@ import {
   type FormPanelControl,
   type RouteCheckpoint,
 } from '../features/route-builder-v2/chat';
-import { Stack as StackIcon, MapPin, FolderOpen, MagnifyingGlass, CloudSun, ForkKnife, Gauge, Barbell, PencilSimpleLine, ChatCircleDots, Compass, Path, X, SlidersHorizontal, Signpost, ArrowsClockwise, CalendarDots } from '@phosphor-icons/react';
+import { Stack as StackIcon, MapPin, FolderOpen, MagnifyingGlass, CloudSun, ForkKnife, Gauge, Barbell, PencilSimpleLine, ChatCircleDots, Compass, Path, X, SlidersHorizontal, Signpost, ArrowsClockwise, CalendarDots, MapTrifold } from '@phosphor-icons/react';
 import { CuesPanel } from '../features/route-builder-v2/components/CuesPanel';
 import { GuestSaveModal } from '../features/route-builder-v2/components/GuestSaveModal';
 import type { RouteCue as RouteCueType } from '../utils/routeCues';
@@ -217,6 +217,13 @@ const DEFAULT_VISIBILITY: LayerVisibilityState = {
 
 /** Rail panels that only make sense on a bike; hidden for a run. */
 const RIDE_ONLY_RAIL_IDS = new Set(['fuel', 'tire', 'roadprefs', 'loop', 'days']);
+
+/** The rail without these panels, inside groups too. */
+function withoutRailPanels(items: RailItem[], hidden: Set<string>): RailItem[] {
+  return items
+    .filter((i) => !hidden.has(i.id))
+    .map((i) => (i.children ? { ...i, children: withoutRailPanels(i.children, hidden) } : i));
+}
 
 const STATIC_RUN_OPENING: ChatMessage = {
   id: 'opening',
@@ -2508,6 +2515,8 @@ export default function RouteBuilder2() {
 
   // ---- Desktop: rail + map(+elevation) + chat regions ----
   if (!isMobile) {
+    // Six labelled groups (desktop audit Phase 3). Panels keep their own ids,
+    // so the page still opens 'discover' or 'routes' directly.
     const railItems: RailItem[] = [
       {
         id: 'layers',
@@ -2568,100 +2577,122 @@ export default function RouteBuilder2() {
         ),
       },
       {
-        id: 'workout',
-        label: 'Workout',
-        icon: <Barbell size={20} weight="duotone" />,
+        id: 'plan',
+        label: 'Plan',
+        icon: <MapTrifold size={20} weight="duotone" />,
         badge: hasWorkout ? 1 : 0,
-        panel: (
-          <WorkoutPickerPanel
-            plannedWorkouts={upcomingPlanned.workouts}
-            selectedWorkoutId={pickedWorkoutId}
-            onSelect={handleSelectWorkout}
-            onClear={handleClearWorkout}
-          />
-        ),
+        children: [
+          {
+            id: 'search',
+            label: 'Search',
+            icon: <MagnifyingGlass size={20} weight="duotone" />,
+            panel: <LocationSearch onFlyTo={map.flyTo} proximity={viewportCenter} />,
+          },
+          {
+            id: 'discover',
+            label: 'Discover',
+            icon: <Compass size={20} weight="duotone" />,
+            panel: discoverPanel,
+          },
+          {
+            id: 'workout',
+            label: 'Workout',
+            icon: <Barbell size={20} weight="duotone" />,
+            badge: hasWorkout ? 1 : 0,
+            panel: (
+              <WorkoutPickerPanel
+                plannedWorkouts={upcomingPlanned.workouts}
+                selectedWorkoutId={pickedWorkoutId}
+                onSelect={handleSelectWorkout}
+                onClear={handleClearWorkout}
+              />
+            ),
+          },
+          {
+            id: 'loop',
+            label: 'Quick loop',
+            icon: <ArrowsClockwise size={20} weight="duotone" />,
+            panel: quickLoopNode,
+          },
+        ],
       },
       {
-        id: 'search',
-        label: 'Search',
-        icon: <MagnifyingGlass size={20} weight="duotone" />,
-        panel: <LocationSearch onFlyTo={map.flyTo} proximity={viewportCenter} />,
+        id: 'route',
+        label: 'Route',
+        icon: <Path size={20} weight="duotone" />,
+        children: [
+          {
+            id: 'waypoints',
+            label: 'Waypoints',
+            icon: <MapPin size={20} weight="duotone" />,
+            disabled: !hasRoute,
+            badge: waypointsForMap.length,
+            panel: (
+              <WaypointListPanel
+                waypoints={waypointsForMap}
+                onRemove={(idx) => void map.handleRemoveWaypoint(idx)}
+                onReorder={(from, to) => void map.handleReorderWaypoints(from, to)}
+                isMobile
+              />
+            ),
+          },
+          {
+            id: 'cues',
+            label: 'Cues',
+            icon: <Signpost size={20} weight="duotone" />,
+            disabled: !hasRoute,
+            panel: <CuesPanel cues={routeCues as RouteCueType[] | null} isImperial={isImperial} />,
+          },
+          {
+            id: 'days',
+            label: 'Days',
+            icon: <CalendarDots size={20} weight="duotone" />,
+            badge: stageDays.length > 1 ? stageDays.length : undefined,
+            panel: stageNode,
+          },
+        ],
       },
       {
-        id: 'discover',
-        label: 'Discover',
-        icon: <Compass size={20} weight="duotone" />,
-        panel: discoverPanel,
-      },
-      {
-        id: 'waypoints',
-        label: 'Waypoints',
-        icon: <MapPin size={20} weight="duotone" />,
-        disabled: !hasRoute,
-        badge: waypointsForMap.length,
-        panel: (
-          <WaypointListPanel
-            waypoints={waypointsForMap}
-            onRemove={(idx) => void map.handleRemoveWaypoint(idx)}
-            onReorder={(from, to) => void map.handleReorderWaypoints(from, to)}
-            isMobile
-          />
-        ),
-      },
-      {
-        id: 'weather',
-        label: 'Weather',
+        id: 'rideday',
+        label: isRun ? 'Run day' : 'Ride day',
         icon: <CloudSun size={20} weight="duotone" />,
-        disabled: !hasRoute,
-        panel: <WeatherPanel weather={weather} isImperial={isImperial} windPlanner={isRun ? null : windPlanner} />,
-      },
-      {
-        id: 'cues',
-        label: 'Cues',
-        icon: <Signpost size={20} weight="duotone" />,
-        disabled: !hasRoute,
-        panel: <CuesPanel cues={routeCues as RouteCueType[] | null} isImperial={isImperial} />,
-      },
-      {
-        id: 'fuel',
-        label: 'Fuel',
-        icon: <ForkKnife size={20} weight="duotone" />,
-        disabled: !hasRoute,
-        panel: (
-          <>
-            <FuelPanel
-              durationMinutes={(routeStats?.duration_s ?? 0) / 60}
-              elevationGainMeters={routeStats?.elevation_gain_m ?? 0}
-              weather={weather.weather}
-              isImperial={isImperial}
-            />
-            <Box style={{ marginTop: 12 }}>
-              <RaceDetailsCard />
-            </Box>
-            {raceDayGuideNode && <Box style={{ marginTop: 12 }}>{raceDayGuideNode}</Box>}
-          </>
-        ),
-      },
-      {
-        // Not gated on a route — the calculator is useful standalone, and
-        // seeds surface/width from the route profile when one exists.
-        id: 'tire',
-        label: 'Tire PSI',
-        icon: <Gauge size={20} weight="duotone" />,
-        panel: <TirePressurePanel routeProfile={routeProfile} isImperial={isImperial} />,
-      },
-      {
-        id: 'loop',
-        label: 'Quick loop',
-        icon: <ArrowsClockwise size={20} weight="duotone" />,
-        panel: quickLoopNode,
-      },
-      {
-        id: 'days',
-        label: 'Days',
-        icon: <CalendarDots size={20} weight="duotone" />,
-        badge: stageDays.length > 1 ? stageDays.length : undefined,
-        panel: stageNode,
+        children: [
+          {
+            id: 'weather',
+            label: 'Weather',
+            icon: <CloudSun size={20} weight="duotone" />,
+            disabled: !hasRoute,
+            panel: <WeatherPanel weather={weather} isImperial={isImperial} windPlanner={isRun ? null : windPlanner} />,
+          },
+          {
+            id: 'fuel',
+            label: 'Fuel',
+            icon: <ForkKnife size={20} weight="duotone" />,
+            disabled: !hasRoute,
+            panel: (
+              <>
+                <FuelPanel
+                  durationMinutes={(routeStats?.duration_s ?? 0) / 60}
+                  elevationGainMeters={routeStats?.elevation_gain_m ?? 0}
+                  weather={weather.weather}
+                  isImperial={isImperial}
+                />
+                <Box style={{ marginTop: 12 }}>
+                  <RaceDetailsCard />
+                </Box>
+                {raceDayGuideNode && <Box style={{ marginTop: 12 }}>{raceDayGuideNode}</Box>}
+              </>
+            ),
+          },
+          {
+            // Not gated on a route — the calculator is useful standalone, and
+            // seeds surface/width from the route profile when one exists.
+            id: 'tire',
+            label: 'Tire PSI',
+            icon: <Gauge size={20} weight="duotone" />,
+            panel: <TirePressurePanel routeProfile={routeProfile} isImperial={isImperial} />,
+          },
+        ],
       },
       {
         id: 'roadprefs',
@@ -2711,7 +2742,7 @@ export default function RouteBuilder2() {
           <RB2DesktopLayout
             left={
               <ControlRail
-                items={isRun ? railItems.filter((i) => !RIDE_ONLY_RAIL_IDS.has(i.id)) : railItems}
+                items={isRun ? withoutRailPanels(railItems, RIDE_ONLY_RAIL_IDS) : railItems}
                 openId={railOpenId}
                 onOpenChange={setRailOpenId}
                 floating={narrowDesktop}

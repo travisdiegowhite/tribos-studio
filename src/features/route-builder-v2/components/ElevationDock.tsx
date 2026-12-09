@@ -142,23 +142,28 @@ export function ElevationDock({
       data-testid="rb2-elevation-dock"
       style={{ backgroundColor: RB2.cardBg, borderTop: `1px solid ${RB2.border}` }}
     >
-      <UnstyledButton
-        data-testid="rb2-elevation-dock-toggle"
-        onClick={() => onCollapsedChange(true)}
-        aria-expanded={true}
-        aria-label="Collapse elevation profile"
-        style={{
-          width: '100%',
-          padding: '4px 14px 0',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-        }}
-      >
-        <CaretDown size={14} color={RB2.textTertiary} />
-      </UnstyledButton>
-      <Box style={{ padding: '0 12px 8px' }}>
+      <Box style={{ padding: '8px 12px' }}>
         <ElevationPanel
+          headerAction={
+            // In the chart's header row: it was an 18 px strip above the chart
+            // with its chevron at the far right (desktop audit, finding 15).
+            <UnstyledButton
+              data-testid="rb2-elevation-dock-toggle"
+              onClick={() => onCollapsedChange(true)}
+              aria-expanded={true}
+              aria-label="Collapse elevation profile"
+              style={{
+                width: 28,
+                height: 28,
+                margin: '-6px -6px -6px 0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <CaretDown size={14} color={RB2.textTertiary} />
+            </UnstyledButton>
+          }
           profile={profile}
           fillWidth
           onHoverKm={onHoverKm}
