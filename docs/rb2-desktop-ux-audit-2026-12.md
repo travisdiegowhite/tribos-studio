@@ -109,6 +109,44 @@ Where the build differs from the proposal below:
   The one exception is the "What is tribos?" link, which is exempt because
   it sits inside a sentence.
 
+### Follow-up (2026-12-09): the road card and the comfort numbers
+
+A rider reported "not getting full road comfort settings" on a ride route
+at about 1200×640 CSS px (a laptop at 125%). Reproduced in the harness with
+the road card, route details and comfort check all open. Three things were
+wrong:
+
+- **The right column stacked every card and ran off the map.** The road
+  card (its own 70vh scroll) came first, so "Something off?" and "It felt"
+  were below its fold. The route details card showed only its title, and
+  the comfort check sat at y 719 against a map bottom of 604. Now the road
+  card has the column to itself, and the route cards (details, comfort
+  check, limits, stress legend) step aside until it closes. The top-bar
+  toggles read closed while the road card hides their cards. Clicking one
+  closes the road card and shows that card, so a toggle always does what
+  it says.
+- **The road card was 635 px of content in a 474 px column.** It now sizes
+  to the column (the map's height, not the window's). Its facts sit in two
+  columns, label over value. Each correction is one line, a label and its
+  28 px chips: Paved, Gravel, Dirt; Easier, About right, Harder, whose
+  accessible names say "than shown". The sign-in link sits beside the
+  heading. The whole card, "It felt" included, fits at 1200×640 and
+  1180×690. At 1440×800 the open elevation chart shortens the map, and
+  only the attribution line scrolls.
+- **QUIET ROADS and BIKE LANES stuck on "—".** `useRouteStress` depended
+  on the geometry object as well as its key, and skipped a key it had
+  already started. A re-render that rebuilt the object for the same route
+  ran the cleanup, which cancelled the debounced measure, and the re-run
+  then skipped it, leaving the status on `loading` for good.
+  React's StrictMode double run did the same in development.
+  `useRouteSurface` and the uncontrolled `GradientLayer`, `SurfaceLayer`
+  and `TrafficStressLayer` had the same pattern. All five now key their
+  effect on the coordinates only and read the geometry through a ref.
+
+The road card's grade also read "0.0% max" on a descent. The max is the
+steepest climb inside the stretch, so it is now shown only at 1% or more
+(the elevation panel's rule), as `formatGrade` in `RoadInspectorCard`.
+
 Still open:
 
 - **Floating panels cover the route** on narrow windows: 34% at 1180×690

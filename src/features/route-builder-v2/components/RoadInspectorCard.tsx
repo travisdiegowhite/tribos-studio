@@ -64,6 +64,18 @@ function formatAt(m: number, imperial: boolean): string {
   return imperial ? `${(m / 1609.344).toFixed(1)} mi` : `${(m / 1000).toFixed(1)} km`;
 }
 
+/**
+ * "1.7% avg · 10.6% max". The max is the steepest climbing grade inside the
+ * stretch, so it's left off when the road doesn't climb (a descent read
+ * "0.0% max") or when no profile point falls inside a short stretch; the
+ * elevation panel follows the same 1% rule.
+ */
+export function formatGrade(grade: { avg_grade_pct: number; max_grade_pct: number }): string {
+  const avg = `${grade.avg_grade_pct.toFixed(1)}% avg`;
+  const showMax = grade.max_grade_pct >= 1 && grade.max_grade_pct >= grade.avg_grade_pct;
+  return showMax ? `${avg} · ${grade.max_grade_pct.toFixed(1)}% max` : avg;
+}
+
 function formatSpeed(maxspeed: string | undefined, imperial: boolean): string {
   if (!maxspeed) return 'Not mapped';
   const kph = parseMaxspeedKph(maxspeed);
@@ -72,13 +84,15 @@ function formatSpeed(maxspeed: string | undefined, imperial: boolean): string {
   return imperial ? `${Math.round((kph / 1.609344) / 5) * 5} mph` : `${Math.round(kph)} km/h`;
 }
 
+/** One fact in the two-column grid: label over value. Two columns keep the
+ *  whole card, corrections included, inside a laptop-height map. */
 function Fact({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
-    <Box style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '4px 0', borderTop: `1px solid ${RB2.border}` }}>
-      <Text style={{ fontFamily: RB2_FONT.mono, fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', color: RB2.textTertiary }}>
+    <Box style={{ padding: '4px 0', borderTop: `1px solid ${RB2.border}`, minWidth: 0 }}>
+      <Text style={{ fontFamily: RB2_FONT.mono, fontSize: 11, lineHeight: 1.3, letterSpacing: '0.06em', textTransform: 'uppercase', color: RB2.textTertiary }}>
         {label}
       </Text>
-      <Text data-testid={testId} style={{ fontFamily: RB2_FONT.body, fontSize: 13, color: RB2.textPrimary, textAlign: 'right' }}>
+      <Text data-testid={testId} style={{ fontFamily: RB2_FONT.body, fontSize: 13, lineHeight: 1.3, color: RB2.textPrimary }}>
         {value}
       </Text>
     </Box>
@@ -145,7 +159,11 @@ export function RoadInspectorCard({
         border: `1px solid ${RB2.textPrimary}`,
         borderRadius: 0,
         width: isMobile ? '100%' : 340,
-        maxHeight: isMobile ? '60dvh' : '70vh',
+        // Desktop: as tall as the column it sits in (the map's height), and
+        // it scrolls only past that. A fixed share of the window let the
+        // corrections fall below the map.
+        maxHeight: isMobile ? '60dvh' : '100%',
+        minHeight: 0,
         overflowY: 'auto',
         padding: '12px 14px',
       }}
@@ -165,7 +183,7 @@ export function RoadInspectorCard({
       </Box>
 
       {!isRun && (
-        <Box style={{ marginTop: 10 }}>
+        <Box style={{ marginTop: 8 }}>
           <Box style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span aria-hidden style={{ width: 12, height: 12, background: toneColor, display: 'inline-block', flex: 'none' }} />
             <Text data-testid="rb2-road-inspector-title" style={{ fontFamily: RB2_FONT.body, fontWeight: 700, fontSize: 14, color: RB2.textPrimary }}>
@@ -190,21 +208,18 @@ export function RoadInspectorCard({
         </Box>
       )}
 
-      <Box style={{ marginTop: 10 }}>
+      <Box data-testid="rb2-road-inspector-facts" style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 12 }}>
         {!isRun && <Fact label="Speed limit" value={formatSpeed(tags.maxspeed, isImperial)} testId="rb2-road-inspector-speed" />}
         {!isRun && <Fact label="Lanes" value={tags.lanes ? tags.lanes : 'Not mapped'} />}
         {!isRun && <Fact label="Bike space" value={FACILITY_LABELS[stretch.facility]} />}
         {!isRun && <Fact label="Traffic stress" value={LTS_LABELS[stretch.lts]} />}
         <Fact label="Surface" value={surfaceText} testId="rb2-road-inspector-surface" />
         {grade && (
-          <Fact
-            label="Grade"
-            value={`${grade.avg_grade_pct.toFixed(1)}% avg · ${grade.max_grade_pct.toFixed(1)}% max`}
-          />
+          <Fact label="Grade" value={formatGrade(grade)} testId="rb2-road-inspector-grade" />
         )}
       </Box>
 
-      <Box style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10, flexWrap: 'wrap' }}>
+      <Box style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6, flexWrap: 'wrap' }}>
         {onZoom && (
           <UnstyledButton onClick={onZoom} style={{ fontFamily: RB2_FONT.mono, fontSize: 11, textDecoration: 'underline', color: RB2.textPrimary, minHeight: 28, display: 'inline-flex', alignItems: 'center' }}>
             Zoom to
@@ -227,7 +242,7 @@ export function RoadInspectorCard({
 
       {footer}
 
-      <Text style={{ fontFamily: RB2_FONT.mono, fontSize: 10, color: RB2.textTertiary, marginTop: 8 }}>
+      <Text style={{ fontFamily: RB2_FONT.mono, fontSize: 10, color: RB2.textTertiary, marginTop: 6 }}>
         {isRun ? 'Road data © OpenStreetMap contributors' : `${why.dataNote} · © OpenStreetMap contributors`}
       </Text>
     </Box>

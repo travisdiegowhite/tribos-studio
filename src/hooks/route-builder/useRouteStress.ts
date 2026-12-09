@@ -44,26 +44,28 @@ export function useRouteStress(
   const [result, setResult] = useState<RouteStressResult | null>(null);
   const [status, setStatus] = useState<RouteStressStatus>('idle');
   const seqRef = useRef(0);
-  const lastKeyRef = useRef('');
   const taggedWaysRef = useRef(taggedWays);
   taggedWaysRef.current = taggedWays;
+  const geometryRef = useRef(geometry);
+  geometryRef.current = geometry;
 
   const key = geometry ? hashGeometry(geometry.coordinates) : '';
 
+  // Keyed on the coordinates only. It used to depend on the geometry object
+  // too, and skip a key it had already started: a re-render that rebuilt the
+  // object (same route) ran the cleanup, which cancelled the pending measure,
+  // and the re-run then skipped it, so QUIET ROADS sat on "—" for good.
   useEffect(() => {
-    if (!geometry || !key) {
+    const coords = geometryRef.current?.coordinates;
+    if (!coords || !key) {
       seqRef.current += 1;
-      lastKeyRef.current = '';
       setResult(null);
       setStatus('idle');
       return;
     }
-    if (lastKeyRef.current === key) return;
-    lastKeyRef.current = key;
 
     const seq = ++seqRef.current;
     setStatus('loading');
-    const coords = geometry.coordinates;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     const attempt = async (retriesLeft: number) => {
@@ -97,7 +99,7 @@ export function useRouteStress(
       clearTimeout(timer);
       if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [geometry, key]);
+  }, [key]);
 
   return { result, status };
 }

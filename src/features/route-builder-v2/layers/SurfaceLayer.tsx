@@ -53,7 +53,10 @@ export function SurfaceLayer({ geometry, result, onSegments }: SurfaceLayerProps
     if (!geometry || !result) return null;
     return toFeatureCollection(geometry, result);
   }, [controlled, fetched, geometry, result]);
-  const lastKeyRef = useRef<string>('');
+  // Read through a ref: the effect is keyed on the coordinates, so a
+  // rebuilt geometry object (same route) neither cancels nor repeats it.
+  const geometryRef = useRef(geometry);
+  geometryRef.current = geometry;
   const onSegmentsRef = useRef(onSegments);
   onSegmentsRef.current = onSegments;
 
@@ -64,14 +67,12 @@ export function SurfaceLayer({ geometry, result, onSegments }: SurfaceLayerProps
 
   useEffect(() => {
     if (controlled) return;
+    const geometry = geometryRef.current;
     if (!geometry || !key) {
       setFetched(null);
-      lastKeyRef.current = '';
       onSegmentsRef.current?.(null);
       return;
     }
-    if (lastKeyRef.current === key) return;
-    lastKeyRef.current = key;
     let cancelled = false;
     void (async () => {
       const measured = await measureRouteSurface(geometry.coordinates);
@@ -87,7 +88,7 @@ export function SurfaceLayer({ geometry, result, onSegments }: SurfaceLayerProps
     return () => {
       cancelled = true;
     };
-  }, [controlled, geometry, key]);
+  }, [controlled, key]);
 
   // Clear the reported segments when the layer unmounts (toggled off).
   useEffect(() => {

@@ -28,18 +28,19 @@ export function GradientLayer({ geometry }: GradientLayerProps) {
   const [featureCollection, setFeatureCollection] = useState<GeoJSON.FeatureCollection | null>(
     null,
   );
-  const lastKeyRef = useRef<string>('');
+  // Read through a ref: the effect is keyed on the coordinates, so a
+  // rebuilt geometry object (same route) neither cancels nor repeats it.
+  const geometryRef = useRef(geometry);
+  geometryRef.current = geometry;
 
   const key = useMemo(() => (geometry ? hashGeometry(geometry.coordinates) : ''), [geometry]);
 
   useEffect(() => {
+    const geometry = geometryRef.current;
     if (!geometry || geometry.coordinates.length < 2 || !key) {
       setFeatureCollection(null);
-      lastKeyRef.current = '';
       return;
     }
-    if (lastKeyRef.current === key) return;
-    lastKeyRef.current = key;
     let cancelled = false;
     void (async () => {
       const elevation = await getElevationData(geometry.coordinates);
@@ -58,7 +59,7 @@ export function GradientLayer({ geometry }: GradientLayerProps) {
     return () => {
       cancelled = true;
     };
-  }, [geometry, key]);
+  }, [key]);
 
   if (!geometry || geometry.coordinates.length < 2) return null;
 
