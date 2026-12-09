@@ -4,7 +4,7 @@
  * showed. Their answer applies to their routes at once; everyone sees it
  * once 3 riders agree (road_comfort_reports, migration 141).
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Box, Text, UnstyledButton } from '@mantine/core';
 import { RB2, RB2_FONT } from './brand';
 import type { CorrectionKind, FeltValue, SurfaceValue, WayCorrection } from '../../../utils/roadCorrections';
@@ -27,11 +27,16 @@ const SURFACE_OPTIONS: Array<{ value: SurfaceValue; label: string }> = [
   { value: 'gravel', label: 'Gravel' },
   { value: 'unpaved', label: 'Dirt' },
 ];
-const FELT_OPTIONS: Array<{ value: FeltValue; label: string }> = [
-  { value: 'easier', label: 'Easier than shown' },
-  { value: 'as_shown', label: 'About right' },
-  { value: 'harder', label: 'Harder than shown' },
+// Short labels so each answer fits on one line beside its label; the
+// accessible name and tooltip say what they're measured against.
+const FELT_OPTIONS: Array<{ value: FeltValue; label: string; full: string }> = [
+  { value: 'easier', label: 'Easier', full: 'Easier than shown' },
+  { value: 'as_shown', label: 'About right', full: 'About right' },
+  { value: 'harder', label: 'Harder', full: 'Harder than shown' },
 ];
+
+/** Label column width, so the two answer rows line up. */
+const LABEL_PX = 76;
 
 /** "Saved. Your routes use this now; it's shown to everyone once 2 more riders agree." */
 export function savedMessage(agreeing: number, threshold: number): string {
@@ -54,12 +59,15 @@ export interface RoadCorrectionControlsProps {
 
 function Chip({
   label,
+  full,
   active,
   disabled,
   onClick,
   testId,
 }: {
   label: string;
+  /** Longer name for screen readers and the tooltip, when the label is short. */
+  full?: string;
   active: boolean;
   disabled: boolean;
   onClick: () => void;
@@ -70,9 +78,14 @@ function Chip({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
+      aria-label={full}
+      title={full}
       data-testid={testId}
       style={{
-        padding: '4px 8px',
+        minHeight: 28,
+        display: 'inline-flex',
+        alignItems: 'center',
+        padding: '0 8px',
         border: `1px solid ${active ? RB2.textPrimary : RB2.border}`,
         backgroundColor: active ? RB2.textPrimary : RB2.cardBg,
         color: active ? RB2.textInverse : RB2.textSecondary,
@@ -91,10 +104,24 @@ export function RoadCorrectionControls({ osmStatus, signedIn, own, onReport, onW
   const [message, setMessage] = useState<string | null>(null);
   const [lastKind, setLastKind] = useState<CorrectionKind | null>(null);
 
-  const label = (text: string) => (
-    <Text style={{ fontFamily: RB2_FONT.mono, fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', color: RB2.textTertiary, marginTop: 8 }}>
-      {text}
-    </Text>
+  // A label and its answers on one line.
+  const answerRow = (text: string, chips: ReactNode) => (
+    <Box style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+      <Text
+        style={{
+          width: LABEL_PX,
+          flexShrink: 0,
+          fontFamily: RB2_FONT.mono,
+          fontSize: 11,
+          letterSpacing: '0.06em',
+          textTransform: 'uppercase',
+          color: RB2.textTertiary,
+        }}
+      >
+        {text}
+      </Text>
+      <Box style={{ display: 'flex', gap: 6, flexWrap: 'wrap', minWidth: 0 }}>{chips}</Box>
+    </Box>
   );
 
   const submit = async (kind: CorrectionKind, value: SurfaceValue | FeltValue) => {
@@ -131,10 +158,21 @@ export function RoadCorrectionControls({ osmStatus, signedIn, own, onReport, onW
   };
 
   return (
-    <Box data-testid="rb2-road-corrections" style={{ marginTop: 12, paddingTop: 8, borderTop: `1px solid ${RB2.textPrimary}` }}>
-      <Text style={{ fontFamily: RB2_FONT.body, fontWeight: 700, fontSize: 13, color: RB2.textPrimary }}>
-        {CORRECTION_COPY.heading}
-      </Text>
+    <Box data-testid="rb2-road-corrections" style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${RB2.textPrimary}` }}>
+      <Box style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <Text style={{ fontFamily: RB2_FONT.body, fontWeight: 700, fontSize: 13, color: RB2.textPrimary }}>
+          {CORRECTION_COPY.heading}
+        </Text>
+        {osmStatus === 'found' && !signedIn && (
+          <UnstyledButton
+            onClick={onSignIn}
+            data-testid="rb2-road-corrections-signin"
+            style={{ fontFamily: RB2_FONT.body, fontSize: 12, textDecoration: 'underline', color: RB2.textPrimary }}
+          >
+            {CORRECTION_COPY.signIn}
+          </UnstyledButton>
+        )}
+      </Box>
       {osmStatus === 'error' ? (
         <Box data-testid="rb2-road-corrections-unreachable" style={{ marginTop: 4 }}>
           <Text style={{ fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.textSecondary }}>{CORRECTION_COPY.unreachable}</Text>
@@ -154,18 +192,9 @@ export function RoadCorrectionControls({ osmStatus, signedIn, own, onReport, onW
         <Text style={{ fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.textSecondary, marginTop: 4 }}>{CORRECTION_COPY.identifying}</Text>
       ) : (
         <>
-          {!signedIn && (
-            <UnstyledButton
-              onClick={onSignIn}
-              data-testid="rb2-road-corrections-signin"
-              style={{ fontFamily: RB2_FONT.body, fontSize: 12, textDecoration: 'underline', color: RB2.textPrimary, marginTop: 4 }}
-            >
-              {CORRECTION_COPY.signIn}
-            </UnstyledButton>
-          )}
-          {label(CORRECTION_COPY.surfaceLabel)}
-          <Box style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-            {SURFACE_OPTIONS.map((o) => (
+          {answerRow(
+            CORRECTION_COPY.surfaceLabel,
+            SURFACE_OPTIONS.map((o) => (
               <Chip
                 key={o.value}
                 label={o.label}
@@ -174,21 +203,22 @@ export function RoadCorrectionControls({ osmStatus, signedIn, own, onReport, onW
                 onClick={() => void submit('surface', o.value)}
                 testId={`rb2-correct-surface-${o.value}`}
               />
-            ))}
-          </Box>
-          {label(CORRECTION_COPY.feltLabel)}
-          <Box style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-            {FELT_OPTIONS.map((o) => (
+            )),
+          )}
+          {answerRow(
+            CORRECTION_COPY.feltLabel,
+            FELT_OPTIONS.map((o) => (
               <Chip
                 key={o.value}
                 label={o.label}
+                full={o.full}
                 active={own?.feltSource === 'own' && own.felt === o.value}
                 disabled={busy}
                 onClick={() => void submit('comfort', o.value)}
                 testId={`rb2-correct-felt-${o.value}`}
               />
-            ))}
-          </Box>
+            )),
+          )}
           {message && (
             <Box style={{ display: 'flex', gap: 8, alignItems: 'baseline', marginTop: 6 }}>
               <Text role="status" data-testid="rb2-road-corrections-message" style={{ fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.textSecondary }}>

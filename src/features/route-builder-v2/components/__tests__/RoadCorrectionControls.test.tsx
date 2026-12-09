@@ -79,4 +79,11 @@ describe('RoadCorrectionControls', () => {
     expect(onRetryLookup).toHaveBeenCalled();
     expect(screen.queryByText(CORRECTION_COPY.unidentified)).toBeNull();
   });
+
+  it('names each felt answer against what was shown, and sizes chips to 28px', () => {
+    renderControls();
+    expect(screen.getByRole('button', { name: 'Easier than shown' })).toBe(screen.getByTestId('rb2-correct-felt-easier'));
+    expect(screen.getByRole('button', { name: 'Harder than shown' })).toHaveTextContent('Harder');
+    expect(screen.getByTestId('rb2-correct-surface-gravel').style.minHeight).toBe('28px');
+  });
 });

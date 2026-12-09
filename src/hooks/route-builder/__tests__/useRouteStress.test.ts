@@ -77,6 +77,25 @@ describe('useRouteStress', () => {
     expect(measureRouteStress).toHaveBeenCalledWith(geomB.coordinates, { taggedWays: null });
   });
 
+  it('still measures when the same route arrives as a new object mid-debounce', async () => {
+    // The page rebuilds the geometry object on unrelated renders. That used
+    // to cancel the pending measure and then skip the key as already
+    // started, leaving the status on loading for good.
+    measureRouteStress.mockResolvedValue(result);
+    const { result: r, rerender } = renderHook(({ g }) => useRouteStress(g), { initialProps: { g: geomA } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    rerender({ g: { coordinates: [...geomA.coordinates] } });
+    await flush();
+    expect(measureRouteStress).toHaveBeenCalledTimes(1);
+    expect(r.current.status).toBe('ready');
+    rerender({ g: { coordinates: [...geomA.coordinates] } });
+    await flush();
+    expect(measureRouteStress).toHaveBeenCalledTimes(1);
+    expect(r.current.status).toBe('ready');
+  });
+
   it('retries once after a null result, then reports unavailable', async () => {
     measureRouteStress.mockResolvedValue(null);
     const { result: r } = renderHook(() => useRouteStress(geomA));

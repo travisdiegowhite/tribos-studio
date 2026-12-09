@@ -2042,6 +2042,20 @@ export default function RouteBuilder2() {
       }}
     />
   ) : inspectStatusCard;
+  // On desktop the road card has the right-hand column to itself. The route
+  // cards (details, comfort check, limits, stress legend) step aside while
+  // it's open and come back when it closes. Asking for one of them from the
+  // top bar closes the road card and shows that card, so a toggle always
+  // shows what it says.
+  const roadCardOpen = roadInspectorCard != null;
+  const showRouteCard = (setOpen: (open: boolean) => void, open: boolean) => {
+    if (roadCardOpen) {
+      roadInspector.clear();
+      setOpen(true);
+    } else {
+      setOpen(!open);
+    }
+  };
 
   const speedProfile = useSpeedProfile();
   // Multi-day split (Phase 3 item 5): each day's ETA from its own start, at
@@ -2787,13 +2801,13 @@ export default function RouteBuilder2() {
                           stats={shownStats}
                           isImperial={isImperial}
                           sport={sport}
-                          detailsOpen={statsDetailsOpen}
-                          onToggleDetails={() => setStatsDetailsOpen((o) => !o)}
+                          detailsOpen={statsDetailsOpen && !roadCardOpen}
+                          onToggleDetails={() => showRouteCard(setStatsDetailsOpen, statsDetailsOpen)}
                           targetStatus={targetStatus}
                           onFixTarget={targetStatus ? handleFixTarget : undefined}
                           comfort={hasRoute && !isRun ? { validation: comfort.validation, loading: comfort.loading } : null}
-                          comfortOpen={comfortOpen}
-                          onToggleComfort={() => setComfortOpen((o) => !o)}
+                          comfortOpen={comfortOpen && !roadCardOpen}
+                          onToggleComfort={() => showRouteCard(setComfortOpen, comfortOpen)}
                           onSave={() => void handleQuickSave()}
                           saveState={saveState}
                         />
@@ -2862,29 +2876,42 @@ export default function RouteBuilder2() {
                       marginLeft: 'auto',
                       // Clear of the map buttons in the bottom-right corner.
                       marginRight: 44,
+                      // The column's height is the map's, so the road card
+                      // can size to it rather than to the window.
+                      alignSelf: 'stretch',
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'flex-end',
                       gap: 8,
                       minWidth: 0,
-                      maxHeight: '100%',
-                      overflowY: 'auto',
+                      minHeight: 0,
+                      overflowY: roadCardOpen ? 'hidden' : 'auto',
                     }}
                   >
-                    {roadInspectorCard && <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>{roadInspectorCard}</Box>}
-                    {shownStats && statsDetailsOpen && (
-                      <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
-                        <StatsOverlay {...statsCardProps} />
+                    {roadCardOpen ? (
+                      // One road, close up: alone in the column, so all of it
+                      // (corrections included) is in view. It scrolls only
+                      // when the map is shorter than the card.
+                      <Box style={{ pointerEvents: 'auto', maxWidth: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                        {roadInspectorCard}
                       </Box>
-                    )}
-                    {limitsResultNode && <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>{limitsResultNode}</Box>}
-                    {comfortNode && comfortOpen && (
-                      <Box style={{ pointerEvents: 'auto', width: 360, maxWidth: '100%' }}>{comfortNode}</Box>
-                    )}
-                    {visibility.stress && hasRoute && (
-                      <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
-                        <TrafficStressLegend summary={stressResult?.summary ?? null} isImperial={isImperial} />
-                      </Box>
+                    ) : (
+                      <>
+                        {shownStats && statsDetailsOpen && (
+                          <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
+                            <StatsOverlay {...statsCardProps} />
+                          </Box>
+                        )}
+                        {limitsResultNode && <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>{limitsResultNode}</Box>}
+                        {comfortNode && comfortOpen && (
+                          <Box style={{ pointerEvents: 'auto', width: 360, maxWidth: '100%' }}>{comfortNode}</Box>
+                        )}
+                        {visibility.stress && hasRoute && (
+                          <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
+                            <TrafficStressLegend summary={stressResult?.summary ?? null} isImperial={isImperial} />
+                          </Box>
+                        )}
+                      </>
                     )}
                   </Box>
                 </Box>

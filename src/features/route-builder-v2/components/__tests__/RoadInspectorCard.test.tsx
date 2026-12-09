@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Coordinate } from '../../../../types/geo';
 import type { TaggedWay } from '../../../../utils/wayTags';
 import { buildRouteInspection } from '../../../../utils/roadInspection';
-import { RoadInspectorCard } from '../RoadInspectorCard';
+import { RoadInspectorCard, formatGrade } from '../RoadInspectorCard';
 import type { RoadSelection } from '../../../../hooks/route-builder/useRoadInspector';
 
 const LAT = 40;
@@ -62,5 +62,18 @@ describe('RoadInspectorCard', () => {
     fireEvent.click(screen.getByTestId('rb2-road-inspector-close'));
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a max grade only when the road climbs', () => {
+    expect(formatGrade({ avg_grade_pct: 1.7, max_grade_pct: 10.6 })).toBe('1.7% avg · 10.6% max');
+    // A descent: the steepest climb inside it is 0, which read as "0.0% max".
+    expect(formatGrade({ avg_grade_pct: -0.4, max_grade_pct: 0 })).toBe('-0.4% avg');
+    // A short climb with no profile point inside it has no max to report.
+    expect(formatGrade({ avg_grade_pct: 4.2, max_grade_pct: 0 })).toBe('4.2% avg');
+  });
+
+  it('puts the facts in two columns', () => {
+    renderCard({ stretch: insp.stretches[1], osm: { status: 'found', way: lane } });
+    expect(screen.getByTestId('rb2-road-inspector-facts').style.gridTemplateColumns).toBe('1fr 1fr');
   });
 });

@@ -538,6 +538,14 @@ public Mapillary client token) is set.
   Plan, Route, Ride day, Road prefs and Routes. Add a new panel to a
   group's `children`, where it shows as a tab, not as a seventh button.
   `openId` names the panel, not the group.
+- **The road card has the right column to itself** (`rb2-desktop-cards-right`).
+  The route cards step aside while it's open, and their top-bar toggles
+  close it. Stacked, they pushed the corrections and the comfort check
+  below the map. Keep the card sized to the column, not the window.
+- **Key route-measuring effects on the coordinates, never the geometry
+  object.** `useRouteStress` depended on both and skipped a key it had
+  started, so a re-render cancelled the measure for good and QUIET ROADS
+  sat on "—". Read the geometry through a ref (see `useRouteStress`).
 
 ### Race meetups (2026-12)
 

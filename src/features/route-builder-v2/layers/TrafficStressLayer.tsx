@@ -59,7 +59,10 @@ export function TrafficStressLayer({
     if (!geometry || !result) return null;
     return createStressRoute(geometry.coordinates, result.ltsSegments);
   }, [controlled, fetched, geometry, result]);
-  const lastKeyRef = useRef<string>('');
+  // Read through a ref: the effect is keyed on the coordinates, so a
+  // rebuilt geometry object (same route) neither cancels nor repeats it.
+  const geometryRef = useRef(geometry);
+  geometryRef.current = geometry;
   const onStressRef = useRef(onStress);
   onStressRef.current = onStress;
   const taggedWaysRef = useRef(taggedWays);
@@ -69,14 +72,12 @@ export function TrafficStressLayer({
 
   useEffect(() => {
     if (controlled) return;
+    const geometry = geometryRef.current;
     if (!geometry || geometry.coordinates.length < 2 || !key) {
       setFeatureCollection(null);
-      lastKeyRef.current = '';
       onStressRef.current?.(null);
       return;
     }
-    if (lastKeyRef.current === key) return;
-    lastKeyRef.current = key;
     let cancelled = false;
     void (async () => {
       const fetchedResult = await measureRouteStress(geometry.coordinates, {
@@ -101,7 +102,7 @@ export function TrafficStressLayer({
     return () => {
       cancelled = true;
     };
-  }, [controlled, geometry, key]);
+  }, [controlled, key]);
 
   // Clear the reported result when the layer unmounts (toggled off).
   useEffect(() => {

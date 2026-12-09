@@ -34,7 +34,8 @@ export function useRouteSurface(
   const [result, setResult] = useState<RouteSurfaceResult | null>(null);
   const [status, setStatus] = useState<RouteSurfaceStatus>('idle');
   const seqRef = useRef(0);
-  const lastKeyRef = useRef('');
+  const geometryRef = useRef(geometry);
+  geometryRef.current = geometry;
   const taggedWaysRef = useRef(taggedWays);
   taggedWaysRef.current = taggedWays;
   const correctionsRef = useRef(corrections);
@@ -45,20 +46,20 @@ export function useRouteSurface(
       ? `${geometryKey(geometry.coordinates)}|${corrections?.key ?? ''}`
       : '';
 
+  // Keyed on the coordinates (and corrections) only, never the geometry
+  // object: a re-render that rebuilt the object used to cancel the pending
+  // measure and then skip the key as already started (see useRouteStress).
   useEffect(() => {
-    if (!geometry || !key) {
+    const coords = geometryRef.current?.coordinates;
+    if (!coords || !key) {
       seqRef.current += 1;
-      lastKeyRef.current = '';
       setResult(null);
       setStatus('idle');
       return;
     }
-    if (lastKeyRef.current === key) return;
-    lastKeyRef.current = key;
 
     const seq = ++seqRef.current;
     setStatus('loading');
-    const coords = geometry.coordinates;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     const attempt = async (retriesLeft: number) => {
@@ -94,7 +95,7 @@ export function useRouteSurface(
       clearTimeout(timer);
       if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [geometry, key]);
+  }, [key]);
 
   return { result, status };
 }
