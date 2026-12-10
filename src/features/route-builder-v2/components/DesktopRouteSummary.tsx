@@ -187,7 +187,8 @@ export function DesktopRouteSummary({
               style={{ width: 10, height: 10, flexShrink: 0, backgroundColor: COMFORT_TONE_COLORS[comfortTone] }}
             />
             <Text component="span" style={{ ...label, fontSize: 11, textTransform: 'uppercase' }}>
-              Comfort
+              {/* The level it's checked at: the chip opens the card that changes it. */}
+              {comfort.validation ? `Comfort ${comfort.validation.level}` : 'Comfort'}
             </Text>
             <Text component="span" style={label}>
               {comfortChipText(comfort)}

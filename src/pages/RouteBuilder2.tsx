@@ -107,6 +107,7 @@ import { useHasRideHistory } from '../hooks/route-builder/useHasRideHistory';
 import { useRouteComfort } from '../hooks/route-builder/useRouteComfort';
 import { useRoadComfort } from '../hooks/route-builder/useRoadComfort';
 import { ComfortStrip } from '../components/comfort/ComfortStrip';
+import { ComfortLevelPicker } from '../features/route-builder-v2/components/ComfortLevelPicker';
 import { AvoidToggles } from '../features/route-builder-v2/components/AvoidToggles';
 import { QuickLoopPanel } from '../features/route-builder-v2/components/QuickLoopPanel';
 import {
@@ -2444,6 +2445,13 @@ export default function RouteBuilder2() {
           padding: '8px 10px',
         }}
       >
+        <ComfortLevelPicker
+          level={comfortLevel}
+          onChange={(level) => {
+            setRiderComfortLevel(level);
+            trackRb2('comfort_level_changed', { level, from: 'comfort_card' });
+          }}
+        />
         <ComfortStrip
           validation={comfort.validation}
           loading={comfort.loading}
