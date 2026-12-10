@@ -4,9 +4,15 @@
  * lanes, bike space, traffic stress, surface and grade, and where the data
  * comes from. Corrections (a later step) render in `footer`.
  *
+ * When the route's turn cues name the road, the card is about the whole
+ * road from turn to turn: its name and length on top, then its parts (one
+ * per change of facts), each with its own class, speed and lanes. The part
+ * in focus (the clicked one, or one the rider picks) gets the full details
+ * and the corrections.
+ *
  * Floating card on desktop, bottom sheet on mobile. Flat, no shadow.
  */
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Box, Loader, Text, UnstyledButton } from '@mantine/core';
 import { X } from '@phosphor-icons/react';
 import { RB2, RB2_FONT } from './brand';
@@ -15,7 +21,7 @@ import { explainStretch, stretchFacts, approxSpeedText } from '../../../utils/ro
 import { parseMaxspeedKph, LTS_LABELS } from '../../../utils/trafficStress';
 import type { FacilityKind } from '../../../utils/trafficStress';
 import type { ComfortLevel } from '../../../utils/comfortLevels';
-import type { RoadSelection } from '../../../hooks/route-builder/useRoadInspector';
+import type { RoadSelection, SelectedRoad } from '../../../hooks/route-builder/useRoadInspector';
 import type { ElevationPoint } from '../../../hooks/route-builder';
 import { sectionMetrics } from './ElevationPanel';
 import { computeGradeSegmentation } from './elevationGrade';
@@ -48,6 +54,8 @@ export interface RoadInspectorCardProps {
   isMobile?: boolean;
   onClose: () => void;
   onZoom?: () => void;
+  /** Put another part of the road in focus. */
+  onFocusPart?: (index: number) => void;
   /** Correction controls (Part 2). */
   footer?: ReactNode;
 }
@@ -86,6 +94,123 @@ function formatSpeed(maxspeed: string | null | undefined, imperial: boolean, app
   return imperial ? `${Math.round((kph / 1.609344) / 5) * 5} mph` : `${Math.round(kph)} km/h`;
 }
 
+/** Rows shown before "Show all": enough for most roads between turns. */
+export const PARTS_SHOWN = 6;
+
+/** One row of the road's parts list: neighbouring parts that read the same. */
+export interface PartRow {
+  /** Indices into `road.parts`. */
+  indices: number[];
+  length_m: number;
+  tone: RoadSelection['stretch']['tone'];
+  /** "0.7 mi · class 4 · 45 mph · 2–4 lanes". */
+  text: string;
+}
+
+/**
+ * The road's parts as list rows. Neighbouring parts with the same class and
+ * speed limit share a row, with their lanes as a range: a busy road gains
+ * and drops a turn lane at every junction, and a row per lane change hid
+ * the road in its own list.
+ */
+export function partRows(road: Pick<SelectedRoad, 'parts' | 'ways'>, imperial: boolean, isRun = false): PartRow[] {
+  const rows: Array<PartRow & { key: string; head: string[]; lanes: number[] }> = [];
+  road.parts.forEach((part, i) => {
+    const head: string[] = [];
+    let lanes: number | null = null;
+    if (isRun) {
+      head.push(SURFACE_LABELS[part.surface.category].toLowerCase());
+    } else if (!part.comfort) {
+      head.push('no road data');
+    } else {
+      const f = stretchFacts(part, road.ways[i] ?? null);
+      head.push(`class ${part.comfort.cls}`);
+      head.push(f.maxspeed ? formatSpeed(f.maxspeed, imperial, f.maxspeedApprox).replace(/^About /, 'about ') : 'speed not mapped');
+      const n = Number.parseInt(f.lanes ?? '', 10);
+      if (Number.isFinite(n) && n > 0) lanes = n;
+    }
+    const key = `${part.tone}|${head.join('|')}`;
+    const last = rows[rows.length - 1];
+    if (last && last.key === key) {
+      last.indices.push(i);
+      last.length_m += part.length_m;
+      if (lanes != null) last.lanes.push(lanes);
+      return;
+    }
+    rows.push({ key, head, indices: [i], length_m: part.length_m, tone: part.tone, text: '', lanes: lanes != null ? [lanes] : [] });
+  });
+  return rows.map(({ indices, length_m, tone, head, lanes }) => {
+    const bits = [formatLength(length_m, imperial), ...head];
+    if (lanes.length > 0) {
+      const lo = Math.min(...lanes);
+      const hi = Math.max(...lanes);
+      bits.push(lo === hi ? `${lo} ${lo === 1 ? 'lane' : 'lanes'}` : `${lo}–${hi} lanes`);
+    }
+    return { indices, length_m, tone, text: bits.join(' · ') };
+  });
+}
+
+function RoadParts({
+  road,
+  rows,
+  onFocusPart,
+}: {
+  road: SelectedRoad;
+  rows: PartRow[];
+  onFocusPart?: (index: number) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const focusRow = rows.findIndex((r) => r.indices.includes(road.focus));
+  const shown = all || focusRow >= PARTS_SHOWN ? rows.length : Math.min(PARTS_SHOWN, rows.length);
+  return (
+    <Box data-testid="rb2-road-inspector-parts" style={{ marginTop: 8 }}>
+      <Text style={{ fontFamily: RB2_FONT.mono, fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', color: RB2.textTertiary }}>
+        Along this road · {rows.length} parts
+      </Text>
+      {rows.slice(0, shown).map((row, r) => {
+        const focused = r === focusRow;
+        // A row of several parts opens on its longest one.
+        const target = row.indices.reduce((best, i) => (road.parts[i].length_m > road.parts[best].length_m ? i : best), row.indices[0]);
+        return (
+          <UnstyledButton
+            key={`${road.parts[row.indices[0]].start_m}`}
+            data-testid="rb2-road-inspector-part"
+            aria-pressed={focused}
+            aria-label={`Part ${r + 1}: ${row.text}`}
+            onClick={() => {
+              if (!focused) onFocusPart?.(target);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              width: '100%',
+              minHeight: 28,
+              padding: '2px 6px',
+              borderLeft: `3px solid ${focused ? RB2.textPrimary : 'transparent'}`,
+              background: focused ? RB2.border : 'transparent',
+            }}
+          >
+            <span aria-hidden style={{ width: 10, height: 10, background: COMFORT_TONE_COLORS[row.tone] ?? COMFORT_TONE_COLORS.unknown, display: 'inline-block', flex: 'none' }} />
+            <Text style={{ fontFamily: RB2_FONT.mono, fontSize: 12, fontWeight: focused ? 700 : 400, color: RB2.textPrimary, textAlign: 'left' }}>
+              {row.text}
+            </Text>
+          </UnstyledButton>
+        );
+      })}
+      {shown < rows.length && (
+        <UnstyledButton
+          onClick={() => setAll(true)}
+          data-testid="rb2-road-inspector-parts-more"
+          style={{ fontFamily: RB2_FONT.mono, fontSize: 11, textDecoration: 'underline', color: RB2.textPrimary, minHeight: 28, paddingLeft: 9 }}
+        >
+          Show all {rows.length} parts
+        </UnstyledButton>
+      )}
+    </Box>
+  );
+}
+
 /** One fact in the two-column grid: label over value. Two columns keep the
  *  whole card, corrections included, inside a laptop-height map. */
 function Fact({ label, value, testId }: { label: string; value: string; testId?: string }) {
@@ -111,10 +236,14 @@ export function RoadInspectorCard({
   isMobile = false,
   onClose,
   onZoom,
+  onFocusPart,
   footer,
 }: RoadInspectorCardProps) {
   const { stretch, osm } = selection;
+  const road = selection.road ?? null;
+  const multiPart = !!road && road.parts.length > 1;
   const isRun = sport === 'running';
+  const rows = useMemo(() => (road ? partRows(road, isImperial, isRun) : []), [road, isImperial, isRun]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -131,6 +260,7 @@ export function RoadInspectorCard({
   const name =
     osm.way?.tags?.name ||
     osm.way?.tags?.ref ||
+    road?.name ||
     stretch.name ||
     roadNameAt(cues, (stretch.start_m + stretch.length_m / 2) / 1000) ||
     (tags.highway ? `Unnamed ${tags.highway.replace(/_/g, ' ')}` : 'Unnamed road');
@@ -177,7 +307,9 @@ export function RoadInspectorCard({
             {name}
           </Text>
           <Text style={{ fontFamily: RB2_FONT.mono, fontSize: 11, color: RB2.textTertiary }}>
-            {formatLength(stretch.length_m, isImperial)} · from {formatAt(stretch.start_m, isImperial)}
+            {road
+              ? `${formatLength(road.length_m, isImperial)} · from ${formatAt(road.start_m, isImperial)} to ${formatAt(road.end_m, isImperial)}`
+              : `${formatLength(stretch.length_m, isImperial)} · from ${formatAt(stretch.start_m, isImperial)}`}
           </Text>
         </Box>
         <UnstyledButton onClick={onClose} aria-label="Close road details" data-testid="rb2-road-inspector-close" style={{ width: 28, height: 28, margin: -6, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -185,8 +317,16 @@ export function RoadInspectorCard({
         </UnstyledButton>
       </Box>
 
+      {rows.length > 1 && <RoadParts road={road!} rows={rows} onFocusPart={onFocusPart} />}
+
+      {multiPart && (
+        <Text data-testid="rb2-road-inspector-part-heading" style={{ fontFamily: RB2_FONT.mono, fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', color: RB2.textTertiary, marginTop: 10 }}>
+          This part · {formatLength(stretch.length_m, isImperial)} · from {formatAt(stretch.start_m, isImperial)}
+        </Text>
+      )}
+
       {!isRun && (
-        <Box style={{ marginTop: 8 }}>
+        <Box style={{ marginTop: multiPart ? 4 : 8 }}>
           <Box style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span aria-hidden style={{ width: 12, height: 12, background: toneColor, display: 'inline-block', flex: 'none' }} />
             <Text data-testid="rb2-road-inspector-title" style={{ fontFamily: RB2_FONT.body, fontWeight: 700, fontSize: 14, color: RB2.textPrimary }}>

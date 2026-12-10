@@ -8,7 +8,10 @@ const identifyOsmWay = vi.fn();
 const trackRb2 = vi.fn();
 vi.mock('../../../utils/roadAttributes', () => ({ fetchCorridorWays: (...a: unknown[]) => fetchCorridorWays(...a) }));
 // identifyOsmWay stands for the lookup: a way → found, null → none, a throw → error.
-vi.mock('../../../utils/osmWayLookup', () => ({
+const lookupRoadWays = vi.fn();
+vi.mock('../../../utils/osmWayLookup', async (importOriginal) => ({
+  pickDominantWay: (await importOriginal<typeof import('../../../utils/osmWayLookup')>()).pickDominantWay,
+  lookupRoadWays: (...a: unknown[]) => lookupRoadWays(...a),
   lookupOsmWay: async (...a: unknown[]) => {
     try {
       const way = await identifyOsmWay(...a);
@@ -34,6 +37,7 @@ beforeEach(() => {
   trackRb2.mockReset();
   fetchCorridorWays.mockReset().mockResolvedValue({ ways: [bro, named], source: 'brouter' });
   identifyOsmWay.mockReset().mockResolvedValue({ id: 777, geometry: line(10), tags: { highway: 'residential', name: 'Oak St' } });
+  lookupRoadWays.mockReset().mockResolvedValue({ status: 'none', ways: [] });
 });
 
 describe('useRoadInspector', () => {
@@ -123,5 +127,57 @@ describe('useRoadInspector', () => {
     await waitFor(() => expect(result.current.selection).not.toBeNull());
     rerender({ g: { coordinates: line(12) } });
     expect(result.current.selection).toBeNull();
+  });
+
+  describe('the whole road, from the turn cues', () => {
+    // Main St changes from 2 to 4 lanes halfway; the cues name it end to end.
+    const two: TaggedWay = { id: -1, geometry: line(10), tags: { highway: 'secondary', lanes: '2' } };
+    const four: TaggedWay = { id: -2, geometry: line(10, 10), tags: { highway: 'secondary', lanes: '4' } };
+    const osmA: TaggedWay = { id: 501, geometry: line(10), tags: { highway: 'secondary', name: 'Main St', maxspeed: '45 mph' } };
+    const osmB: TaggedWay = { id: 502, geometry: line(10, 10), tags: { highway: 'secondary', name: 'Main St', maxspeed: '40 mph' } };
+    const cues = [{ distance_km: 0, streetNames: ['Main St'], coordinate: line(0)[0] as [number, number] }];
+
+    beforeEach(() => {
+      fetchCorridorWays.mockResolvedValue({ ways: [two, four], source: 'brouter' });
+    });
+
+    it('opens on the road with its parts, and one query by name gives every part its OSM way', async () => {
+      lookupRoadWays.mockResolvedValue({ status: 'found', ways: [osmA, osmB] });
+      const { result } = renderHook(() => useRoadInspector(geometry, 3, { cues }));
+      act(() => result.current.inspectAtDistance(1500, 'map'));
+      await waitFor(() => expect(result.current.selection?.osm.status).toBe('found'));
+      const sel = result.current.selection!;
+      expect(sel.road?.name).toBe('Main St');
+      expect(sel.road?.parts.map((p) => p.lanes)).toEqual([2, 4]);
+      expect(sel.road?.focus).toBe(1);
+      expect(sel.stretch).toBe(sel.road?.parts[1]);
+      expect(sel.osm.way?.id).toBe(502);
+      expect(sel.road?.ways.map((w) => w?.id)).toEqual([501, 502]);
+      expect(lookupRoadWays).toHaveBeenCalledWith(['Main St'], expect.any(Array));
+      expect(identifyOsmWay).not.toHaveBeenCalled();
+
+      act(() => result.current.focusPart(0));
+      expect(result.current.selection?.stretch).toBe(sel.road?.parts[0]);
+      expect(result.current.selection?.osm).toEqual({ status: 'found', way: osmA });
+      expect(identifyOsmWay).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the one-part lookup when the road’s ways miss the part in focus', async () => {
+      lookupRoadWays.mockResolvedValue({ status: 'found', ways: [osmA] });
+      const { result } = renderHook(() => useRoadInspector(geometry, 3, { cues }));
+      act(() => result.current.inspectAtDistance(1500, 'map'));
+      await waitFor(() => expect(result.current.selection?.osm.status).toBe('found'));
+      expect(result.current.selection?.osm.way?.id).toBe(777);
+      expect(identifyOsmWay).toHaveBeenCalledTimes(1);
+      expect(result.current.selection?.road?.ways.map((w) => w?.id)).toEqual([501, 777]);
+    });
+
+    it('is the plain stretch without cues', async () => {
+      const { result } = renderHook(() => useRoadInspector(geometry, 3));
+      act(() => result.current.inspectAtDistance(1500, 'map'));
+      await waitFor(() => expect(result.current.selection?.osm.status).toBe('found'));
+      expect(result.current.selection?.road).toBeNull();
+      expect(lookupRoadWays).not.toHaveBeenCalled();
+    });
   });
 });

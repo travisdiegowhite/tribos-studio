@@ -130,6 +130,8 @@ export interface MapWrapperProps {
   onInspectLine?: (coord: Coordinate) => void;
   /** The inspected stretch, drawn as a highlight above the route. */
   inspectHighlight?: Coordinate[] | null;
+  /** The whole road the inspected part is on, drawn under it. */
+  inspectRoadHighlight?: Coordinate[] | null;
   children?: ReactNode;
 }
 
@@ -178,6 +180,7 @@ export function Map({
   onImageryClick,
   onInspectLine,
   inspectHighlight = null,
+  inspectRoadHighlight = null,
   children,
 }: MapWrapperProps) {
   const mapRef = useRef<MapRef | null>(null);
@@ -575,7 +578,29 @@ export function Map({
         </Source>
       )}
 
-      {/* Clip-mode spur highlight (the segment pending removal) */}
+      {/* The inspected road, turn to turn, under the part in focus */}
+      {inspectRoadHighlight && inspectRoadHighlight.length >= 2 && (
+        <Source
+          id="rb2-inspect-road"
+          type="geojson"
+          data={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: inspectRoadHighlight.map((c) => [c[0], c[1]]) } }}
+        >
+          <Layer
+            id="rb2-inspect-road-casing"
+            type="line"
+            paint={{ 'line-color': MAP_PALETTE.ink, 'line-width': 7, 'line-opacity': 0.6 }}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          />
+          <Layer
+            id="rb2-inspect-road-line"
+            type="line"
+            paint={{ 'line-color': MAP_PALETTE.highlight, 'line-width': 3, 'line-opacity': 0.9 }}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          />
+        </Source>
+      )}
+
+      {/* The inspected part (also the clip-mode spur highlight) */}
       {inspectHighlight && inspectHighlight.length >= 2 && (
         <Source
           id="rb2-inspect-highlight"

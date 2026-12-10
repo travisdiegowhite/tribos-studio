@@ -42,6 +42,7 @@ vi.mock('../../hooks/route-builder/useRoadInspector', async (importOriginal) => 
       inspectAtDistance: () => {},
       retry: () => {},
       retryOsm: () => {},
+      focusPart: () => {},
       clear: () => inspector.clear(),
     }),
   };

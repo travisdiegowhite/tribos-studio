@@ -1838,6 +1838,7 @@ export default function RouteBuilder2() {
     extrasForWay: correctionHooks?.extrasForWay,
     surfaceForWay: correctionHooks?.surfaceForWay,
     optionsKey: roadCorrections.key,
+    cues: routeCues as RouteCueType[] | null,
   });
   const [correctSignupOpen, setCorrectSignupOpen] = useState(false);
   const reportCorrection = roadCorrections.report;
@@ -1875,6 +1876,7 @@ export default function RouteBuilder2() {
       source: roadInspector.selection?.source,
       tone: inspectedStretch.tone,
       confidence: inspectedStretch.comfort?.confidence ?? 'unmatched',
+      road_parts: roadInspector.selection?.road?.parts.length ?? 0,
     });
     // one event per opened stretch
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2021,6 +2023,7 @@ export default function RouteBuilder2() {
       isImperial={isImperial}
       isMobile={isMobile}
       onClose={roadInspector.clear}
+      onFocusPart={roadInspector.focusPart}
       footer={
         <RoadCorrectionControls
           osmStatus={roadInspector.selection.osm.status}
@@ -2037,7 +2040,7 @@ export default function RouteBuilder2() {
         />
       }
       onZoom={() => {
-        const line = roadInspector.selection?.line;
+        const line = roadInspector.selection?.road?.line ?? roadInspector.selection?.line;
         if (line && line.length >= 2) map.fitBounds(line);
       }}
     />
@@ -2182,6 +2185,7 @@ export default function RouteBuilder2() {
       clipHighlight={pendingClip?.highlightGeoJSON ?? null}
       onInspectLine={clipMode ? undefined : handleInspectLine}
       inspectHighlight={roadInspector.selection?.line ?? null}
+      inspectRoadHighlight={roadInspector.selection?.road?.line ?? null}
       imageryLayerId={imageryOn ? MAPILLARY_IMAGE_LAYER_ID : null}
       onImageryClick={(imageId, coord) => {
         setImagerySelection({ imageId, coord });
