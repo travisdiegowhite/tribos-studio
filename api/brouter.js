@@ -14,6 +14,10 @@ import { enforceRoutingQuota, brouterUpstream } from './utils/routingQuota.js';
 
 const UPSTREAM_TIMEOUT_MS = 11_000;
 const ALLOWED_PARAMS = ['lonlats', 'profile', 'alternativeidx', 'format', 'nogos', 'polylines', 'polygons'];
+// Profile parameters the browser may set, each with the values it may take.
+// `processUnusedTags` makes BRouter report maxspeed/lanes/shoulder for the
+// comfort check (src/utils/brouter.js UNUSED_TAGS_PARAM); output only.
+const ALLOWED_PROFILE_PARAMS = { 'profile:processUnusedTags': /^(0|1|true|false)$/ };
 const MAX_LONLATS_CHARS = 8_000;
 
 export default async function handler(req, res) {
@@ -34,6 +38,9 @@ export default async function handler(req, res) {
   const params = new URLSearchParams();
   for (const key of ALLOWED_PARAMS) {
     if (typeof query[key] === 'string') params.set(key, query[key]);
+  }
+  for (const [key, valid] of Object.entries(ALLOWED_PROFILE_PARAMS)) {
+    if (typeof query[key] === 'string' && valid.test(query[key])) params.set(key, query[key]);
   }
   if (!params.has('format')) params.set('format', 'geojson');
 

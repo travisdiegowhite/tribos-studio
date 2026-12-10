@@ -39,6 +39,17 @@ export const BROUTER_PROFILES = {
 };
 
 export const PUBLIC_BROUTER_URL = 'https://brouter.de';
+
+/**
+ * Ask BRouter to report every tag it knows in `properties.messages`, not only
+ * the tags the profile reads. Stock profiles (trekking, safety, gravel …)
+ * never read `maxspeed`, `lanes` or `shoulder`, so without this the comfort
+ * check and the road card saw "not mapped" on roads OSM does tag. It changes
+ * the response only, never the route. Every profile on brouter.de and our own
+ * `.brf` files declare it as a `%processUnusedTags%` parameter; a profile that
+ * doesn't simply ignores it.
+ */
+export const UNUSED_TAGS_PARAM = 'profile:processUnusedTags';
 /** A server that failed this many times in a row is skipped … */
 export const CIRCUIT_FAILURES = 2;
 /** … for this long. */
@@ -237,7 +248,8 @@ async function requestRoute(base, lonlats, profile, alternativeidx, waypointCoun
     lonlats,
     profile,
     alternativeidx,
-    format: 'geojson'
+    format: 'geojson',
+    [UNUSED_TAGS_PARAM]: '1'
   });
   const url = `${base}/brouter?${params.toString()}`;
   console.log(`🚴 BRouter: Requesting ${profile} route with ${waypointCount} waypoints from ${base}`);

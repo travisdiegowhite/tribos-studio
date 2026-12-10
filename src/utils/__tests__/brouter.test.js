@@ -21,6 +21,7 @@ import {
   resetBRouterCircuit,
   PUBLIC_BROUTER_URL,
   CIRCUIT_FAILURES,
+  UNUSED_TAGS_PARAM,
 } from '../brouter';
 
 const SELF = 'https://tribos-brouter.fly.dev';
@@ -139,6 +140,13 @@ describe('getBRouterDirections — Tribos profiles', () => {
     await getBRouterDirections(COORDS, { profile: 'trekking', tolerance: 'low' });
     expect(ensureProfileId).not.toHaveBeenCalled();
     expect(profileOf(0)).toBe('trekking');
+  });
+
+  it('asks for every tag BRouter knows, so maxspeed and lanes reach the comfort check', async () => {
+    fetchMock.mockResolvedValueOnce(routeResponse());
+    await getBRouterDirections(COORDS, { profile: 'trekking', tribos: false });
+    expect(UNUSED_TAGS_PARAM).toBe('profile:processUnusedTags');
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get(UNUSED_TAGS_PARAM)).toBe('1');
   });
 
   it('upgrades a named profile to the rendered Tribos profile at the rider tolerance', async () => {

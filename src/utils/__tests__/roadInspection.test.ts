@@ -5,6 +5,10 @@ import {
   allInspectionCopy,
   buildRouteInspection,
   explainStretch,
+  refineWithOsm,
+  stretchFacts,
+  approxSpeedText,
+  INSPECTION_COPY,
   positionOnRoute,
   roadNameAt,
   stretchAt,
@@ -129,6 +133,117 @@ describe('explainStretch', () => {
   });
 });
 
+describe('exact OSM tags over routing data', () => {
+  // BRouter ways (negative ids) carry bucketed speeds: 60 covers 35 AND 40 mph.
+  const bro = (tags: Record<string, string>) => [way(-1, 0, 30, { highway: 'tertiary', cycleway: 'lane', ...tags })];
+  const osm = (tags: Record<string, string>): TaggedWay => way(555, 0, 30, { highway: 'tertiary', cycleway: 'lane', name: 'Nelson Rd', ...tags });
+  const at = (tags: Record<string, string>, level: 1 | 2 | 3 | 4 | 5 = 2) => buildRouteInspection(route, bro(tags), level)!.stretches[0];
+
+  it('keeps the check’s verdict but explains when the posted limit is a class better', () => {
+    const s = at({ maxspeed: '60' });
+    expect(s.comfort?.cls).toBe(3);
+    const e = explainStretch(s, 2, osm({ maxspeed: '35 mph' }));
+    expect(e.title).toBe(explainStretch(s, 2).title);
+    expect(e.classLine).toMatch(/class 3/);
+    expect(e.reasons).toContain('35 mph');
+    expect(e.lines[e.lines.length - 1]).toBe('At the posted 35 mph this is class 2. The route check reads speed limits in steps and counts it as class 3.');
+    expect(e.dataNote).toBe(INSPECTION_COPY.dataExact);
+  });
+
+  it('shows the exact speed with no extra line when the class is the same', () => {
+    const s = at({ maxspeed: '60' });
+    expect(explainStretch(s, 2).reasons).toContain('35 mph'); // the bucket, which read low
+    const e = explainStretch(s, 2, osm({ maxspeed: '40 mph' }));
+    expect(e.reasons).toContain('40 mph');
+    expect(e.lines).toEqual(explainStretch(s, 2).lines);
+  });
+
+  it('fills in a speed limit the routing data lacked, and says the strip still shows it as unknown', () => {
+    const s = at({ highway: 'secondary', lanes: '2' });
+    expect(s.status).toBe('unknown');
+    const e = explainStretch(s, 2, osm({ highway: 'secondary', maxspeed: '50 mph', lanes: '2' }));
+    expect(e.title).toBe('Two levels above your comfort');
+    expect(e.classLine).toMatch(/^Comfort class 4/);
+    expect(e.reasons).toEqual(['50 mph', 'bike lane']);
+    expect(e.lines).toEqual([INSPECTION_COPY.exactUnknownLine]);
+  });
+
+  it('ignores a lookup that found a different kind of road, or the same limit spelled differently', () => {
+    const s = at({ maxspeed: '80' });
+    expect(refineWithOsm(s, osm({ highway: 'footway', maxspeed: '35 mph' }))).toBeNull();
+    expect(refineWithOsm(s, osm({ maxspeed: '50 mph' }))).toBeNull();
+    expect(refineWithOsm(s, null)).toBeNull();
+  });
+
+  it('reads a looked-up way’s per-direction limits only when the routing data had no limit', () => {
+    const dir = { 'maxspeed:forward': '50 mph', 'maxspeed:backward': '35 mph' };
+    // No limit from routing: the lookup's higher direction fills it in.
+    expect(stretchFacts(at({}), osm(dir)).maxspeed).toBe('50 mph');
+    // Routing already resolved the travelled direction: keep it.
+    expect(stretchFacts(at({ maxspeed: '60' }), osm(dir))).toMatchObject({ maxspeed: '60', maxspeedApprox: true });
+    expect(refineWithOsm(at({ maxspeed: '60' }), osm(dir))).toBeNull();
+  });
+
+  it('refines with the same rider corrections the check used', () => {
+    const insp = buildRouteInspection(route, bro({ maxspeed: '60' }), 2, { extrasForWay: () => ({ felt: 'harder' }) })!;
+    const r = refineWithOsm(insp.stretches[0], osm({ maxspeed: '35 mph' }))!;
+    expect(r.comfort.cls).toBe(3); // class 2 at 35 mph, one up for "felt harder"
+    expect(r.changed).toEqual(['maxspeed']);
+  });
+
+  it('labels a routing-data speed as approximate until the exact one is known', () => {
+    const s = at({ maxspeed: '60', lanes: '2' });
+    expect(stretchFacts(s, null)).toEqual({ maxspeed: '60', maxspeedApprox: true, lanes: '2' });
+    expect(stretchFacts(s, osm({ maxspeed: '40 mph', lanes: '3' }))).toEqual({ maxspeed: '40 mph', maxspeedApprox: false, lanes: '3' });
+    // OSM lacks the tag: keep the routing data rather than "not mapped".
+    expect(stretchFacts(s, osm({}))).toEqual({ maxspeed: '60', maxspeedApprox: true, lanes: '2' });
+    expect(approxSpeedText('60', true)).toBe('About 35–40 mph');
+    expect(approxSpeedText('80', false)).toBe('About 80 km/h');
+    expect(approxSpeedText('50 mph', true)).toBeNull();
+  });
+});
+
+describe('one stretch per run of identical facts', () => {
+  // BRouter splits its rows wherever any tag changes, including the
+  // environmental estimates the card never shows.
+  const piece = (id: number, from: number, to: number, extra: Record<string, string> = {}) =>
+    way(id, from, to, { highway: 'secondary', maxspeed: '90', lanes: '2', name: 'Nelson Rd', ...extra });
+
+  it('merges consecutive BRouter pieces that read the same', () => {
+    const insp = buildRouteInspection(route, [
+      piece(-1, 0, 10, { estimated_noise_class: '3' }),
+      piece(-2, 10, 20, { estimated_noise_class: '5' }),
+      piece(-3, 20, 30),
+    ], 3)!;
+    expect(insp.stretches).toHaveLength(1);
+    const s = insp.stretches[0];
+    expect([s.startIdx, s.endIdx]).toEqual([0, 29]);
+    expect(s.length_m).toBeCloseTo(insp.total_m, 0);
+    expect(s.way?.id).toBe(-1);
+  });
+
+  it('splits where a fact the rider sees changes', () => {
+    const insp = buildRouteInspection(route, [
+      piece(-1, 0, 10),
+      piece(-2, 10, 20, { maxspeed: '70' }),
+      piece(-3, 20, 30, { maxspeed: '70', cycleway: 'lane' }),
+    ], 3)!;
+    expect(insp.stretches.map((s) => [s.startIdx, s.endIdx])).toEqual([[0, 9], [10, 19], [20, 29]]);
+  });
+
+  it('keeps two real OSM ways apart, since corrections attach by way id', () => {
+    const insp = buildRouteInspection(route, [piece(101, 0, 15), piece(102, 15, 30)], 3)!;
+    expect(insp.stretches.map((s) => s.way?.id)).toEqual([101, 102]);
+  });
+
+  it('does not merge across a different rider correction', () => {
+    const insp = buildRouteInspection(route, [piece(-1, 0, 15), piece(-2, 15, 30)], 3, {
+      extrasForWay: (w) => (w.id === -2 ? { felt: 'harder' } : null),
+    })!;
+    expect(insp.stretches).toHaveLength(2);
+  });
+});
+
 describe('copy rule: no absolutes', () => {
   it('holds for every inspector string', () => {
     const ABSOLUTES = /\b(never|always|guarantee[sd]?|guaranteed)\b/i;
@@ -137,6 +252,12 @@ describe('copy rule: no absolutes', () => {
       const e = explainStretch(s, 1);
       return [e.title, ...e.lines, e.dataNote];
     });
-    for (const s of [...allInspectionCopy(), ...generated]) expect(s).not.toMatch(ABSOLUTES);
+    const lane = (id: number, tags: Record<string, string>) => way(id, 0, 30, { highway: 'tertiary', cycleway: 'lane', ...tags });
+    const refined = [['60', '35 mph'], ['60', '40 mph'], ['', '50 mph']].flatMap(([bucket, posted]) => {
+      const s = buildRouteInspection(route, [lane(-1, bucket ? { maxspeed: bucket } : {})], 2)!.stretches[0];
+      const e = explainStretch(s, 2, lane(9, { maxspeed: posted }));
+      return [e.title, ...e.lines, e.dataNote];
+    });
+    for (const s of [...allInspectionCopy(), ...generated, ...refined]) expect(s).not.toMatch(ABSOLUTES);
   });
 });

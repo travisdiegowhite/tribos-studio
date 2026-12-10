@@ -89,7 +89,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function brouterRoute(waypoints: ReadonlyArray<Coordinate>, profile: string): Promise<BRouterResult> {
   const lonlats = waypoints.map(([lng, lat]) => `${lng.toFixed(6)},${lat.toFixed(6)}`).join('|');
-  const url = `${BROUTER_BASE}/brouter?lonlats=${lonlats}&profile=${encodeURIComponent(profile)}&alternativeidx=0&format=geojson`;
+  const url = `${BROUTER_BASE}/brouter?lonlats=${lonlats}&profile=${encodeURIComponent(profile)}&alternativeidx=0&format=geojson&profile:processUnusedTags=1`;
   let resp: Response;
   let text: string;
   for (let attempt = 0; ; attempt++) {

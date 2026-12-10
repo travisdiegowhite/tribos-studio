@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   ltsForTags,
   parseMaxspeedKph,
+  maxspeedForTags,
   bikeFacility,
   maxLtsForTolerance,
   summarizeStress,
@@ -25,6 +26,23 @@ describe('parseMaxspeedKph', () => {
     expect(parseMaxspeedKph('signals')).toBeNull();
     expect(parseMaxspeedKph(undefined)).toBeNull();
     expect(parseMaxspeedKph('')).toBeNull();
+  });
+});
+
+describe('maxspeedForTags', () => {
+  it('prefers plain maxspeed, else the higher of the two directions', () => {
+    expect(maxspeedForTags({ maxspeed: '30 mph', 'maxspeed:forward': '45 mph' })).toBe('30 mph');
+    expect(maxspeedForTags({ 'maxspeed:forward': '35 mph', 'maxspeed:backward': '45 mph' })).toBe('45 mph');
+    expect(maxspeedForTags({ 'maxspeed:forward': '70', 'maxspeed:backward': '50' })).toBe('70');
+    expect(maxspeedForTags({ 'maxspeed:backward': '40 mph' })).toBe('40 mph');
+    expect(maxspeedForTags({ 'maxspeed:forward': 'signals', 'maxspeed:backward': '40 mph' })).toBe('40 mph');
+    expect(maxspeedForTags({ highway: 'residential' })).toBeNull();
+    expect(maxspeedForTags(null)).toBeNull();
+  });
+
+  it('feeds the stress level, so a directional limit is not read as unmapped', () => {
+    const fast = ltsForTags({ highway: 'tertiary', 'maxspeed:forward': '50 mph', 'maxspeed:backward': '50 mph' });
+    expect(fast).toBe(ltsForTags({ highway: 'tertiary', maxspeed: '50 mph' }));
   });
 });
 
