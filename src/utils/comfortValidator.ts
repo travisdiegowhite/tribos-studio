@@ -32,6 +32,7 @@ import {
   type ComfortLevel,
 } from './comfortLevels';
 import { comfortClassForTags, type ComfortClassResult, type ComfortExtras } from './comfortClass';
+import { bikeSpaceGaps, withLikelyBikeSpace } from './bikeSpaceGaps';
 
 export type SegmentStatus = 'free' | 'flagged' | 'blocked' | 'unknown';
 /** Map/strip colour role: within (≤ L−1), at (= L), flagged (> L), blocked, unknown. */
@@ -385,10 +386,15 @@ export function classifyRouteSegments(
 ): Array<ComfortClassResult | null> | null {
   const matched = matchRouteWays(coordinates, ways) as Array<TaggedWay | null> | null;
   if (!matched) return null;
+  // Bike space OSM leaves blank between two mapped pieces of the same road.
+  const likely = bikeSpaceGaps(coordinates, matched);
   const memo = new Map<TaggedWay, ComfortClassResult | null>();
   return matched.map((way) => {
     if (!way) return null;
-    if (!memo.has(way)) memo.set(way, comfortClassForTags(way.tags, extrasForWay?.(way) ?? undefined));
+    if (!memo.has(way)) {
+      const extras = withLikelyBikeSpace(extrasForWay?.(way), likely.get(way));
+      memo.set(way, comfortClassForTags(way.tags, extras ?? undefined));
+    }
     return memo.get(way)!;
   });
 }

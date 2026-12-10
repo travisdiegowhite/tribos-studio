@@ -66,6 +66,15 @@ describe('validateReport', () => {
     expect(v.value).toMatchObject({ osm_way_id: 123, kind: 'surface', surface: 'gravel', felt: null, min_lng: -105.27, max_lat: 40.015 });
   });
 
+  it('accepts a shoulder report in its own column, and only shoulder reports carry it', () => {
+    const v = validateReport({ osmWayId: 7, kind: 'shoulder', value: 'yes', geometry: LINE });
+    expect(v.ok).toBe(true);
+    expect(v.value).toMatchObject({ kind: 'shoulder', shoulder: 'yes', surface: null, felt: null });
+    expect(validateReport({ osmWayId: 7, kind: 'shoulder', value: 'wide', geometry: LINE }).ok).toBe(false);
+    const surface = validateReport({ osmWayId: 7, kind: 'surface', value: 'paved', geometry: LINE });
+    expect('shoulder' in surface.value).toBe(false);
+  });
+
   it('rejects bad ids, kinds, values and lines', () => {
     expect(validateReport({ osmWayId: -4, kind: 'surface', value: 'gravel', geometry: LINE }).ok).toBe(false);
     expect(validateReport({ osmWayId: 1, kind: 'speed', value: 'gravel', geometry: LINE }).ok).toBe(false);
@@ -106,6 +115,21 @@ describe('report', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('counts shoulder agreement on the shoulder column', async () => {
+    results.road_comfort_reports = (rec) =>
+      rec.ops.some(([op]) => op === 'select') ? { count: 1, error: null } : { data: null, error: null };
+    const res = await call({ action: 'report', osmWayId: 9, kind: 'shoulder', value: 'yes', geometry: LINE });
+    expect(res.statusCode).toBe(200);
+    const count = calls.find((c) => c.ops.some(([op]) => op === 'select'));
+    expect(count.ops).toContainEqual(['eq', 'shoulder', 'yes']);
+  });
+
+  it('says shoulder reports are not available yet before migration 147', async () => {
+    results.road_comfort_reports = { data: null, error: { code: 'PGRST204', message: "Could not find the 'shoulder' column" } };
+    const res = await call({ action: 'report', osmWayId: 9, kind: 'shoulder', value: 'no', geometry: LINE });
+    expect(res.statusCode).toBe(503);
+  });
+
   it('400s on a bad report', async () => {
     const res = await call({ action: 'report', osmWayId: 9, kind: 'surface', value: 'lava', geometry: LINE });
     expect(res.statusCode).toBe(400);
@@ -120,6 +144,12 @@ describe('withdraw', () => {
     expect(del.ops).toContainEqual(['delete']);
     expect(del.ops).toContainEqual(['eq', 'user_id', 'u-1']);
     expect(del.ops).toContainEqual(['eq', 'osm_way_id', 9]);
+  });
+
+  it('withdraws a shoulder report', async () => {
+    const res = await call({ action: 'withdraw', osmWayId: 9, kind: 'shoulder' });
+    expect(res.statusCode).toBe(200);
+    expect(calls[0].ops).toContainEqual(['eq', 'kind', 'shoulder']);
   });
 });
 
@@ -149,6 +179,23 @@ describe('for_bbox', () => {
     expect(res.body.own[0]).toMatchObject({ osmWayId: 9, kind: 'comfort', value: 'harder', source: 'own' });
     const own = calls.find((c) => c.table === 'road_comfort_reports');
     expect(own.ops).toContainEqual(['eq', 'user_id', 'u-1']);
+  });
+
+  it('reads own shoulder reports, and still reads the rest before migration 147', async () => {
+    results.road_comfort_reports = (rec) =>
+      rec.ops.some(([op, cols]) => op === 'select' && String(cols).includes('shoulder'))
+        ? { data: null, error: { code: '42703', message: 'column road_comfort_reports.shoulder does not exist' } }
+        : { data: [{ osm_way_id: 9, kind: 'surface', surface: 'gravel', felt: null, way_geometry: LINE }], error: null };
+    const res = await call({ action: 'for_bbox', bbox }, { authorization: 'Bearer t' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.own[0]).toMatchObject({ kind: 'surface', value: 'gravel' });
+
+    results.road_comfort_reports = {
+      data: [{ osm_way_id: 9, kind: 'shoulder', surface: null, felt: null, shoulder: 'yes', way_geometry: LINE }],
+      error: null,
+    };
+    const res2 = await call({ action: 'for_bbox', bbox }, { authorization: 'Bearer t' });
+    expect(res2.body.own[0]).toMatchObject({ kind: 'shoulder', value: 'yes' });
   });
 
   it('400s on a missing or huge area', async () => {

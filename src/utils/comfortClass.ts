@@ -57,7 +57,28 @@ export interface ComfortExtras {
    * settles an unmapped speed limit, since riders have been on it.
    */
   felt?: 'easier' | 'harder' | null;
+  /**
+   * Riders say the road has a rideable shoulder, or hasn't (kind 'shoulder',
+   * migration 147). "Yes" gives an unmapped road a shoulder; "no" takes away
+   * a mapped shoulder (never a marked bike lane).
+   */
+  shoulder?: 'yes' | 'no' | null;
+  /**
+   * OSM maps no bike space here but maps a bike lane or shoulder on the same
+   * road on both sides (`bikeSpaceGaps.ts`). The road most likely carries
+   * it through, so the class counts it, and the reasons say "likely".
+   */
+  bikeSpaceLikely?: 'lane' | 'shoulder' | null;
 }
+
+/**
+ * Where a road's bike-space reading comes from:
+ *   tagged    OSM says (a lane, a shoulder, or an explicit "no")
+ *   unmapped  OSM says nothing about bike space here; read as none
+ *   likely    unmapped, but mapped on the same road either side
+ *   reported  riders said whether there is a shoulder
+ */
+export type BikeSpaceSource = 'tagged' | 'unmapped' | 'likely' | 'reported';
 
 export interface ComfortClassResult {
   cls: ComfortClass;
@@ -71,6 +92,8 @@ export interface ComfortClassResult {
   worstCaseCls: ComfortClass;
   /** Effective speed used, mph (rounded); null for paths. */
   speedMph: number | null;
+  /** Where the bike-space reading came from; absent for paths and closed roads. */
+  bikeSpace?: BikeSpaceSource;
 }
 
 /**
@@ -110,6 +133,12 @@ export const REASONS = {
   sharrow: 'shared lane markings',
   noShoulder: 'no shoulder',
   noBikeSpace: 'no bike lane or shoulder',
+  noShoulderMapped: 'no shoulder mapped',
+  noBikeSpaceMapped: 'no bike lane or shoulder mapped',
+  laneLikely: 'bike lane likely (mapped either side)',
+  shoulderLikely: 'shoulder likely (mapped either side)',
+  riderShoulder: 'riders report a rideable shoulder',
+  riderNoShoulder: 'riders report no rideable shoulder',
   busyHighway: 'main highway',
   bikesAllowedHighway: 'highway shoulder, bikes allowed',
   gravelRoad: 'gravel road, light traffic',
@@ -170,7 +199,8 @@ const CYCLEWAY_KEYS = ['cycleway', 'cycleway:both', 'cycleway:right', 'cycleway:
  */
 const CYCLEWAY_AS_SHOULDER = new Set(['shoulder', 'yes']);
 
-function facilityFor(tags: Record<string, string>, extras?: ComfortExtras): BikeFacility {
+/** The bike facility OSM's tags give (no rider or neighbour input). */
+function taggedFacility(tags: Record<string, string>, extras?: ComfortExtras): BikeFacility {
   const f = bikeFacility(tags);
   if (f !== 'none' && f !== 'shared') return f;
   // bikeFacility (LTS) reads only `shoulder`; OSM also tags each side.
@@ -185,6 +215,59 @@ function facilityFor(tags: Record<string, string>, extras?: ComfortExtras): Bike
     return 'shoulder';
   }
   return f;
+}
+
+/**
+ * True when OSM says anything at all about bike space on this way: a
+ * cycleway or shoulder key, even `=no`. A road with none of them has simply
+ * not been mapped for bikes, which is not the same as "no shoulder".
+ */
+export function bikeSpaceMapped(tags: Record<string, string> | null | undefined): boolean {
+  if (!tags) return false;
+  for (const k of Object.keys(tags)) {
+    if (k.startsWith('cycleway') || k.startsWith('shoulder')) return true;
+  }
+  return false;
+}
+
+/**
+ * The bike facility a road is classed with, and where that came from.
+ * Rider reports beat everything but a marked lane; a neighbour inference
+ * only fills a road OSM says nothing about.
+ */
+export function bikeSpaceFor(
+  tags: Record<string, string>,
+  extras?: ComfortExtras,
+): { facility: BikeFacility; source: BikeSpaceSource } {
+  const tagged = taggedFacility(tags, extras);
+  const open = tagged === 'none' || tagged === 'shared';
+  if (extras?.shoulder === 'no' && tagged === 'shoulder') return { facility: 'none', source: 'reported' };
+  if (!open) return { facility: tagged, source: 'tagged' };
+  if (extras?.shoulder === 'yes') return { facility: 'shoulder', source: 'reported' };
+  if (extras?.shoulder === 'no') return { facility: tagged, source: 'reported' };
+  if (extras?.bikeSpaceLikely && !bikeSpaceMapped(tags)) return { facility: extras.bikeSpaceLikely, source: 'likely' };
+  return { facility: tagged, source: bikeSpaceMapped(tags) ? 'tagged' : 'unmapped' };
+}
+
+/** Swap the bike-space words for ones that say where the reading came from. */
+function wordBikeSpace(reasons: string[], facility: BikeFacility, source: BikeSpaceSource): string[] {
+  if (source === 'tagged') return reasons;
+  const swap: Partial<Record<string, string>> =
+    source === 'unmapped'
+      ? { [REASONS.noShoulder]: REASONS.noShoulderMapped, [REASONS.noBikeSpace]: REASONS.noBikeSpaceMapped }
+      : source === 'likely'
+        ? facility === 'lane'
+          ? { [REASONS.bikeLane]: REASONS.laneLikely }
+          : { [REASONS.shoulder]: REASONS.shoulderLikely }
+        : facility === 'shoulder'
+          ? { [REASONS.shoulder]: REASONS.riderShoulder }
+          : { [REASONS.noShoulder]: REASONS.riderNoShoulder, [REASONS.noBikeSpace]: REASONS.riderNoShoulder };
+  const out = reasons.map((r) => swap[r] ?? r);
+  // A rider "no" on a road we'd read as having no space anyway still says so.
+  if (source === 'reported' && facility !== 'shoulder' && !out.includes(REASONS.riderNoShoulder)) {
+    out.push(REASONS.riderNoShoulder);
+  }
+  return out;
 }
 
 function isUnpaved(tags: Record<string, string>, extras?: ComfortExtras): boolean {
@@ -318,12 +401,16 @@ function baseComfortClass(
     return { cls: 1, confidence: 'tagged', reasons, worstCaseCls: 1, speedMph: null };
   }
 
-  const facility = facilityFor(tags, extras);
+  const { facility, source: bikeSpace } = bikeSpaceFor(tags, extras);
   if (facility === 'separated') {
     return { cls: 1, confidence: 'tagged', reasons: [REASONS.separatedLane], worstCaseCls: 1, speedMph: null };
   }
 
   const { lanes } = parseLaneCount(tags, highway, extras);
+  const roadClass = (mph: number) => {
+    const road = classForRoad(highway, mph, lanes, facility);
+    return { cls: road.cls, reasons: wordBikeSpace(road.reasons, facility, bikeSpace) };
+  };
 
   const taggedKph = parseMaxspeedKph(maxspeedForTags(tags));
   const extraMph = typeof extras?.maxspeed_mph === 'number' && extras.maxspeed_mph > 0 ? extras.maxspeed_mph : null;
@@ -331,7 +418,7 @@ function baseComfortClass(
 
   if (isUnpaved(tags, extras) && !MAIN_HIGHWAYS.has(highway)) {
     const mph = knownMph ?? assumedSpeedKph(highway) * MPH_PER_KPH;
-    const road = classForRoad(highway, mph, lanes, facility);
+    const road = roadClass(mph);
     const cap = COMFORT_CLASS_CONFIG.unpavedMaxClass;
     const cls = Math.min(road.cls, cap) as 1 | 2 | 3;
     return {
@@ -340,12 +427,13 @@ function baseComfortClass(
       reasons: [REASONS.gravelRoad],
       worstCaseCls: cls,
       speedMph: Math.round(mph),
+      bikeSpace,
     };
   }
 
   if (knownMph != null) {
-    const road = classForRoad(highway, knownMph, lanes, facility);
-    return { cls: road.cls, confidence: 'tagged', reasons: road.reasons, worstCaseCls: road.cls, speedMph: Math.round(knownMph) };
+    const road = roadClass(knownMph);
+    return { cls: road.cls, confidence: 'tagged', reasons: road.reasons, worstCaseCls: road.cls, speedMph: Math.round(knownMph), bikeSpace };
   }
 
   // A main highway with no posted limit is read as fast: its default
@@ -354,19 +442,23 @@ function baseComfortClass(
   const defaultMph = MAIN_HIGHWAYS.has(highway)
     ? Math.max(classDefaultMph, COMFORT_CLASS_CONFIG.worstCaseMph)
     : classDefaultMph;
-  const road = classForRoad(highway, defaultMph, lanes, facility);
+  const road = roadClass(defaultMph);
 
   if (UNKNOWN_SPEED_HIGHWAYS.has(highway)) {
     const worst = classForRoad(highway, COMFORT_CLASS_CONFIG.worstCaseMph, lanes, facility);
     // Speed is the unknown; what we do know (lanes, a bike lane, a shoulder)
-    // is still worth telling the rider.
-    const known = road.reasons.filter((r) => !/ mph$/.test(r) && r !== REASONS.noShoulder);
+    // is still worth telling the rider. "No shoulder" here only follows from
+    // the assumed speed.
+    const known = road.reasons.filter(
+      (r) => !/ mph$/.test(r) && r !== REASONS.noShoulder && r !== REASONS.noShoulderMapped,
+    );
     return {
       cls: road.cls,
       confidence: 'unknown',
       reasons: [REASONS.speedNotMapped, ...known],
       worstCaseCls: Math.max(road.cls, worst.cls) as 1 | 2 | 3 | 4 | 5,
       speedMph: null,
+      bikeSpace,
     };
   }
 
@@ -379,5 +471,6 @@ function baseComfortClass(
     reasons: reasons.length ? reasons : road.reasons,
     worstCaseCls: road.cls,
     speedMph: Math.round(defaultMph),
+    bikeSpace,
   };
 }

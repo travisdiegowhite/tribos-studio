@@ -38,7 +38,8 @@ import type { TaggedWay } from './wayTags';
 import { haversineMeters } from './distanceUnits';
 import { matchRouteWays } from './surfaceOverlay.js';
 import { CLASS_DESCRIPTIONS, levelsAboveText, type ComfortClass, type ComfortLevel } from './comfortLevels';
-import { comfortClassForTags, speedReason, REASONS, type ComfortClassResult, type ComfortExtras } from './comfortClass';
+import { bikeSpaceFor, comfortClassForTags, speedReason, REASONS, type BikeSpaceSource, type ComfortClassResult, type ComfortExtras } from './comfortClass';
+import { bikeSpaceGaps, withLikelyBikeSpace } from './bikeSpaceGaps';
 import { classifyComfortSegment, type SegmentStatus, type SegmentTone } from './comfortValidator';
 import { facilityForTags, ltsForTags, maxspeedForTags, type FacilityKind, type Lts } from './trafficStress';
 import { inferSurface, type SurfaceInference } from './surfaceInference';
@@ -92,6 +93,24 @@ function wayName(way: TaggedWay | null): string | null {
   return t.name || t.ref || null;
 }
 
+/**
+ * The card's "Bike space": OSM's own reading, except where the comfort class
+ * rests on something OSM doesn't say (riders' shoulder reports, or a lane or
+ * shoulder mapped on the same road either side).
+ */
+function cardFacility(tags: Record<string, string>, extras: ComfortExtras | null): FacilityKind {
+  const own = facilityForTags(tags);
+  const { facility, source } = bikeSpaceFor(tags, extras ?? undefined);
+  if (source !== 'likely' && source !== 'reported') return own;
+  if (own === 'protected' || own === 'trail' || own === 'lane') return own;
+  return facility === 'separated' ? own : facility;
+}
+
+/** Where the card's bike-space reading came from (null for paths and unmatched). */
+export function bikeSpaceSource(stretch: InspectedStretch): BikeSpaceSource | null {
+  return stretch.comfort?.bikeSpace ?? null;
+}
+
 function parseLanes(way: TaggedWay | null): number | null {
   const n = Number.parseInt(way?.tags?.lanes ?? '', 10);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -123,9 +142,14 @@ export function buildRouteInspection(
     acc += len;
   }
 
+  // Same inference as the route check (classifyRouteSegments), so the card
+  // and the strip agree.
+  const likely = bikeSpaceGaps(coordinates, matched);
   const extrasMemo = new Map<TaggedWay, ComfortExtras | null>();
   const extrasFor = (way: TaggedWay) => {
-    if (!extrasMemo.has(way)) extrasMemo.set(way, options.extrasForWay?.(way) ?? null);
+    if (!extrasMemo.has(way)) {
+      extrasMemo.set(way, withLikelyBikeSpace(options.extrasForWay?.(way), likely.get(way)) ?? null);
+    }
     return extrasMemo.get(way)!;
   };
   const classMemo = new Map<TaggedWay, ComfortClassResult | null>();
@@ -163,7 +187,7 @@ export function buildRouteInspection(
       status: seg.status,
       tone: seg.tone,
       lts: way ? ltsForTags(way.tags) : 0,
-      facility: way ? facilityForTags(way.tags) : 'unknown',
+      facility: way ? cardFacility(way.tags, extrasFor(way)) : 'unknown',
       surface: way ? (options.surfaceForWay?.(way) ?? inferSurface(way.tags)) : NO_SURFACE,
       lanes: parseLanes(way),
       extras: way ? extrasFor(way) : null,
@@ -447,6 +471,10 @@ export const INSPECTION_COPY = {
   dataUnknown: 'Speed limit not mapped in OpenStreetMap',
   dataUnmatched: 'No mapped road matched here',
   dataExact: 'Speed and lanes from OpenStreetMap',
+  bikeSpaceUnmappedLine:
+    'OpenStreetMap doesn’t say whether this road has a shoulder or bike lane here. The route check counts it as none until it’s mapped or riders report one.',
+  bikeSpaceLikelyLine:
+    'OpenStreetMap maps bike space on this road on both sides of this stretch but not on it, so the route check counts it as carrying through.',
   exactUnknownLine:
     'The route check didn’t have this speed limit, so the strip shows the stretch as unknown and doesn’t count it toward your comfort limits.',
 } as const;
@@ -485,6 +513,26 @@ export function explainStretch(
   stretch: InspectedStretch,
   level: ComfortLevel,
   osmWay: TaggedWay | null = null,
+): StretchExplanation {
+  return withBikeSpaceLine(explainChecked(stretch, level, osmWay));
+}
+
+/** Says when the bike-space reading isn't OSM's own (not mapped, or likely). */
+function withBikeSpaceLine(e: StretchExplanation): StretchExplanation {
+  const r = e.reasons;
+  const line =
+    r.includes(REASONS.noBikeSpaceMapped) || r.includes(REASONS.noShoulderMapped)
+      ? INSPECTION_COPY.bikeSpaceUnmappedLine
+      : r.includes(REASONS.laneLikely) || r.includes(REASONS.shoulderLikely)
+        ? INSPECTION_COPY.bikeSpaceLikelyLine
+        : null;
+  return line ? { ...e, lines: [...e.lines, line] } : e;
+}
+
+function explainChecked(
+  stretch: InspectedStretch,
+  level: ComfortLevel,
+  osmWay: TaggedWay | null,
 ): StretchExplanation {
   const base = explainFromCheck(stretch, level);
   const exact = refineWithOsm(stretch, osmWay);

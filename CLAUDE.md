@@ -463,6 +463,20 @@ choice of road. Nothing writes to OSM: the admin "Road Reports" tab links
 agreed surfaces to the OSM editor for a person to check. The schema contract
 (`scripts/lib/schemaExpectations.js`) counts views a migration creates.
 
+**Shoulders: not mapped is not "none" (2026-12).** A way with no
+`cycleway*` or `shoulder*` key hasn't been mapped for bikes. The class is
+still the cautious one (no space; an `unknown` would stop counting against
+the rider's limits, and most rural highways carry no shoulder tags), but the
+words say "not mapped" (`ComfortClassResult.bikeSpace`, `REASONS
+.noBikeSpaceMapped`). A blank piece between two pieces of the same road
+that map a lane or shoulder is read as having it (`bikeSpaceGaps.ts`: same
+class and name, no turn, ≤ 1.5 km), in both the check and the card, and
+says "likely". Riders can report a rideable shoulder (kind `shoulder`,
+`ComfortExtras.shoulder`, migration 147). A "yes" gives a road one, and a
+"no" takes away a mapped shoulder but never a marked lane. Until 147 is
+applied the API answers shoulder reports with 503, and the other kinds
+keep working.
+
 **Best wind (Phase 3, 2026-11).** `src/utils/windPlanner.ts` is the model:
 each stretch takes the forecast wind at the time the rider reaches it
 (rider's ETA, else router duration, else distance at 20 km/h), the score is

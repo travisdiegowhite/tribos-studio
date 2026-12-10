@@ -183,10 +183,68 @@ describe('extras (conflated data) override tags', () => {
 
 describe('reasons read like a rider talks', () => {
   it('names speed and what is missing', () => {
-    expect(comfortClassForTags({ highway: 'secondary', maxspeed: '45 mph' })!.reasons).toEqual(['45 mph', REASONS.noShoulder]);
+    // Nothing mapped for bikes is "not mapped", not "no shoulder".
+    expect(comfortClassForTags({ highway: 'secondary', maxspeed: '45 mph' })!.reasons).toEqual(['45 mph', REASONS.noShoulderMapped]);
+    expect(comfortClassForTags({ highway: 'secondary', maxspeed: '45 mph', shoulder: 'no' })!.reasons).toEqual(['45 mph', REASONS.noShoulder]);
     expect(comfortClassForTags({ highway: 'secondary', maxspeed: '40 mph', cycleway: 'lane' })!.reasons).toEqual([
       '40 mph',
       REASONS.bikeLane,
     ]);
+  });
+});
+
+describe('bike space: not mapped is not "none"', () => {
+  const NINETY_FIFTH = { highway: 'primary', maxspeed: '45 mph', lanes: '2' };
+
+  it('keeps the cautious class for an unmapped road but says it is unmapped', () => {
+    const r = comfortClassForTags(NINETY_FIFTH)!;
+    expect(r.cls).toBe(5);
+    expect(r.bikeSpace).toBe('unmapped');
+    expect(r.reasons).toContain(REASONS.noBikeSpaceMapped);
+    expect(r.reasons).not.toContain(REASONS.noBikeSpace);
+  });
+
+  it('an explicit "no" is tagged and keeps the plain wording', () => {
+    const r = comfortClassForTags({ ...NINETY_FIFTH, 'cycleway:both': 'no' })!;
+    expect(r.bikeSpace).toBe('tagged');
+    expect(r.reasons).toContain(REASONS.noBikeSpace);
+  });
+
+  it('counts a likely lane or shoulder on an unmapped road, and says likely', () => {
+    const lane = comfortClassForTags(NINETY_FIFTH, { bikeSpaceLikely: 'lane' })!;
+    expect(lane.cls).toBe(4);
+    expect(lane.bikeSpace).toBe('likely');
+    expect(lane.reasons).toContain(REASONS.laneLikely);
+    const shoulder = comfortClassForTags(NINETY_FIFTH, { bikeSpaceLikely: 'shoulder' })!;
+    expect(shoulder.cls).toBe(3);
+    expect(shoulder.reasons).toContain(REASONS.shoulderLikely);
+  });
+
+  it('never overrides what OSM does map', () => {
+    const r = comfortClassForTags({ ...NINETY_FIFTH, shoulder: 'no' }, { bikeSpaceLikely: 'shoulder' })!;
+    expect(r.cls).toBe(5);
+    expect(r.bikeSpace).toBe('tagged');
+  });
+
+  it('riders reporting a shoulder give the road one', () => {
+    const r = comfortClassForTags(NINETY_FIFTH, { shoulder: 'yes' })!;
+    expect(r.cls).toBe(3);
+    expect(r.bikeSpace).toBe('reported');
+    expect(r.reasons).toContain(REASONS.riderShoulder);
+  });
+
+  it('riders reporting no shoulder take a mapped shoulder away, but not a bike lane', () => {
+    const shoulder = comfortClassForTags({ ...NINETY_FIFTH, shoulder: 'both' }, { shoulder: 'no' })!;
+    expect(shoulder.cls).toBe(5);
+    expect(shoulder.reasons).toContain(REASONS.riderNoShoulder);
+    const lane = comfortClassForTags({ ...NINETY_FIFTH, 'cycleway:both': 'lane' }, { shoulder: 'no' })!;
+    expect(lane.cls).toBe(4);
+    expect(lane.bikeSpace).toBe('tagged');
+  });
+
+  it('a rider "no" beats a likely shoulder', () => {
+    const r = comfortClassForTags(NINETY_FIFTH, { shoulder: 'no', bikeSpaceLikely: 'shoulder' })!;
+    expect(r.cls).toBe(5);
+    expect(r.bikeSpace).toBe('reported');
   });
 });
