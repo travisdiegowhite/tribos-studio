@@ -472,10 +472,11 @@ words say "not mapped" (`ComfortClassResult.bikeSpace`, `REASONS
 that map a lane or shoulder is read as having it (`bikeSpaceGaps.ts`: same
 class and name, no turn, ≤ 1.5 km), in both the check and the card, and
 says "likely". Riders can report a rideable shoulder (kind `shoulder`,
-`ComfortExtras.shoulder`, migration 147). A "yes" gives a road one, and a
-"no" takes away a mapped shoulder but never a marked lane. Until 147 is
-applied the API answers shoulder reports with 503, and the other kinds
-keep working.
+`ComfortExtras.shoulder`, migration 147, applied 2026-12-10). A "yes"
+gives a road one, and a "no" takes away a mapped shoulder but never a
+marked lane. The API still answers a shoulder report with 503 if the
+column is missing (`isMissingShoulderSchema`), so a database without 147
+keeps the other kinds working.
 
 **Best wind (Phase 3, 2026-11).** `src/utils/windPlanner.ts` is the model:
 each stretch takes the forecast wind at the time the rider reaches it

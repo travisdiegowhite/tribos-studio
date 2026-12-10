@@ -12,7 +12,7 @@
 --
 -- Adds kind 'shoulder' with a `shoulder` value column ('yes' | 'no'), widens
 -- the one-value-per-kind check, and adds the column to the consensus value.
--- Safe to re-run. Apply by hand, then `npm run audit:schema`.
+-- Safe to re-run. Applied to production 2026-12-10.
 
 ALTER TABLE public.road_comfort_reports
   ADD COLUMN IF NOT EXISTS shoulder text;
