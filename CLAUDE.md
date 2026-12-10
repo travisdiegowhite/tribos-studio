@@ -783,8 +783,10 @@ result view). Phase 0 is measurement only and is wired into nothing:
   (default off). It is non-AI: `planComfortRoute` on BRouter with
   `forceTribos`. Don't turn the flag on before the guest rate limit and a
   self-hosted BRouter are in place (status list in the spec).
-- **Route Builder 2 uses Comfort 1–5 (Phase 1, 2026-11).** The Build form
-  and the Road preferences card set the level (`useRoadComfort`
+- **Route Builder 2 uses Comfort 1–5 (Phase 1, 2026-11).** The Build form,
+  the Road preferences card and the comfort check card's
+  `ComfortLevelPicker` (2026-12: re-checks the route at once; the top-bar
+  chip names the level) set the level (`useRoadComfort`
   `setComfortLevel`, `COMFORT_LEVEL_OPTIONS`); `brouter.js`
   `tribosForProfileName` prefers it over the tolerance; every other router
   still reads `trafficTolerance`. Every ride route gets a comfort check
