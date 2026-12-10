@@ -123,6 +123,21 @@ unchanged by the merge (status is per class, not per length).
 | Nelson Rd, 6.9 km | 81 | 20 |
 | Mean unknown | 28.9% | 28.8% |
 
+### One card per road, turn to turn (2026-12)
+
+Stretches still split on real changes: a lane added at every junction, a
+new limit. The card now groups them by road using the route's turn cues
+(`roadSpans.ts`). Measured on the same loops with cues from a public
+Valhalla server (the engine behind the app's Stadia cues, capped there at 10
+locations, so a little coarser than the app's 20):
+
+| Same 18 loops, 686 km | |
+|---|---|
+| Clicks that land on a named road | 89% |
+| Highlight per click, length-weighted | 1.6 km stretch → 2.8 km road |
+| Parts per road | 2.8 average, 2.0 list rows |
+| North 95th St (7.9 km) | 22 parts, 11 list rows |
+
 ## OSM coverage audit (Phase 0A)
 
 ```bash

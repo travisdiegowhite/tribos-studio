@@ -7,6 +7,12 @@
  * normally costs no request; then one small Overpass lookup names the real
  * OSM way (BRouter's ways have no id or name), which is what a rider
  * correction attaches to.
+ *
+ * With turn cues, the card shows the whole road the click is on, from turn
+ * to turn (`roadSpans.ts`): its parts are the check's stretches on it, and
+ * one of them is in focus (the clicked one, or one the rider picks). One
+ * Overpass query by the road's name gives every part its real OSM way;
+ * a part it doesn't cover falls back to the one-stretch lookup.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Coordinate } from '../../types/geo';
@@ -21,14 +27,31 @@ import {
   type InspectionOptions,
   type RouteInspection,
 } from '../../utils/roadInspection';
-import { lookupOsmWay } from '../../utils/osmWayLookup';
+import { lookupOsmWay, lookupRoadWays, pickDominantWay } from '../../utils/osmWayLookup';
+import { partAt, roadAt, roadLegs, type CueLike, type RoadSpan } from '../../utils/roadSpans';
 import { trackRb2 } from '../../features/route-builder-v2/telemetry/trackRb2';
 import { sliceLineByDistance } from '../../utils/lineSlice';
 import { fnv1a32, stableJson } from '../../utils/stableHash';
 
 export type InspectSource = 'map' | 'chart' | 'strip';
 
+export type LookupStatus = 'loading' | 'found' | 'none' | 'error';
+
+/** The named road a selection is on, from turn to turn. */
+export interface SelectedRoad extends RoadSpan {
+  /** Identifies the road across focus changes. */
+  key: string;
+  /** The road's line, for the map highlight. */
+  line: Coordinate[];
+  /** Which part is in focus (the card's details and corrections). */
+  focus: number;
+  /** Each part's real OSM way, once known. */
+  ways: Array<TaggedWay | null>;
+  waysStatus: LookupStatus;
+}
+
 export interface RoadSelection {
+  /** The part in focus: the clicked stretch, cut to its road when there is one. */
   stretch: InspectedStretch;
   /** The stretch's line, for the map highlight. */
   line: Coordinate[];
@@ -37,7 +60,9 @@ export interface RoadSelection {
    * The real OSM way, once looked up. 'error' means OpenStreetMap didn't
    * answer (worth a retry); 'none' means no road there matched.
    */
-  osm: { status: 'loading' | 'found' | 'none' | 'error'; way: TaggedWay | null };
+  osm: { status: LookupStatus; way: TaggedWay | null };
+  /** The whole road, when the route has turn cues naming it; else null. */
+  road?: SelectedRoad | null;
 }
 
 /** A click that didn't open a card, said out loud instead of silently. */
@@ -66,11 +91,21 @@ export interface UseRoadInspectorReturn {
   retry: () => void;
   /** Ask OpenStreetMap again for the open card's road. */
   retryOsm: () => void;
+  /** Put another part of the open road in focus. */
+  focusPart: (index: number) => void;
   clear: () => void;
 }
 
 /** Clicks further than this from the line are not on the route. */
 export const MAX_OFF_ROUTE_M = 60;
+
+/** A road way gives a part its facts only when it runs along at least this share of it. */
+const ROAD_WAY_MIN_SHARE = 0.5;
+
+/** A part's real OSM way when the road data already is OSM (Overpass ways, real ids). */
+function ownOsmWay(stretch: InspectedStretch): TaggedWay | null {
+  return stretch.way && stretch.way.id > 0 && stretch.way.tags?.name ? stretch.way : null;
+}
 
 function geoKeyOf(coords: ReadonlyArray<Coordinate> | null | undefined): string {
   if (!coords || coords.length < 2) return '';
@@ -80,11 +115,27 @@ function geoKeyOf(coords: ReadonlyArray<Coordinate> | null | undefined): string 
 export function useRoadInspector(
   geometry: { coordinates: Coordinate[] } | null,
   level: ComfortLevel,
-  options: InspectionOptions & { optionsKey?: string } = {},
+  options: InspectionOptions & {
+    optionsKey?: string;
+    /** The route's turn cues, which name the roads; read when a card opens. */
+    cues?: ReadonlyArray<CueLike> | null;
+  } = {},
 ): UseRoadInspectorReturn {
   const coords = geometry?.coordinates ?? null;
   const geoKey = geoKeyOf(coords);
-  const [selection, setSelection] = useState<RoadSelection | null>(null);
+  const [selection, setSelectionState] = useState<RoadSelection | null>(null);
+  // The selection as last set, so async lookups can read where the card is
+  // now (focus may have moved while they were out) and act on it.
+  const selectionRef = useRef<RoadSelection | null>(null);
+  const setSelection = useCallback(
+    (update: RoadSelection | null | ((prev: RoadSelection | null) => RoadSelection | null)) => {
+      const next = typeof update === 'function' ? update(selectionRef.current) : update;
+      if (next === selectionRef.current) return;
+      selectionRef.current = next;
+      setSelectionState(next);
+    },
+    [],
+  );
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   /** The last inspect asked for, so a failure can be retried. */
@@ -106,7 +157,7 @@ export function useRoadInspector(
     lastRef.current = null;
     setSelection(null);
     setUnavailable(false);
-  }, [geoKey]);
+  }, [geoKey, setSelection]);
   useEffect(() => {
     inspectionRef.current = null;
   }, [inspectionKey]);
@@ -130,8 +181,47 @@ export function useRoadInspector(
     const result = await lookupOsmWay(line);
     if (seq !== seqRef.current) return;
     trackRb2('road_osm_lookup', { status: result.status });
-    setSelection((prev) => (prev && prev.stretch === stretch ? { ...prev, osm: result } : prev));
-  }, []);
+    setSelection((prev) => {
+      if (!prev || prev.stretch !== stretch) return prev;
+      const road = prev.road;
+      // Remember a part's way on the road too, so coming back to it is instant.
+      if (road && result.way && !road.ways[road.focus]) {
+        const ways = [...road.ways];
+        ways[road.focus] = result.way;
+        return { ...prev, osm: result, road: { ...road, ways } };
+      }
+      return { ...prev, osm: result };
+    });
+  }, [setSelection]);
+
+  /**
+   * Look up the road's OSM ways by name and give each part its way. The
+   * part in focus then shows its exact facts; if the road's ways don't cover
+   * it, it falls back to the one-stretch lookup.
+   */
+  const lookUpRoad = useCallback(async (road: SelectedRoad, seq: number) => {
+    const c = coordsRef.current;
+    const result = await lookupRoadWays(road.names, road.line);
+    const now = selectionRef.current;
+    if (!c || !now?.road || now.road.key !== road.key) return;
+    trackRb2('road_ways_lookup', { status: result.status, parts: road.parts.length });
+    const ways = now.road.ways.map((w, i) => {
+      if (w || result.ways.length === 0) return w;
+      const p = now.road!.parts[i];
+      return pickDominantWay(sliceLineByDistance(c, p.start_m, p.end_m), result.ways, ROAD_WAY_MIN_SHARE);
+    });
+    const waysStatus: LookupStatus = result.status === 'error' ? 'error' : ways.some(Boolean) ? 'found' : 'none';
+    const focusWay = ways[now.road.focus];
+    const settle = now.osm.status === 'loading' && !!focusWay;
+    setSelection({
+      ...now,
+      road: { ...now.road, ways, waysStatus },
+      osm: settle ? { status: 'found', way: focusWay } : now.osm,
+    });
+    if (now.osm.status === 'loading' && !focusWay && seq === seqRef.current) {
+      await lookUp(now.stretch, now.line, seq);
+    }
+  }, [lookUp, setSelection]);
 
   const select = useCallback(
     async (distanceFor: (c: Coordinate[]) => number | null, source: InspectSource) => {
@@ -151,31 +241,51 @@ export function useRoadInspector(
         trackRb2('road_inspect_failed', { reason: 'no_data', source });
         return;
       }
-      const stretch = stretchAt(inspection, d);
-      if (!stretch) {
+      const clicked = stretchAt(inspection, d);
+      if (!clicked) {
         setUnavailable(true);
         trackRb2('road_inspect_failed', { reason: 'no_stretch', source });
         return;
       }
       pendingRef.current = null;
       lastRef.current = { distance_m: d, source };
+
+      const span = roadAt(inspection, roadLegs(optionsRef.current.cues, c, inspection), d);
+      let road: SelectedRoad | null = null;
+      if (span) {
+        const ways = span.parts.map(ownOsmWay);
+        road = {
+          ...span,
+          key: `${geoKey}|${Math.round(span.start_m)}|${Math.round(span.end_m)}`,
+          line: sliceLineByDistance(c, span.start_m, span.end_m),
+          focus: partAt(span, d),
+          ways,
+          waysStatus: ways.every(Boolean) ? 'found' : 'loading',
+        };
+      }
+      const stretch = road ? road.parts[road.focus] : clicked;
       const line = sliceLineByDistance(c, stretch.start_m, stretch.end_m);
-      const realId = !!stretch.way && stretch.way.id > 0 && !!stretch.way.tags?.name;
+      const known = road ? road.ways[road.focus] : ownOsmWay(stretch);
       setSelection({
         stretch,
         line,
         source,
-        osm: realId ? { status: 'found', way: stretch.way } : { status: 'loading', way: null },
+        osm: known ? { status: 'found', way: known } : { status: 'loading', way: null },
+        road,
       });
+      if (road && road.waysStatus === 'loading' && road.line.length >= 2) {
+        await lookUpRoad(road, seq);
+        return;
+      }
       // A stretch our road data didn't match is still worth a lookup: the
       // road is often in OpenStreetMap all the same.
-      if (realId || line.length < 2) {
-        if (!realId) setSelection((prev) => (prev && prev.stretch === stretch ? { ...prev, osm: { status: 'none', way: null } } : prev));
+      if (known || line.length < 2) {
+        if (!known) setSelection((prev) => (prev && prev.stretch === stretch ? { ...prev, osm: { status: 'none', way: null } } : prev));
         return;
       }
       await lookUp(stretch, line, seq);
     },
-    [getInspection, lookUp],
+    [getInspection, lookUp, lookUpRoad, setSelection, geoKey],
   );
 
   const inspectAtPoint = useCallback(
@@ -208,7 +318,7 @@ export function useRoadInspector(
     setLoading(false);
     setUnavailable(false);
     setSelection(null);
-  }, []);
+  }, [setSelection]);
 
   const retry = useCallback(() => {
     const p = pendingRef.current ?? lastRef.current;
@@ -216,12 +326,37 @@ export function useRoadInspector(
   }, [select]);
 
   const retryOsm = useCallback(() => {
-    const sel = selection;
+    const sel = selectionRef.current;
     if (!sel || sel.line.length < 2) return;
     const seq = seqRef.current;
     setSelection((prev) => (prev && prev.stretch === sel.stretch ? { ...prev, osm: { status: 'loading', way: null } } : prev));
     void lookUp(sel.stretch, sel.line, seq);
-  }, [selection, lookUp]);
+  }, [lookUp, setSelection]);
+
+  const focusPart = useCallback(
+    (index: number) => {
+      const sel = selectionRef.current;
+      const c = coordsRef.current;
+      const road = sel?.road;
+      if (!sel || !road || !c || index === road.focus || !road.parts[index]) return;
+      const part = road.parts[index];
+      const line = sliceLineByDistance(c, part.start_m, part.end_m);
+      const way = road.ways[index];
+      const seq = ++seqRef.current;
+      lastRef.current = { distance_m: (part.start_m + part.end_m) / 2, source: sel.source };
+      setSelection({
+        ...sel,
+        stretch: part,
+        line,
+        osm: way ? { status: 'found', way } : { status: 'loading', way: null },
+        road: { ...road, focus: index },
+      });
+      trackRb2('road_part_focused', { parts: road.parts.length });
+      // While the road's ways are still coming, they will settle this part.
+      if (!way && road.waysStatus !== 'loading' && line.length >= 2) void lookUp(part, line, seq);
+    },
+    [lookUp, setSelection],
+  );
 
   const status: InspectStatus = selection
     ? { state: 'idle' }
@@ -245,7 +380,7 @@ export function useRoadInspector(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inspectionKey]);
 
-  return { selection, loading, unavailable, status, inspectAtPoint, inspectAtDistance, retry, retryOsm, clear };
+  return { selection, loading, unavailable, status, inspectAtPoint, inspectAtDistance, retry, retryOsm, focusPart, clear };
 }
 
 export default useRoadInspector;

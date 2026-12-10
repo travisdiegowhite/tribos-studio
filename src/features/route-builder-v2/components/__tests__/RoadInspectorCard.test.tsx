@@ -4,8 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Coordinate } from '../../../../types/geo';
 import type { TaggedWay } from '../../../../utils/wayTags';
 import { buildRouteInspection } from '../../../../utils/roadInspection';
-import { RoadInspectorCard, formatGrade } from '../RoadInspectorCard';
-import type { RoadSelection } from '../../../../hooks/route-builder/useRoadInspector';
+import { RoadInspectorCard, formatGrade, partRows, PARTS_SHOWN } from '../RoadInspectorCard';
+import { roadAt, roadLegs } from '../../../../utils/roadSpans';
+import type { RoadSelection, SelectedRoad } from '../../../../hooks/route-builder/useRoadInspector';
 
 const LAT = 40;
 const STEP = 100 / (111_320 * Math.cos((LAT * Math.PI) / 180));
@@ -83,5 +84,79 @@ describe('RoadInspectorCard', () => {
   it('puts the facts in two columns', () => {
     renderCard({ stretch: insp.stretches[1], osm: { status: 'found', way: lane } });
     expect(screen.getByTestId('rb2-road-inspector-facts').style.gridTemplateColumns).toBe('1fr 1fr');
+  });
+
+  describe('the whole road', () => {
+    // One named road: 2 lanes at 45, 4 lanes at 45, 2 lanes at 55.
+    const r = line(30);
+    const parts = [
+      { id: -1, geometry: line(8), tags: { highway: 'secondary', maxspeed: '70', lanes: '2' } },
+      { id: -2, geometry: line(4, 8), tags: { highway: 'secondary', maxspeed: '70', lanes: '4' } },
+      { id: -3, geometry: line(18, 12), tags: { highway: 'secondary', maxspeed: '90', lanes: '2' } },
+    ];
+    const i3 = buildRouteInspection(r, parts, 3)!;
+    const span = roadAt(i3, roadLegs([{ distance_km: 0, streetNames: ['North 95th Street'] }], r, i3), 1000)!;
+    const road = (focus: number, ways: SelectedRoad['ways'] = [null, null, null]): SelectedRoad => ({
+      ...span,
+      key: 'k',
+      line: r,
+      focus,
+      ways,
+      waysStatus: 'found',
+    });
+
+    it('names the road, gives its whole length, and lists its parts with the one in focus marked', () => {
+      const onFocusPart = vi.fn();
+      renderCard(
+        { stretch: span.parts[1], road: road(1), osm: { status: 'loading', way: null } },
+        { isImperial: true, onFocusPart },
+      );
+      expect(screen.getByTestId('rb2-road-inspector-name')).toHaveTextContent('North 95th Street');
+      expect(screen.getByText(/^1\.9 mi · from 0\.0 mi to 1\.9 mi$/)).toBeInTheDocument();
+      // The first two parts differ only in lanes: one row, lanes as a range.
+      const rows = screen.getAllByTestId('rb2-road-inspector-part');
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toHaveTextContent('0.7 mi · class 5 · about 45 mph · 2–4 lanes');
+      expect(rows[0]).toHaveAttribute('aria-pressed', 'true');
+      expect(rows[1]).toHaveTextContent('1.1 mi · class 5 · about 55 mph · 2 lanes');
+      expect(screen.getByTestId('rb2-road-inspector-part-heading')).toHaveTextContent('This part · 0.2 mi · from 0.5 mi');
+      fireEvent.click(rows[1]);
+      expect(onFocusPart).toHaveBeenCalledWith(2);
+      // A row opens on its longest part; the row in focus does nothing.
+      fireEvent.click(rows[0]);
+      expect(onFocusPart).toHaveBeenCalledTimes(1);
+    });
+
+    it('splits rows where the exact limits differ, once the OSM ways are known', () => {
+      const way = (mph: string): TaggedWay => ({ id: 9, geometry: line(8), tags: { highway: 'secondary', name: 'North 95th Street', maxspeed: `${mph} mph` } });
+      expect(partRows(road(0), true).map((x) => x.indices)).toEqual([[0, 1], [2]]);
+      expect(partRows(road(0, [way('45'), way('40'), null]), true).map((x) => x.text)).toEqual([
+        '0.5 mi · class 5 · 45 mph · 2 lanes',
+        '0.2 mi · class 5 · 40 mph · 4 lanes',
+        '1.1 mi · class 5 · about 55 mph · 2 lanes',
+      ]);
+      expect(partRows(road(0), false)[0].text).toBe('1.2 km · class 5 · about 70 km/h · 2–4 lanes');
+    });
+
+    it('is the plain stretch card for a one-part road', () => {
+      const one = { ...road(0), parts: [span.parts[0]], ways: [null] };
+      renderCard({ stretch: span.parts[0], road: one });
+      expect(screen.queryByTestId('rb2-road-inspector-parts')).toBeNull();
+      expect(screen.queryByTestId('rb2-road-inspector-part-heading')).toBeNull();
+    });
+
+    it('folds a long road after a few rows', () => {
+      // Alternate the class so no two neighbours share a row.
+      const n = PARTS_SHOWN + 3;
+      const many = {
+        ...road(0),
+        parts: Array.from({ length: n }, (_, i) => ({ ...span.parts[i % 2 === 0 ? 0 : 2], start_m: i * 100 })),
+        ways: [],
+      };
+      renderCard({ stretch: many.parts[0], road: many });
+      expect(screen.getAllByTestId('rb2-road-inspector-part')).toHaveLength(PARTS_SHOWN);
+      fireEvent.click(screen.getByTestId('rb2-road-inspector-parts-more'));
+      expect(screen.getAllByTestId('rb2-road-inspector-part')).toHaveLength(n);
+    });
   });
 });

@@ -36,10 +36,15 @@ export function osmLookupQuery(coords: ReadonlyArray<Coordinate>): string {
   return `[out:json][timeout:15];(${terms});out tags geom;`;
 }
 
-/** The way most of the stretch matches, by segment count. Pure. */
+/**
+ * The way most of the stretch matches, by segment count. With `minShare`,
+ * only a way matching at least that share of the segments counts (a road's
+ * ways also touch the stretch next to their end). Pure.
+ */
 export function pickDominantWay(
   coords: ReadonlyArray<Coordinate>,
   ways: ReadonlyArray<TaggedWay>,
+  minShare = 0,
 ): TaggedWay | null {
   if (ways.length === 0) return null;
   if (coords.length < 2) return ways[0];
@@ -55,6 +60,7 @@ export function pickDominantWay(
       bestN = n;
     }
   }
+  if (best && minShare > 0 && bestN < minShare * matched.length) return null;
   return best;
 }
 
@@ -106,6 +112,73 @@ export async function identifyOsmWay(
   return (await lookupOsmWay(coords, fetchImpl)).way;
 }
 
+// ---------------------------------------------------------------------------
+// The whole road (roadSpans): its OSM ways, by name, in the road's box
+// ---------------------------------------------------------------------------
+
+/** Margin around the road's box, degrees (~50 m). */
+const ROAD_BOX_PAD_DEG = 0.0005;
+const roadCache = new Map<string, TaggedWay[]>();
+
+function overpassString(s: string): string {
+  return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+/**
+ * Ways named (or numbered) like the road inside the road's box. A name
+ * filter keeps the answer to the road itself, so this costs about as much
+ * as the one-stretch lookup it replaces.
+ */
+export function roadWaysQuery(names: ReadonlyArray<string>, line: ReadonlyArray<Coordinate>): string | null {
+  const wanted = names.slice(0, 3).filter(Boolean);
+  if (wanted.length === 0 || line.length < 2) return null;
+  let south = Infinity;
+  let west = Infinity;
+  let north = -Infinity;
+  let east = -Infinity;
+  for (const [lng, lat] of line) {
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+    west = Math.min(west, lng);
+    east = Math.max(east, lng);
+  }
+  const bbox = [south - ROAD_BOX_PAD_DEG, west - ROAD_BOX_PAD_DEG, north + ROAD_BOX_PAD_DEG, east + ROAD_BOX_PAD_DEG]
+    .map((v) => v.toFixed(5))
+    .join(',');
+  const terms = wanted
+    .flatMap((n) => [`way[highway]["name"="${overpassString(n)}"](${bbox});`, `way[highway]["ref"="${overpassString(n)}"](${bbox});`])
+    .join('');
+  return `[out:json][timeout:15];(${terms});out tags geom;`;
+}
+
+export type RoadWaysLookup =
+  | { status: 'found'; ways: TaggedWay[] }
+  | { status: 'none'; ways: [] }
+  | { status: 'error'; ways: [] };
+
+/** The OSM ways of a named road along `line`. Answers are cached; never throws. */
+export async function lookupRoadWays(
+  names: ReadonlyArray<string>,
+  line: ReadonlyArray<Coordinate>,
+  fetchImpl?: typeof fetch,
+): Promise<RoadWaysLookup> {
+  const query = roadWaysQuery(names, line);
+  if (!query) return { status: 'none', ways: [] };
+  const hit = roadCache.get(query);
+  if (hit) return hit.length > 0 ? { status: 'found', ways: hit } : { status: 'none', ways: [] };
+  let elements;
+  try {
+    elements = await fetchOverpassElements(query, { timeoutMs: 15000, fetchImpl });
+  } catch {
+    return { status: 'error', ways: [] };
+  }
+  const ways = elementsToTaggedWays(elements);
+  if (roadCache.size >= CACHE_MAX) roadCache.delete(roadCache.keys().next().value as string);
+  roadCache.set(query, ways);
+  return ways.length > 0 ? { status: 'found', ways } : { status: 'none', ways: [] };
+}
+
 export function clearOsmWayLookupCache(): void {
   cache.clear();
+  roadCache.clear();
 }

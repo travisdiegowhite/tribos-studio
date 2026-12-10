@@ -440,6 +440,13 @@ It merges consecutive BRouter pieces whose card facts match
 (`stretchFactsKey`), but never two real OSM ways (corrections match those by
 id). Read a speed limit through `maxspeedForTags`, which handles
 `maxspeed:forward/backward`, never `tags.maxspeed` directly.
+With turn cues the card is about the whole road, turn to turn
+(`src/utils/roadSpans.ts`): legs between cues that share a street name are
+one road, its parts are the check's stretches clipped to it (each keeps its
+own verdict), and the list groups neighbouring parts with the same class and
+limit. One Overpass query by the road's name (`lookupRoadWays`) gives each
+part its OSM way; a part it misses falls back to `lookupOsmWay`. Corrections
+apply to the part in focus. No cues or an unnamed leg: the plain stretch card.
 A click never does nothing: `useRoadInspector` reports `status` (loading, or
 road data that couldn't load, with a retry, shown by `RoadInspectorStatus`),
 never remembers a failed load, and `lookupOsmWay` tells "OpenStreetMap didn't
