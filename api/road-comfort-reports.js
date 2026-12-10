@@ -3,8 +3,9 @@
 // POST { action: 'report', osmWayId, kind, value, geometry, routeId? }
 //      A signed-in rider says what a road is made of (kind 'surface':
 //      paved | gravel | unpaved) or how it felt against what we showed
-//      (kind 'comfort': easier | as_shown | harder). One answer per rider,
-//      way and kind; re-reporting replaces it.
+//      (kind 'comfort': easier | as_shown | harder), or whether it has a
+//      rideable shoulder (kind 'shoulder': yes | no, migration 147). One
+//      answer per rider, way and kind; re-reporting replaces it.
 // POST { action: 'withdraw', osmWayId, kind }
 // POST { action: 'for_bbox', bbox: { minLng, minLat, maxLng, maxLat } }
 //      Corrections near a route: consensus rows (3+ riders agree) for
@@ -27,7 +28,11 @@ export const CONSENSUS_THRESHOLD = 3;
 export const VALUES = {
   surface: ['paved', 'gravel', 'unpaved'],
   comfort: ['easier', 'as_shown', 'harder'],
+  shoulder: ['yes', 'no'],
 };
+/** The column each kind's value is stored in. */
+export const VALUE_COLUMN = { surface: 'surface', comfort: 'felt', shoulder: 'shoulder' };
+const isKind = (k) => typeof k === 'string' && Object.hasOwn(VALUES, k);
 const MAX_POINTS = 200;
 /** A reported way spans at most ~5 km. */
 const MAX_WAY_SPAN_DEG = 0.05;
@@ -71,7 +76,7 @@ export function validateReport(body) {
   const osmWayId = Number(body?.osmWayId);
   if (!Number.isSafeInteger(osmWayId) || osmWayId <= 0) return { ok: false, error: 'Unknown road.' };
   const kind = body?.kind;
-  if (kind !== 'surface' && kind !== 'comfort') return { ok: false, error: 'Unknown correction type.' };
+  if (!isKind(kind)) return { ok: false, error: 'Unknown correction type.' };
   const value = body?.value;
   if (!VALUES[kind].includes(value)) return { ok: false, error: 'Unknown correction value.' };
   const geometry = body?.geometry;
@@ -91,6 +96,9 @@ export function validateReport(body) {
       kind,
       surface: kind === 'surface' ? value : null,
       felt: kind === 'comfort' ? value : null,
+      // Only shoulder reports carry the column, so the other kinds still
+      // save before migration 147 is applied.
+      ...(kind === 'shoulder' ? { shoulder: value } : {}),
       way_geometry: line,
       min_lng: bbox.minLng,
       min_lat: bbox.minLat,
@@ -113,11 +121,21 @@ export function parseBbox(raw) {
   return { minLng, minLat, maxLng, maxLat };
 }
 
+/**
+ * True for the errors Postgres gives before migration 147: no `shoulder`
+ * column (42703, PostgREST PGRST204) or the old kind check (23514).
+ */
+export function isMissingShoulderSchema(error) {
+  const code = error?.code;
+  if (code === '42703' || code === 'PGRST204') return true;
+  return code === '23514' && /kind|value_check/i.test(String(error?.message ?? ''));
+}
+
 function toClient(row, source) {
   return {
     osmWayId: Number(row.osm_way_id),
     kind: row.kind,
-    value: row.value ?? row.surface ?? row.felt,
+    value: row.value ?? row.surface ?? row.felt ?? row.shoulder,
     reportCount: row.report_count ?? null,
     geometry: row.way_geometry,
     source,
@@ -175,8 +193,13 @@ async function report(req, res, body) {
     const { error } = await supabase
       .from('road_comfort_reports')
       .upsert(row, { onConflict: 'user_id,osm_way_id,kind' });
-    if (error) throw error;
-    const valueCol = row.kind === 'surface' ? 'surface' : 'felt';
+    if (error) {
+      if (row.kind === 'shoulder' && isMissingShoulderSchema(error)) {
+        return res.status(503).json({ success: false, error: 'Shoulder reports aren’t available yet.' });
+      }
+      throw error;
+    }
+    const valueCol = VALUE_COLUMN[row.kind];
     const { count, error: countError } = await supabase
       .from('road_comfort_reports')
       .select('id', { count: 'exact', head: true })
@@ -200,7 +223,7 @@ async function withdraw(req, res, body) {
   if (!user) return;
   if ((await rateLimitByUser(req, res, 'ROAD_REPORT', user.id, 30, 60)) !== null) return;
   const osmWayId = Number(body.osmWayId);
-  if (!Number.isSafeInteger(osmWayId) || osmWayId <= 0 || (body.kind !== 'surface' && body.kind !== 'comfort')) {
+  if (!Number.isSafeInteger(osmWayId) || osmWayId <= 0 || !isKind(body.kind)) {
     return res.status(400).json({ success: false, error: 'Unknown road.' });
   }
   try {
@@ -230,16 +253,22 @@ async function forBbox(req, res, body) {
         .select('osm_way_id, kind, value, report_count, way_geometry, min_lng, min_lat, max_lng, max_lat'),
       bbox,
     ).limit(MAX_ROWS);
-    const ownQ = user
-      ? overlapping(
-          supabase
-            .from('road_comfort_reports')
-            .select('osm_way_id, kind, surface, felt, way_geometry, min_lng, min_lat, max_lng, max_lat')
-            .eq('user_id', user.id),
-          bbox,
-        ).limit(MAX_ROWS)
-      : null;
-    const [consensus, own] = await Promise.all([consensusQ, ownQ ?? Promise.resolve({ data: [], error: null })]);
+    const ownQ = (columns) =>
+      overlapping(
+        supabase
+          .from('road_comfort_reports')
+          .select(`osm_way_id, kind, ${columns}, way_geometry, min_lng, min_lat, max_lng, max_lat`)
+          .eq('user_id', user.id),
+        bbox,
+      ).limit(MAX_ROWS);
+    const ownRows = async () => {
+      if (!user) return { data: [], error: null };
+      const withShoulder = await ownQ('surface, felt, shoulder');
+      // Until migration 147 is applied there is no shoulder column.
+      if (withShoulder.error && isMissingShoulderSchema(withShoulder.error)) return ownQ('surface, felt');
+      return withShoulder;
+    };
+    const [consensus, own] = await Promise.all([consensusQ, ownRows()]);
     if (consensus.error) throw consensus.error;
     if (own.error) throw own.error;
     return res.status(200).json({

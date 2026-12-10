@@ -138,6 +138,24 @@ locations, so a little coarser than the app's 20):
 | Parts per road | 2.8 average, 2.0 list rows |
 | North 95th St (7.9 km) | 22 parts, 11 list rows |
 
+### Unmapped bike space (2026-12)
+
+A road with no `cycleway*` or `shoulder*` tag is "not mapped", not "no
+shoulder" (`ComfortClassResult.bikeSpace`). A blank piece between two
+mapped pieces of the same road is read as a likely lane or shoulder
+(`bikeSpaceGaps.ts`). The same 18 loops:
+
+| Same 18 loops, 686 km, road length by bike-space source | |
+|---|---|
+| OSM maps it (lane, shoulder or an explicit no) | 200.6 km (29%) |
+| Not mapped | 335.7 km (49%) |
+| Likely, from the road either side | 2.0 km in 14 gaps |
+| Not mapped and 40 mph or faster | 57 km: 30.5 secondary, 12.6 primary, 9.3 tertiary, 2.4 unclassified, 2.0 trunk |
+
+The gap rule fixes holes like North 95th's 640 m way. It can't fix whole
+roads that were never mapped for bikes. On those the class stays cautious,
+and riders' shoulder reports (migration 147) are the fix.
+
 ## OSM coverage audit (Phase 0A)
 
 ```bash

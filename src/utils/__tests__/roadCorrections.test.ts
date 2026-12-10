@@ -97,6 +97,20 @@ describe('correctionHooks', () => {
     expect(correctionHooks([])).toBeNull();
   });
 
+  it('a shoulder report reaches the comfort check (own beats consensus)', () => {
+    const primary: TaggedWay = { id: -2, geometry: east(10), tags: { highway: 'primary', maxspeed: '45 mph', lanes: '2' } };
+    const hooks = correctionHooks([
+      corr({ source: 'consensus', kind: 'shoulder', value: 'no' }),
+      corr({ source: 'own', kind: 'shoulder', value: 'yes' }),
+    ])!;
+    expect(hooks.correctionForWay(primary)).toMatchObject({ shoulder: 'yes', shoulderSource: 'own' });
+    expect(hooks.extrasForWay(primary)).toEqual({ surface: null, felt: null, shoulder: 'yes' });
+    const plain = validateComfortRoute(road, [primary], { level: 3 })!;
+    const fixed = validateComfortRoute(road, [primary], { level: 3, extrasForWay: hooks.extrasForWay })!;
+    expect(plain.withinPct).toBe(0);
+    expect(fixed.withinPct).toBe(100);
+  });
+
   it('feeds the comfort check and the surface analysis', () => {
     const hooks = correctionHooks([corr({ value: 'gravel' })])!;
     const plain = validateComfortRoute(road, [bro], { level: 2 })!;

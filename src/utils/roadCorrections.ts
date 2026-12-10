@@ -9,7 +9,8 @@
  * heading the same way (so a short crossing street isn't caught).
  *
  * The rider's own report beats the 3-rider consensus; "as shown" means no
- * change. Pure. Browser and Node.
+ * change. Kinds: surface, comfort ("felt"), and shoulder (is there a
+ * rideable shoulder, migration 147). Pure. Browser and Node.
  */
 import type { Coordinate } from '../types/geo';
 import type { TaggedWay } from './wayTags';
@@ -19,14 +20,17 @@ import { inferSurface } from './surfaceInference';
 import { sliceLineByDistance } from './lineSlice';
 import { polylineLengthM } from './roadAttributes';
 
-export type CorrectionKind = 'surface' | 'comfort';
+export type CorrectionKind = 'surface' | 'comfort' | 'shoulder';
 export type SurfaceValue = 'paved' | 'gravel' | 'unpaved';
 export type FeltValue = 'easier' | 'as_shown' | 'harder';
+/** Is there a rideable shoulder (migration 147)? */
+export type ShoulderValue = 'yes' | 'no';
+export type CorrectionValue = SurfaceValue | FeltValue | ShoulderValue;
 
 export interface RoadCorrection {
   osmWayId: number;
   kind: CorrectionKind;
-  value: SurfaceValue | FeltValue;
+  value: CorrectionValue;
   geometry: Array<[number, number]>;
   source: 'own' | 'consensus';
   reportCount?: number | null;
@@ -37,6 +41,8 @@ export interface WayCorrection {
   surfaceSource: 'own' | 'consensus' | null;
   felt: FeltValue | null;
   feltSource: 'own' | 'consensus' | null;
+  shoulder?: ShoulderValue | null;
+  shoulderSource?: 'own' | 'consensus' | null;
 }
 
 /** A way is on a correction's road when its sample points are within this. */
@@ -137,13 +143,16 @@ export function correctionLookup(
         continue;
       }
       if (!wayMatchesCorrection(way, c)) continue;
-      out ??= { surface: null, surfaceSource: null, felt: null, feltSource: null };
+      out ??= { surface: null, surfaceSource: null, felt: null, feltSource: null, shoulder: null, shoulderSource: null };
       if (c.kind === 'surface' && !out.surfaceSource) {
         out.surface = c.value as SurfaceValue;
         out.surfaceSource = c.source;
       } else if (c.kind === 'comfort' && !out.feltSource) {
         out.felt = c.value as FeltValue;
         out.feltSource = c.source;
+      } else if (c.kind === 'shoulder' && !out.shoulderSource) {
+        out.shoulder = c.value as ShoulderValue;
+        out.shoulderSource = c.source;
       }
     }
     memo.set(way, out);
@@ -155,8 +164,9 @@ export function correctionLookup(
 export function extrasFromCorrection(c: WayCorrection | null): ComfortExtras | null {
   if (!c) return null;
   const felt = c.felt === 'easier' || c.felt === 'harder' ? c.felt : null;
-  if (!c.surface && !felt) return null;
-  return { surface: c.surface, felt };
+  const shoulder = c.shoulder === 'yes' || c.shoulder === 'no' ? c.shoulder : null;
+  if (!c.surface && !felt && !shoulder) return null;
+  return shoulder ? { surface: c.surface, felt, shoulder } : { surface: c.surface, felt };
 }
 
 export interface CorrectionHooks {

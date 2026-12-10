@@ -37,6 +37,19 @@ export const FACILITY_LABELS: Record<FacilityKind, string> = {
   unknown: 'Unknown',
 };
 
+/**
+ * "Bike space", saying where it came from when it isn't OSM's own tag:
+ * riders' reports, or bike space mapped on the same road either side.
+ */
+export function bikeSpaceLabel(stretch: { facility: FacilityKind; comfort: { bikeSpace?: string } | null }): string {
+  const src = stretch.comfort?.bikeSpace;
+  const base = FACILITY_LABELS[stretch.facility];
+  if (stretch.facility === 'none') return src === 'tagged' ? 'None' : src === 'reported' ? 'None (riders)' : base;
+  if (src === 'likely') return `${base} (likely)`;
+  if (src === 'reported' && stretch.facility === 'shoulder') return `${base} (riders)`;
+  return base;
+}
+
 const SURFACE_LABELS = {
   paved: 'Paved',
   gravel: 'Gravel',
@@ -354,7 +367,7 @@ export function RoadInspectorCard({
       <Box data-testid="rb2-road-inspector-facts" style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 12 }}>
         {!isRun && <Fact label="Speed limit" value={formatSpeed(facts.maxspeed, isImperial, facts.maxspeedApprox)} testId="rb2-road-inspector-speed" />}
         {!isRun && <Fact label="Lanes" value={facts.lanes ?? 'Not mapped'} testId="rb2-road-inspector-lanes" />}
-        {!isRun && <Fact label="Bike space" value={FACILITY_LABELS[stretch.facility]} />}
+        {!isRun && <Fact label="Bike space" value={bikeSpaceLabel(stretch)} testId="rb2-road-inspector-bike-space" />}
         {!isRun && <Fact label="Traffic stress" value={LTS_LABELS[stretch.lts]} />}
         <Fact label="Surface" value={surfaceText} testId="rb2-road-inspector-surface" />
         {grade && (

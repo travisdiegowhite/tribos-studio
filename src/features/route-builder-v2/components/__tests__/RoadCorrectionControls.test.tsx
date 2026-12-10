@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { describe, expect, it, vi } from 'vitest';
 import { CORRECTION_COPY, RoadCorrectionControls, savedMessage } from '../RoadCorrectionControls';
@@ -44,6 +44,20 @@ describe('RoadCorrectionControls', () => {
     expect(p.onReport).toHaveBeenCalledWith('surface', 'gravel');
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(p.onWithdraw).toHaveBeenCalledWith('surface'));
+  });
+
+  it('asks about the shoulder on ride roads only', async () => {
+    renderControls();
+    expect(screen.queryByTestId('rb2-correct-shoulder-yes')).toBeNull();
+    cleanup();
+    const p = renderControls({
+      showShoulder: true,
+      own: { surface: null, surfaceSource: null, felt: null, feltSource: null, shoulder: 'no', shoulderSource: 'own' },
+    });
+    expect(screen.getByTestId('rb2-correct-shoulder-no')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByTestId('rb2-correct-shoulder-yes'));
+    await waitFor(() => expect(p.onReport).toHaveBeenCalledWith('shoulder', 'yes'));
+    expect(screen.getByRole('button', { name: 'Has a rideable shoulder' })).toBeInTheDocument();
   });
 
   it('asks a guest to sign in instead of reporting', () => {

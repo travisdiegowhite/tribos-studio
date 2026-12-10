@@ -3,7 +3,7 @@
  * Reads work signed out (consensus only); reports need a session.
  */
 import { supabase } from '../lib/supabase';
-import type { CorrectionKind, FeltValue, RoadCorrection, SurfaceValue } from './roadCorrections';
+import type { CorrectionKind, CorrectionValue, RoadCorrection, SurfaceValue } from './roadCorrections';
 
 const getApiBaseUrl = () => {
   if (typeof window !== 'undefined' && (import.meta as { env?: { PROD?: boolean } }).env?.PROD) return '';
@@ -49,7 +49,7 @@ export async function fetchRoadCorrections(bbox: Bbox): Promise<RoadCorrection[]
 export interface ReportInput {
   osmWayId: number;
   kind: CorrectionKind;
-  value: SurfaceValue | FeltValue;
+  value: CorrectionValue;
   geometry: Array<[number, number]>;
   routeId?: string | null;
 }

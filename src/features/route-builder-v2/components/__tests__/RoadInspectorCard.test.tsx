@@ -160,3 +160,14 @@ describe('RoadInspectorCard', () => {
     });
   });
 });
+
+describe('bikeSpaceLabel', () => {
+  it('says where bike space came from when it is not OSM’s own tag', async () => {
+    const { bikeSpaceLabel } = await import('../RoadInspectorCard');
+    expect(bikeSpaceLabel({ facility: 'none', comfort: { bikeSpace: 'unmapped' } })).toBe('None mapped');
+    expect(bikeSpaceLabel({ facility: 'none', comfort: { bikeSpace: 'tagged' } })).toBe('None');
+    expect(bikeSpaceLabel({ facility: 'lane', comfort: { bikeSpace: 'likely' } })).toBe('Bike lane (likely)');
+    expect(bikeSpaceLabel({ facility: 'shoulder', comfort: { bikeSpace: 'reported' } })).toBe('Shoulder (riders)');
+    expect(bikeSpaceLabel({ facility: 'lane', comfort: { bikeSpace: 'tagged' } })).toBe('Bike lane');
+  });
+});

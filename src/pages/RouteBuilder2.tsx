@@ -143,7 +143,7 @@ import { useDiscovery } from '../features/route-builder-v2/discover/useDiscovery
 import { useCollections } from '../features/route-builder-v2/discover/useCollections';
 import type { DayEta, ProfilePoint } from '../utils/stagePlanner';
 import { RoadCorrectionControls } from '../features/route-builder-v2/components/RoadCorrectionControls';
-import { correctionLine, type CorrectionKind, type FeltValue, type SurfaceValue } from '../utils/roadCorrections';
+import { correctionLine, type CorrectionKind, type CorrectionValue } from '../utils/roadCorrections';
 import { RoadInspectorStatus } from '../features/route-builder-v2/components/RoadInspectorStatus';
 import { RoadInspectorCard } from '../features/route-builder-v2/components/RoadInspectorCard';
 import { BikeInfraLayer } from '../features/route-builder-v2/layers/BikeInfraLayer';
@@ -1844,7 +1844,7 @@ export default function RouteBuilder2() {
   const reportCorrection = roadCorrections.report;
   const withdrawCorrection = roadCorrections.withdraw;
   const handleReportCorrection = useCallback(
-    async (kind: CorrectionKind, value: SurfaceValue | FeltValue) => {
+    async (kind: CorrectionKind, value: CorrectionValue) => {
       const sel = roadInspector.selection;
       const way = sel?.osm.way;
       if (!sel || !way || way.id <= 0) throw new Error('Unknown road');
@@ -2037,6 +2037,7 @@ export default function RouteBuilder2() {
           onReport={handleReportCorrection}
           onWithdraw={handleWithdrawCorrection}
           onSignIn={() => setCorrectSignupOpen(true)}
+          showShoulder={!isRun && roadInspector.selection.stretch.comfort?.bikeSpace != null}
         />
       }
       onZoom={() => {

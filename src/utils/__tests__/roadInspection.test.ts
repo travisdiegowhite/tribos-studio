@@ -261,3 +261,38 @@ describe('copy rule: no absolutes', () => {
     for (const s of [...allInspectionCopy(), ...generated, ...refined]) expect(s).not.toMatch(ABSOLUTES);
   });
 });
+
+describe('bike space the map leaves blank', () => {
+  const PRIMARY = { highway: 'primary', maxspeed: '45 mph', lanes: '2', name: 'North 95th Street' };
+  const r = line(30);
+
+  it('a blank piece between two mapped bike lanes reads as a likely lane, card and check alike', () => {
+    const ws = [
+      way(11, 0, 10, { ...PRIMARY, 'cycleway:both': 'lane' }),
+      way(12, 10, 17, PRIMARY),
+      way(13, 17, 30, { ...PRIMARY, 'cycleway:both': 'lane' }),
+    ];
+    const insp = buildRouteInspection(r, ws, 3)!;
+    const gap = insp.stretches.find((s) => s.way?.id === 12)!;
+    expect(gap.comfort?.cls).toBe(4);
+    expect(gap.comfort?.bikeSpace).toBe('likely');
+    expect(gap.facility).toBe('lane');
+    expect(explainStretch(gap, 3).lines).toContain(INSPECTION_COPY.bikeSpaceLikelyLine);
+  });
+
+  it('a road with nothing mapped either side keeps the cautious class and says it is not mapped', () => {
+    const insp = buildRouteInspection(r, [way(21, 0, 30, PRIMARY)], 3)!;
+    const s = insp.stretches[0];
+    expect(s.comfort?.cls).toBe(5);
+    expect(s.comfort?.bikeSpace).toBe('unmapped');
+    expect(explainStretch(s, 3).lines).toContain(INSPECTION_COPY.bikeSpaceUnmappedLine);
+  });
+
+  it('a rider shoulder report shows as a shoulder', () => {
+    const insp = buildRouteInspection(r, [way(21, 0, 30, PRIMARY)], 3, { extrasForWay: () => ({ shoulder: 'yes' }) })!;
+    const s = insp.stretches[0];
+    expect(s.comfort?.cls).toBe(3);
+    expect(s.facility).toBe('shoulder');
+    expect(s.status).toBe('free');
+  });
+});

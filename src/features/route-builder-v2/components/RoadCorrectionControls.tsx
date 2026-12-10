@@ -1,18 +1,20 @@
 /**
  * RoadCorrectionControls — "Something off?" in the road inspector (Phase 3).
- * A rider says what the road is made of, or how it felt against what we
- * showed. Their answer applies to their routes at once; everyone sees it
+ * A rider says what the road is made of, how it felt against what we
+ * showed, or (ride roads, migration 147) whether it has a rideable
+ * shoulder. Their answer applies to their routes at once; everyone sees it
  * once 3 riders agree (road_comfort_reports, migration 141).
  */
 import { useState, type ReactNode } from 'react';
 import { Box, Text, UnstyledButton } from '@mantine/core';
 import { RB2, RB2_FONT } from './brand';
-import type { CorrectionKind, FeltValue, SurfaceValue, WayCorrection } from '../../../utils/roadCorrections';
+import type { CorrectionKind, CorrectionValue, FeltValue, ShoulderValue, SurfaceValue, WayCorrection } from '../../../utils/roadCorrections';
 
 export const CORRECTION_COPY = {
   heading: 'Something off?',
   surfaceLabel: 'Surface is',
   feltLabel: 'It felt',
+  shoulderLabel: 'Shoulder',
   signIn: 'Sign in to correct this road',
   unidentified: 'Couldn’t identify this road in OpenStreetMap, so it can’t be corrected here.',
   unreachable: 'Couldn’t reach OpenStreetMap to identify this road.',
@@ -35,6 +37,11 @@ const FELT_OPTIONS: Array<{ value: FeltValue; label: string; full: string }> = [
   { value: 'harder', label: 'Harder', full: 'Harder than shown' },
 ];
 
+const SHOULDER_OPTIONS: Array<{ value: ShoulderValue; label: string; full: string }> = [
+  { value: 'yes', label: 'Rideable', full: 'Has a rideable shoulder' },
+  { value: 'no', label: 'None', full: 'No rideable shoulder' },
+];
+
 /** Label column width, so the two answer rows line up. */
 const LABEL_PX = 76;
 
@@ -52,7 +59,9 @@ export interface RoadCorrectionControlsProps {
   signedIn: boolean;
   /** The rider's own current answers for this way. */
   own: WayCorrection | null;
-  onReport: (kind: CorrectionKind, value: SurfaceValue | FeltValue) => Promise<{ agreeing: number; threshold: number }>;
+  onReport: (kind: CorrectionKind, value: CorrectionValue) => Promise<{ agreeing: number; threshold: number }>;
+  /** Ask about the shoulder (roads a bike rides with traffic; not paths or runs). */
+  showShoulder?: boolean;
   onWithdraw: (kind: CorrectionKind) => Promise<void>;
   onSignIn: () => void;
 }
@@ -99,7 +108,16 @@ function Chip({
   );
 }
 
-export function RoadCorrectionControls({ osmStatus, signedIn, own, onReport, onWithdraw, onSignIn, onRetryLookup }: RoadCorrectionControlsProps) {
+export function RoadCorrectionControls({
+  osmStatus,
+  signedIn,
+  own,
+  onReport,
+  onWithdraw,
+  onSignIn,
+  onRetryLookup,
+  showShoulder = false,
+}: RoadCorrectionControlsProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [lastKind, setLastKind] = useState<CorrectionKind | null>(null);
@@ -124,7 +142,7 @@ export function RoadCorrectionControls({ osmStatus, signedIn, own, onReport, onW
     </Box>
   );
 
-  const submit = async (kind: CorrectionKind, value: SurfaceValue | FeltValue) => {
+  const submit = async (kind: CorrectionKind, value: CorrectionValue) => {
     if (!signedIn) {
       onSignIn();
       return;
@@ -219,6 +237,21 @@ export function RoadCorrectionControls({ osmStatus, signedIn, own, onReport, onW
               />
             )),
           )}
+          {showShoulder &&
+            answerRow(
+              CORRECTION_COPY.shoulderLabel,
+              SHOULDER_OPTIONS.map((o) => (
+                <Chip
+                  key={o.value}
+                  label={o.label}
+                  full={o.full}
+                  active={own?.shoulderSource === 'own' && own.shoulder === o.value}
+                  disabled={busy}
+                  onClick={() => void submit('shoulder', o.value)}
+                  testId={`rb2-correct-shoulder-${o.value}`}
+                />
+              )),
+            )}
           {message && (
             <Box style={{ display: 'flex', gap: 8, alignItems: 'baseline', marginTop: 6 }}>
               <Text role="status" data-testid="rb2-road-corrections-message" style={{ fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.textSecondary }}>
