@@ -476,7 +476,10 @@ says "likely". Riders can report a rideable shoulder (kind `shoulder`,
 gives a road one, and a "no" takes away a mapped shoulder but never a
 marked lane. The API still answers a shoulder report with 503 if the
 column is missing (`isMissingShoulderSchema`), so a database without 147
-keeps the other kinds working.
+keeps the other kinds working. On a class 4 or 5 road with no
+bike space mapped, the road card asks for a shoulder report first
+(`asksForShoulder`), and the admin "Road Reports" queue lists agreed
+shoulders beside surfaces, with the tag to check (`REVIEW_KINDS`).
 
 **Best wind (Phase 3, 2026-11).** `src/utils/windPlanner.ts` is the model:
 each stretch takes the forecast wind at the time the rider reaches it

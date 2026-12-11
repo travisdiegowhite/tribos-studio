@@ -143,7 +143,7 @@ import { AddToCollectionModal } from '../features/route-builder-v2/components/di
 import { useDiscovery } from '../features/route-builder-v2/discover/useDiscovery';
 import { useCollections } from '../features/route-builder-v2/discover/useCollections';
 import type { DayEta, ProfilePoint } from '../utils/stagePlanner';
-import { RoadCorrectionControls } from '../features/route-builder-v2/components/RoadCorrectionControls';
+import { RoadCorrectionControls, asksForShoulder } from '../features/route-builder-v2/components/RoadCorrectionControls';
 import { correctionLine, type CorrectionKind, type CorrectionValue } from '../utils/roadCorrections';
 import { RoadInspectorStatus } from '../features/route-builder-v2/components/RoadInspectorStatus';
 import { RoadInspectorCard } from '../features/route-builder-v2/components/RoadInspectorCard';
@@ -2039,6 +2039,7 @@ export default function RouteBuilder2() {
           onWithdraw={handleWithdrawCorrection}
           onSignIn={() => setCorrectSignupOpen(true)}
           showShoulder={!isRun && roadInspector.selection.stretch.comfort?.bikeSpace != null}
+          shoulderAsk={!isRun && asksForShoulder(roadInspector.selection.stretch.comfort)}
         />
       }
       onZoom={() => {

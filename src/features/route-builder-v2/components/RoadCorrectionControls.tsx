@@ -8,6 +8,7 @@
 import { useState, type ReactNode } from 'react';
 import { Box, Text, UnstyledButton } from '@mantine/core';
 import { RB2, RB2_FONT } from './brand';
+import type { ComfortClassResult } from '../../../utils/comfortClass';
 import type { CorrectionKind, CorrectionValue, FeltValue, ShoulderValue, SurfaceValue, WayCorrection } from '../../../utils/roadCorrections';
 
 export const CORRECTION_COPY = {
@@ -15,6 +16,7 @@ export const CORRECTION_COPY = {
   surfaceLabel: 'Surface is',
   feltLabel: 'It felt',
   shoulderLabel: 'Shoulder',
+  shoulderAsk: 'No shoulder is mapped here, so it’s counted as none. Ridden it? Tell us if there’s room to ride.',
   signIn: 'Sign in to correct this road',
   unidentified: 'Couldn’t identify this road in OpenStreetMap, so it can’t be corrected here.',
   unreachable: 'Couldn’t reach OpenStreetMap to identify this road.',
@@ -42,6 +44,14 @@ const SHOULDER_OPTIONS: Array<{ value: ShoulderValue; label: string; full: strin
   { value: 'no', label: 'None', full: 'No rideable shoulder' },
 ];
 
+/**
+ * Ask about the shoulder first when a road rates class 4 or 5 and nobody
+ * has mapped its bike space: a rideable shoulder is often what's missing.
+ */
+export function asksForShoulder(comfort: Pick<ComfortClassResult, 'cls' | 'bikeSpace'> | null | undefined): boolean {
+  return !!comfort && comfort.bikeSpace === 'unmapped' && comfort.cls !== 'X' && comfort.cls >= 4;
+}
+
 /** Label column width, so the two answer rows line up. */
 const LABEL_PX = 76;
 
@@ -62,6 +72,11 @@ export interface RoadCorrectionControlsProps {
   onReport: (kind: CorrectionKind, value: CorrectionValue) => Promise<{ agreeing: number; threshold: number }>;
   /** Ask about the shoulder (roads a bike rides with traffic; not paths or runs). */
   showShoulder?: boolean;
+  /**
+   * The road's class rests on a shoulder nobody has mapped: ask first, above
+   * the other questions (hidden once the rider has answered).
+   */
+  shoulderAsk?: boolean;
   onWithdraw: (kind: CorrectionKind) => Promise<void>;
   onSignIn: () => void;
 }
@@ -117,6 +132,7 @@ export function RoadCorrectionControls({
   onSignIn,
   onRetryLookup,
   showShoulder = false,
+  shoulderAsk = false,
 }: RoadCorrectionControlsProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -141,6 +157,9 @@ export function RoadCorrectionControls({
       <Box style={{ display: 'flex', gap: 6, flexWrap: 'wrap', minWidth: 0 }}>{chips}</Box>
     </Box>
   );
+
+  const answeredShoulder = own?.shoulderSource === 'own';
+  const asking = showShoulder && shoulderAsk && !answeredShoulder;
 
   const submit = async (kind: CorrectionKind, value: CorrectionValue) => {
     if (!signedIn) {
@@ -174,6 +193,21 @@ export function RoadCorrectionControls({
       setBusy(false);
     }
   };
+
+  const shoulderRow = answerRow(
+    CORRECTION_COPY.shoulderLabel,
+    SHOULDER_OPTIONS.map((o) => (
+      <Chip
+        key={o.value}
+        label={o.label}
+        full={o.full}
+        active={own?.shoulderSource === 'own' && own.shoulder === o.value}
+        disabled={busy}
+        onClick={() => void submit('shoulder', o.value)}
+        testId={`rb2-correct-shoulder-${o.value}`}
+      />
+    )),
+  );
 
   return (
     <Box data-testid="rb2-road-corrections" style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${RB2.textPrimary}` }}>
@@ -210,6 +244,12 @@ export function RoadCorrectionControls({
         <Text style={{ fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.textSecondary, marginTop: 4 }}>{CORRECTION_COPY.identifying}</Text>
       ) : (
         <>
+          {asking && (
+            <Box data-testid="rb2-road-corrections-shoulder-ask" style={{ marginTop: 4, paddingLeft: 8, borderLeft: `3px solid ${RB2.textPrimary}` }}>
+              <Text style={{ fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.textPrimary }}>{CORRECTION_COPY.shoulderAsk}</Text>
+              {shoulderRow}
+            </Box>
+          )}
           {answerRow(
             CORRECTION_COPY.surfaceLabel,
             SURFACE_OPTIONS.map((o) => (
@@ -237,21 +277,7 @@ export function RoadCorrectionControls({
               />
             )),
           )}
-          {showShoulder &&
-            answerRow(
-              CORRECTION_COPY.shoulderLabel,
-              SHOULDER_OPTIONS.map((o) => (
-                <Chip
-                  key={o.value}
-                  label={o.label}
-                  full={o.full}
-                  active={own?.shoulderSource === 'own' && own.shoulder === o.value}
-                  disabled={busy}
-                  onClick={() => void submit('shoulder', o.value)}
-                  testId={`rb2-correct-shoulder-${o.value}`}
-                />
-              )),
-            )}
+          {showShoulder && !asking && shoulderRow}
           {message && (
             <Box style={{ display: 'flex', gap: 8, alignItems: 'baseline', marginTop: 6 }}>
               <Text role="status" data-testid="rb2-road-corrections-message" style={{ fontFamily: RB2_FONT.body, fontSize: 12, color: RB2.textSecondary }}>

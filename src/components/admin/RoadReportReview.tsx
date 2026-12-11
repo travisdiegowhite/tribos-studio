@@ -1,6 +1,6 @@
 /**
  * RoadReportReview — admin list of roads where 3+ riders agree on the
- * surface (road_comfort_consensus). OpenStreetMap does not allow automated
+ * surface or on whether there's a rideable shoulder (road_comfort_consensus). OpenStreetMap does not allow automated
  * edits, so each row links to the OSM editor for someone with an OSM
  * account to check the road and edit it by hand.
  */
@@ -8,7 +8,17 @@ import { useEffect, useState } from 'react';
 import { Alert, Anchor, Loader, Paper, Stack, Table, Text, Title } from '@mantine/core';
 import { fetchReviewQueue, type ReviewItem } from '../../utils/roadCorrectionsApi';
 
-const SURFACE_LABEL = { paved: 'Paved', gravel: 'Gravel', unpaved: 'Dirt' } as const;
+/** What riders said, and the OSM tag it suggests (checked by hand first). */
+export function reviewText(it: Pick<ReviewItem, 'kind' | 'value'>): { said: string; tag: string } {
+  if (it.kind === 'shoulder') {
+    return it.value === 'yes'
+      ? { said: 'Rideable shoulder', tag: 'shoulder=both (or left/right, as seen)' }
+      : { said: 'No rideable shoulder', tag: 'shoulder=no' };
+  }
+  const surface = { paved: 'Paved', gravel: 'Gravel', unpaved: 'Dirt' } as Record<string, string>;
+  const tag = { paved: 'surface=paved', gravel: 'surface=gravel', unpaved: 'surface=dirt' } as Record<string, string>;
+  return { said: surface[it.value] ?? it.value, tag: tag[it.value] ?? '' };
+}
 
 export default function RoadReportReview() {
   const [items, setItems] = useState<ReviewItem[] | null>(null);
@@ -33,7 +43,7 @@ export default function RoadReportReview() {
       <Stack>
         <Title order={4}>Road reports to check in OpenStreetMap</Title>
         <Text size="sm" c="dimmed">
-          Surfaces at least 3 riders agree on. Our routes already use them. Check each road (imagery, a ride) before
+          Surfaces and shoulders at least 3 riders agree on. Our routes already use them. Check each road (imagery, a ride) before
           editing OSM by hand; automated edits are not allowed there.
         </Text>
         {error && <Alert color="gray">{error}</Alert>}
@@ -45,6 +55,7 @@ export default function RoadReportReview() {
               <Table.Tr>
                 <Table.Th>OSM way</Table.Th>
                 <Table.Th>Riders say</Table.Th>
+                <Table.Th>Suggested tag</Table.Th>
                 <Table.Th>Reports</Table.Th>
                 <Table.Th>Last report</Table.Th>
                 <Table.Th />
@@ -52,13 +63,18 @@ export default function RoadReportReview() {
             </Table.Thead>
             <Table.Tbody>
               {items.map((it) => (
-                <Table.Tr key={it.osmWayId}>
+                <Table.Tr key={`${it.kind ?? 'surface'}-${it.osmWayId}`}>
                   <Table.Td>
                     <Anchor href={`https://www.openstreetmap.org/way/${it.osmWayId}`} target="_blank" rel="noopener noreferrer">
                       {it.osmWayId}
                     </Anchor>
                   </Table.Td>
-                  <Table.Td>{SURFACE_LABEL[it.value] ?? it.value}</Table.Td>
+                  <Table.Td>{reviewText(it).said}</Table.Td>
+                  <Table.Td>
+                    <Text size="sm" ff="monospace">
+                      {reviewText(it).tag}
+                    </Text>
+                  </Table.Td>
                   <Table.Td>{it.reportCount}</Table.Td>
                   <Table.Td>{new Date(it.lastReportedAt).toLocaleDateString()}</Table.Td>
                   <Table.Td>
