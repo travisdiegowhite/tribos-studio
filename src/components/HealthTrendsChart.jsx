@@ -1,162 +1,131 @@
 import { useMemo, useState } from 'react';
-import { Text, Group, SegmentedControl, SimpleGrid, Stack, Tooltip, Box, UnstyledButton } from '@mantine/core';
+import { Text, Group, SegmentedControl, Stack, Tooltip, Box, UnstyledButton } from '@mantine/core';
 import {
   LineChart,
   Line,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
-  ReferenceLine,
+  ReferenceArea,
 } from 'recharts';
 import { SubHeading, kicker, mono, tooltipStyle, useChartColors } from './train/progressUi.jsx';
 import { Heart, Heartbeat, Moon, Speedometer } from '@phosphor-icons/react';
 import { useIsMobile } from '../hooks/useIsMobile';
 
-// Metric configuration
+// Metric configuration. Each metric gets its own row and its own scale: sleep
+// (hours), HRV (ms), resting HR (bpm) and readiness (%) share no unit, and the
+// old single chart put sleep on an 80-unit axis where it read as a flat line.
 const METRICS = {
   sleep: {
     key: 'sleep_hours',
     label: 'Sleep',
-    unit: 'hrs',
-    color: 'bar', // chart key (progressUi CHART): cyan
+    unit: 'h',
     icon: Moon,
-    domain: [0, 12],
-    goodRange: [7, 9],
+    // A fixed healthy range, not a personal one.
+    band: () => [7, 9],
+    bandNote: '7–9 h shaded',
+    decimals: 1,
   },
   hrv: {
     key: 'hrv',
-    label: 'HRV (heart-rate variability)',
+    label: 'HRV',
     unit: 'ms',
-    color: 'fitness', // ink
     icon: Heartbeat,
-    domain: [0, 'auto'],
-    description: 'Higher is better',
+    band: personalBand,
+    bandNote: 'your normal range shaded · higher is better',
+    decimals: 0,
   },
   rhr: {
     key: 'resting_hr',
     label: 'Resting HR',
     unit: 'bpm',
-    color: 'fatigue', // magenta
     icon: Heart,
-    domain: [40, 100],
-    description: 'Lower is better (when fit)',
+    band: personalBand,
+    bandNote: 'your normal range shaded · lower is better when fit',
+    decimals: 0,
   },
   readiness: {
     key: 'readiness',
     label: 'Readiness',
     unit: '%',
-    color: 'future', // grey
     icon: Speedometer,
+    band: () => null,
+    bandNote: null,
+    decimals: 0,
     domain: [0, 100],
   },
 };
 
+/** Mean ± 1 SD over the values shown: the athlete's own normal, or null with too few days. */
+export function personalBand(values) {
+  const v = values.filter((x) => Number.isFinite(x));
+  if (v.length < 5) return null;
+  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  const sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length);
+  return [mean - sd, mean + sd];
+}
+
+const dayLabel = (key) =>
+  new Date(`${String(key).slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
 /**
- * Health Trends Chart Component
- * Displays sleep, HRV, resting HR, and readiness score trends over time
+ * Health Trends: sleep, HRV, resting HR and readiness as small multiples on
+ * one time axis, each with its latest value, its average and a reference band.
  */
 const HealthTrendsChart = ({ data, onOpenCheckIn }) => {
-  // On a phone the right-hand axis (0–100 scores) is hidden: two axes left a
-  // 343px chart ~250px of plot. The tooltip still gives every value.
   const isMobile = useIsMobile();
   const [timeRange, setTimeRange] = useState('30');
   const CHART = useChartColors();
-  const col = (metric) => CHART[metric.color];
-  const [activeMetrics, setActiveMetrics] = useState(['sleep', 'hrv', 'readiness']);
+  const [syncId] = useState(() => `health-${Math.random().toString(36).slice(2, 8)}`);
 
-  // Process data for chart
   const chartData = useMemo(() => {
     if (!data || data.length === 0) return [];
-
-    const days = parseInt(timeRange);
-    const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - days);
-
+    const days = parseInt(timeRange, 10);
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    const cutoffKey = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
     return data
-      .filter(d => new Date(d.metric_date || d.recorded_date) >= cutoffDate)
-      .map(d => ({
-        date: d.metric_date || d.recorded_date,
-        formattedDate: new Date(d.metric_date || d.recorded_date).toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-        }),
-        sleep_hours: d.sleep_hours,
-        hrv: d.hrv_ms || d.hrv_score,
-        resting_hr: d.resting_hr || d.resting_heart_rate,
-        readiness: d.readiness_score,
-        energy: d.energy_level,
-        stress: d.stress_level,
+      .map((d) => ({ ...d, date: String(d.metric_date || d.recorded_date || '').slice(0, 10) }))
+      // Date keys, not `new Date('YYYY-MM-DD')` (UTC midnight, a day early west of Greenwich).
+      .filter((d) => d.date && d.date >= cutoffKey)
+      .map((d) => ({
+        date: d.date,
+        sleep_hours: d.sleep_hours ?? null,
+        hrv: d.hrv_ms ?? d.hrv_score ?? null,
+        resting_hr: d.resting_hr ?? d.resting_heart_rate ?? null,
+        readiness: d.readiness_score ?? null,
         source: d.source || 'manual',
       }))
-      .sort((a, b) => new Date(a.date) - new Date(b.date));
+      .sort((a, b) => (a.date < b.date ? -1 : 1));
   }, [data, timeRange]);
 
-  // Calculate summary statistics
-  const stats = useMemo(() => {
-    if (chartData.length === 0) return null;
+  const rows = useMemo(
+    () =>
+      Object.entries(METRICS)
+        .map(([id, m]) => {
+          const values = chartData.map((d) => d[m.key]).filter((v) => v != null && Number.isFinite(Number(v))).map(Number);
+          if (values.length === 0) return null;
+          const latest = [...chartData].reverse().find((d) => d[m.key] != null);
+          const avg = values.reduce((a, b) => a + b, 0) / values.length;
+          const band = m.band(values);
+          // Own scale per row: the data and its band, padded, with a tick at each end.
+          const lo = Math.min(...values, ...(band ? [band[0]] : []));
+          const hi = Math.max(...values, ...(band ? [band[1]] : []));
+          const pad = Math.max((hi - lo) * 0.12, m.decimals > 0 ? 0.2 : 1);
+          const step = m.decimals > 0 ? 0.5 : 1;
+          const domain = m.domain ?? [Math.floor((lo - pad) / step) * step, Math.ceil((hi + pad) / step) * step];
+          return { id, m, latest, avg, band, count: values.length, domain };
+        })
+        .filter(Boolean),
+    [chartData],
+  );
 
-    const validData = (key) => chartData.filter(d => d[key] != null).map(d => d[key]);
-    const avg = (arr) => arr.length ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1) : null;
-    const latest = (key) => {
-      const valid = chartData.filter(d => d[key] != null);
-      return valid.length ? valid[valid.length - 1][key] : null;
-    };
-
-    const garminDays = chartData.filter(d => d.source === 'garmin').length;
-    const totalDays = chartData.length;
-
-    return {
-      avgSleep: avg(validData('sleep_hours')),
-      avgHrv: avg(validData('hrv')),
-      avgRhr: avg(validData('resting_hr')),
-      avgReadiness: avg(validData('readiness')),
-      latestReadiness: latest('readiness'),
-      garminPercent: totalDays > 0 ? Math.round((garminDays / totalDays) * 100) : 0,
-      totalDays,
-      garminDays,
-    };
-  }, [chartData]);
-
-  // Toggle metric visibility
-  const toggleMetric = (metric) => {
-    setActiveMetrics(prev =>
-      prev.includes(metric)
-        ? prev.filter(m => m !== metric)
-        : [...prev, metric]
-    );
-  };
-
-  // Custom tooltip
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (!active || !payload || payload.length === 0) return null;
-
-    const dataPoint = payload[0]?.payload;
-    const isGarmin = dataPoint?.source === 'garmin';
-
-    return (
-      <Box style={tooltipStyle} p={8}>
-        <Group justify="space-between" mb="xs">
-          <Text size="xs" fw={600} style={{ color: 'var(--color-text-primary)' }}>{label}</Text>
-          {isGarmin && (
-            <Text style={{ ...mono, fontSize: 10, color: 'var(--color-text-muted)' }}>GARMIN</Text>
-          )}
-        </Group>
-        {payload.map((entry, index) => (
-          <Group key={index} justify="space-between" gap="md">
-            <Text size="xs" style={{ color: 'var(--color-text-secondary)' }}>{entry.name}</Text>
-            <Text size="xs" fw={700} style={{ ...mono, color: 'var(--color-text-primary)' }}>
-              {entry.value != null ? `${entry.value}${METRICS[Object.keys(METRICS).find(k => METRICS[k].label === entry.name)]?.unit || ''}` : '—'}
-            </Text>
-          </Group>
-        ))}
-      </Box>
-    );
-  };
+  const garminDays = chartData.filter((d) => d.source === 'garmin').length;
+  const garminPercent = chartData.length ? Math.round((garminDays / chartData.length) * 100) : 0;
 
   // Empty state
-  if (!chartData || chartData.length === 0) {
+  if (chartData.length === 0 || rows.length === 0) {
     return (
       <Box>
         <SubHeading>Health</SubHeading>
@@ -177,194 +146,139 @@ const HealthTrendsChart = ({ data, onOpenCheckIn }) => {
     );
   }
 
+  const axisTick = { fontSize: 11, fill: CHART.axis, fontFamily: 'var(--font-mono)' };
+  const fmt = (m, v) => (v == null ? '--' : Number(v).toFixed(m.decimals));
+
   return (
-    <Box>
+    <Box data-testid="health-trends">
       <SubHeading
         aside={
-        <SegmentedControl
-          size="xs"
-          radius={0}
-          styles={{ label: { fontFamily: 'var(--font-mono)' } }}
-          value={timeRange}
-          onChange={setTimeRange}
-          data={[
-            { label: '7d', value: '7' },
-            { label: '30d', value: '30' },
-            { label: '90d', value: '90' },
-          ]}
-        />
+          <SegmentedControl
+            size="xs"
+            radius={0}
+            styles={{ label: { fontFamily: 'var(--font-mono)' } }}
+            value={timeRange}
+            onChange={setTimeRange}
+            data={[
+              { label: '7d', value: '7' },
+              { label: '30d', value: '30' },
+              { label: '90d', value: '90' },
+            ]}
+          />
         }
       >
         Health
-        {stats && stats.garminPercent > 0 && (
-          <Tooltip label={`${stats.garminDays} of ${stats.totalDays} days from Garmin`}>
+        {garminPercent > 0 && (
+          <Tooltip label={`${garminDays} of ${chartData.length} days from Garmin`}>
             <Text component="span" style={{ ...mono, fontSize: 11, fontWeight: 400, color: 'var(--color-text-muted)', marginLeft: 8, textTransform: 'none' }}>
-              {stats.garminPercent}% Garmin
+              {garminPercent}% Garmin
             </Text>
           </Tooltip>
         )}
       </SubHeading>
 
-      {/* Metric toggles */}
-      <Group gap="xs" mb="md">
-        {Object.entries(METRICS).map(([key, metric]) => {
-          const Icon = metric.icon;
-          const isActive = activeMetrics.includes(key);
+      <Box style={{ borderTop: '1px solid var(--color-border)' }}>
+        {rows.map((row, i) => {
+          const { m } = row;
+          const Icon = m.icon;
+          const last = i === rows.length - 1;
+          const RowTooltip = ({ active, payload }) => {
+            if (!active || !payload?.length) return null;
+            const p = payload[0].payload;
+            return (
+              <Box style={tooltipStyle} p={6}>
+                <Text size="xs" fw={700}>
+                  {dayLabel(p.date)}
+                  {p.source === 'garmin' && (
+                    <Text component="span" style={{ ...mono, fontSize: 10, color: 'var(--color-text-muted)', marginLeft: 6 }}>GARMIN</Text>
+                  )}
+                </Text>
+                <Text size="xs" style={mono}>
+                  {m.label} {p[m.key] == null ? '—' : `${fmt(m, p[m.key])} ${m.unit}`}
+                </Text>
+              </Box>
+            );
+          };
           return (
-            <UnstyledButton
-              key={key}
-              onClick={() => toggleMetric(key)}
-              aria-pressed={isActive}
+            <Box
+              key={row.id}
+              data-testid={`health-row-${row.id}`}
               style={{
-                display: 'inline-flex',
+                display: 'grid',
+                gridTemplateColumns: isMobile ? '1fr' : '170px 1fr',
+                gap: isMobile ? 2 : 16,
                 alignItems: 'center',
-                gap: 6,
-                padding: '3px 8px',
-                minHeight: isMobile ? 36 : undefined,
-                border: `1px solid ${isActive ? 'var(--color-ink)' : 'var(--color-border)'}`,
-                color: isActive ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
-                fontSize: 12,
-                fontWeight: 600,
+                padding: '10px 0',
+                borderBottom: '1px solid var(--color-border)',
               }}
             >
-              <Box style={{ width: 12, borderTop: `2px ${metric.color === 'future' ? 'dashed' : 'solid'} ${isActive ? col(metric) : 'var(--color-border)'}` }} />
-              <Icon size={12} />
-              {metric.label}
-            </UnstyledButton>
+              <Box>
+                <Group gap={6} wrap="nowrap">
+                  <Icon size={13} color="var(--color-text-muted)" />
+                  <Text style={kicker}>{m.label}</Text>
+                </Group>
+                <Group gap={8} align="baseline" wrap="nowrap">
+                  <Text style={{ ...mono, fontSize: 22, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                    {fmt(m, row.latest?.[m.key])}
+                    <Text component="span" style={{ ...mono, fontSize: 11, fontWeight: 400, color: 'var(--color-text-muted)' }}> {m.unit}</Text>
+                  </Text>
+                  <Text style={{ ...mono, fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                    avg {fmt(m, row.avg)}
+                  </Text>
+                </Group>
+                {row.latest && (
+                  <Text style={{ ...mono, fontSize: 10, color: 'var(--color-text-muted)' }}>latest {dayLabel(row.latest.date)}</Text>
+                )}
+              </Box>
+              <Box>
+                <ResponsiveContainer width="100%" height={last ? 86 : 64}>
+                  <LineChart data={chartData} syncId={syncId} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                    {row.band && (
+                      <ReferenceArea y1={row.band[0]} y2={row.band[1]} fill={CHART.bar} fillOpacity={0.14} stroke="none" ifOverflow="hidden" />
+                    )}
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={dayLabel}
+                      tick={last ? axisTick : false}
+                      tickLine={last}
+                      height={last ? 22 : 1}
+                      interval="preserveStartEnd"
+                      minTickGap={32}
+                      stroke={CHART.baseline}
+                    />
+                    <YAxis
+                      tick={axisTick}
+                      stroke={CHART.baseline}
+                      width={36}
+                      domain={row.domain}
+                      ticks={row.domain}
+                      allowDecimals={m.decimals > 0}
+                      tickFormatter={(v) => Number(v).toFixed(m.decimals)}
+                    />
+                    <RechartsTooltip content={<RowTooltip />} cursor={{ stroke: CHART.axis, strokeDasharray: '2 2' }} />
+                    <Line
+                      type="monotone"
+                      dataKey={m.key}
+                      stroke={CHART.fitness}
+                      strokeWidth={2}
+                      dot={chartData.length <= 31 ? { r: 2, fill: CHART.fitness, strokeWidth: 0 } : false}
+                      activeDot={{ r: 4 }}
+                      connectNulls
+                      isAnimationActive={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </Box>
+            </Box>
           );
         })}
-      </Group>
-
-      {/* Summary stats */}
-      {stats && (
-        <SimpleGrid cols={{ base: 2, sm: 4 }} mb="md">
-          {activeMetrics.includes('sleep') && stats.avgSleep && (
-            <Box p="xs" style={{ borderTop: '1px solid var(--color-border)' }}>
-              <Text style={kicker}>Avg Sleep</Text>
-              <Text style={{ ...mono, fontSize: 20, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                {stats.avgSleep} <Text span size="xs" style={{ color: 'var(--color-text-muted)' }}>hrs</Text>
-              </Text>
-            </Box>
-          )}
-          {activeMetrics.includes('hrv') && stats.avgHrv && (
-            <Box p="xs" style={{ borderTop: '1px solid var(--color-border)' }}>
-              <Text style={kicker}>Avg HRV</Text>
-              <Text style={{ ...mono, fontSize: 20, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                {stats.avgHrv} <Text span size="xs" style={{ color: 'var(--color-text-muted)' }}>ms</Text>
-              </Text>
-            </Box>
-          )}
-          {activeMetrics.includes('rhr') && stats.avgRhr && (
-            <Box p="xs" style={{ borderTop: '1px solid var(--color-border)' }}>
-              <Text style={kicker}>Avg Resting HR</Text>
-              <Text style={{ ...mono, fontSize: 20, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                {stats.avgRhr} <Text span size="xs" style={{ color: 'var(--color-text-muted)' }}>bpm</Text>
-              </Text>
-            </Box>
-          )}
-          {activeMetrics.includes('readiness') && stats.latestReadiness && (
-            <Box p="xs" style={{ borderTop: '1px solid var(--color-border)' }}>
-              <Text style={kicker}>Latest Readiness</Text>
-              <Text style={{ ...mono, fontSize: 20, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                {Math.round(stats.latestReadiness)} <Text span size="xs" style={{ color: 'var(--color-text-muted)' }}>%</Text>
-              </Text>
-            </Box>
-          )}
-        </SimpleGrid>
-      )}
-
-      {/* Main chart */}
-      <ResponsiveContainer width="100%" height={280}>
-        <LineChart data={chartData} margin={{ top: 5, right: isMobile ? 4 : 20, left: 0, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} vertical={false} />
-          <XAxis
-            dataKey="formattedDate"
-            tick={{ fontSize: 11, fill: CHART.axis, fontFamily: 'var(--font-mono)' }}
-            interval="preserveStartEnd" minTickGap={28}
-          />
-          <YAxis
-            yAxisId="left"
-            tick={{ fontSize: 11, fill: CHART.axis, fontFamily: 'var(--font-mono)' }}
-            domain={[0, 'auto']}
-          />
-          <YAxis
-            yAxisId="right"
-            orientation="right"
-            hide={isMobile}
-            tick={{ fontSize: 11, fill: CHART.axis, fontFamily: 'var(--font-mono)' }}
-            domain={[0, 100]}
-          />
-          <RechartsTooltip content={<CustomTooltip />} />
-
-          {/* Reference line for good sleep range */}
-          {activeMetrics.includes('sleep') && (
-            <>
-              <ReferenceLine yAxisId="left" y={7} stroke={col(METRICS.sleep)} strokeDasharray="3 3" strokeOpacity={0.3} />
-              <ReferenceLine yAxisId="left" y={9} stroke={col(METRICS.sleep)} strokeDasharray="3 3" strokeOpacity={0.3} />
-            </>
-          )}
-
-          {activeMetrics.includes('sleep') && (
-            <Line
-              yAxisId="left"
-              type="monotone"
-              dataKey="sleep_hours"
-              stroke={col(METRICS.sleep)}
-              strokeWidth={2}
-              dot={{ fill: col(METRICS.sleep), strokeWidth: 0, r: 3 }}
-              activeDot={{ r: 5 }}
-              name="Sleep"
-              connectNulls
-            />
-          )}
-
-          {activeMetrics.includes('hrv') && (
-            <Line
-              yAxisId="left"
-              type="monotone"
-              dataKey="hrv"
-              stroke={col(METRICS.hrv)}
-              strokeWidth={2}
-              dot={{ fill: col(METRICS.hrv), strokeWidth: 0, r: 3 }}
-              activeDot={{ r: 5 }}
-              name="HRV"
-              connectNulls
-            />
-          )}
-
-          {activeMetrics.includes('rhr') && (
-            <Line
-              yAxisId="left"
-              type="monotone"
-              dataKey="resting_hr"
-              stroke={col(METRICS.rhr)}
-              strokeWidth={2}
-              dot={{ fill: col(METRICS.rhr), strokeWidth: 0, r: 3 }}
-              activeDot={{ r: 5 }}
-              name="Resting HR"
-              connectNulls
-            />
-          )}
-
-          {activeMetrics.includes('readiness') && (
-            <Line
-              yAxisId="right"
-              type="monotone"
-              dataKey="readiness"
-              stroke={col(METRICS.readiness)}
-              strokeWidth={2}
-              strokeDasharray="5 4"
-              dot={{ fill: col(METRICS.readiness), strokeWidth: 0, r: 3 }}
-              activeDot={{ r: 5 }}
-              name="Readiness"
-              connectNulls
-            />
-          )}
-        </LineChart>
-      </ResponsiveContainer>
+      </Box>
 
       <Text size="xs" style={{ color: 'var(--color-text-muted)' }} mt="xs">
-        Sleep reference lines show optimal 7-9 hour range. Readiness uses right axis (0-100%).
+        {rows
+          .filter((r) => r.band && r.m.bandNote)
+          .map((r) => `${r.m.label}: ${r.m.bandNote}`)
+          .join(' · ') || 'Hover a day to read it on every row.'}
       </Text>
     </Box>
   );

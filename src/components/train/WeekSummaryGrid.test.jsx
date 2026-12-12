@@ -116,3 +116,34 @@ describe('WeekSummaryGrid', () => {
     expect(screen.getByText('100%')).toBeTruthy();
   });
 });
+
+describe('WeekDayStrip', () => {
+  it('lays the week out Mon–Sun with planned and done load per day', async () => {
+    const { buildWeekDays } = await import('./WeekDayStrip.jsx');
+    const { days, planned, done, plannedByToday } = buildWeekDays(
+      [
+        ...WEEK,
+        { scheduled_date: '2026-08-24', workout_type: 'vo2max', target_rss: 165, completed: false },
+        { scheduled_date: '2026-08-17', workout_type: 'rest', target_rss: 50, completed: false },
+      ],
+      { '2026-08-19': 88, '2026-08-21': 150, '2026-08-25': 999 },
+      '2026-08-21',
+    );
+    expect(days.map((d) => d.key)).toEqual([
+      '2026-08-17', '2026-08-18', '2026-08-19', '2026-08-20', '2026-08-21', '2026-08-22', '2026-08-23',
+    ]);
+    expect(days[0].planned).toBe(0); // rest carries no load
+    expect(days[2]).toMatchObject({ planned: 90, done: 88, completed: 1, sessions: 1 });
+    expect(days[4].isToday).toBe(true);
+    expect(planned).toBe(561);
+    expect(done).toBe(238);
+    // Mon–Fri: 70 + 90 + 70 + 146
+    expect(plannedByToday).toBe(376);
+  });
+
+  it('renders a strip and the stress meter under the citation row', () => {
+    renderGrid({ plannedWorkouts: WEEK, actualWeeklyStats: { ...ACTUAL, byDay: { '2026-08-19': 90 } } });
+    expect(screen.getByTestId('week-day-strip')).toBeTruthy();
+    expect(screen.getByTestId('week-stress-meter').textContent).toMatch(/90 of 561 RSS this week/);
+  });
+});

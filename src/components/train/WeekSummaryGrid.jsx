@@ -4,6 +4,7 @@ import { MetricCitation } from '../ui/MetricCitation';
 import { getTodayString, toDateKey, weekRangeKeys } from '../../utils/dateUtils';
 import { isSkippedSession } from '../../../api/utils/sessionSkipped.js';
 import { sportNoun } from '../../lib/training/session/sportCopy';
+import WeekDayStrip from './WeekDayStrip.jsx';
 
 /**
  * The week's plan-vs-actual citation row.
@@ -146,6 +147,7 @@ function WeekSummaryGrid({ actualWeeklyStats, plannedWorkouts, formatTime, forma
         sentenceStyle={{ fontSize: isMobile ? 16 : 18 }}
         chipStyle={{ fontFamily: "'Courier Prime', monospace", color: 'var(--color-text-muted)', flexWrap: 'wrap' }}
       />
+      <WeekDayStrip plannedWorkouts={plannedWorkouts} byDay={actualWeeklyStats?.byDay} />
     </Box>
   );
 }

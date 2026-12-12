@@ -13,7 +13,9 @@ import { StatRow, TONE, display, mono } from './train/progressUi.jsx';
  * Dangerous ramp rate: >10 RSS/week (high injury/illness risk)
  * Detraining: < -5 RSS/week (losing fitness)
  */
-const RampRateAlert = ({ dailyTSSData, currentCTL, showDetails = true }) => {
+// showStats=false drops the numbers row where the page already shows fitness
+// and its 4-week change (the Progress tab's load chart readout).
+const RampRateAlert = ({ dailyTSSData, currentCTL, showDetails = true, showStats = true }) => {
   const rampRateData = useMemo(() => {
     if (!dailyTSSData || dailyTSSData.length < 14) {
       return null;
@@ -182,7 +184,7 @@ const RampRateAlert = ({ dailyTSSData, currentCTL, showDetails = true }) => {
             </Group>
           </Box>
 
-          <StatRow
+          {showStats && <StatRow
             minWidth={120}
             stats={[
               {
@@ -196,7 +198,7 @@ const RampRateAlert = ({ dailyTSSData, currentCTL, showDetails = true }) => {
               },
               { label: 'Fitness (TFI)', value: String(rampRateData.ctlNow) },
             ]}
-          />
+          />}
 
           <Text size="sm" c="var(--color-text-secondary)">
             {rampRateData.recommendation}

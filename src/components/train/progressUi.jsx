@@ -5,8 +5,8 @@
  * as one sheet rather than a stack of cards.
  */
 
-import { useEffect, useState } from 'react';
-import { Box, Group, Text, useComputedColorScheme } from '@mantine/core';
+import { useEffect, useRef, useState } from 'react';
+import { Box, Group, Text, UnstyledButton, useComputedColorScheme } from '@mantine/core';
 
 export const display = {
   fontFamily: 'var(--font-display)',
@@ -60,6 +60,10 @@ export const CHART = {
   baseline: 'var(--chart-baseline)',
   future: 'var(--chart-future)',
   axis: 'var(--color-text-muted)',
+  // Fills only (bands, stacked segments), never text.
+  signal: 'var(--color-signal)',
+  highlight: 'var(--color-highlight)',
+  surface: 'var(--color-bg)',
 };
 
 /**
@@ -107,7 +111,8 @@ export const tooltipStyle = {
 /** A ruled section: ink rule, Tribos Display heading, optional control on the right. */
 export function ProgressSection({ title, aside = null, children, id }) {
   return (
-    <Box component="section" id={id} style={{ borderTop: '1.5px solid var(--color-ink)', paddingTop: 12 }}>
+    // scroll-margin keeps a jumped-to heading clear of the sticky tab strip and section bar.
+    <Box component="section" id={id} style={{ borderTop: '1.5px solid var(--color-ink)', paddingTop: 12, scrollMarginTop: '170px' }}>
       <Group justify="space-between" align="center" mb={14} wrap="wrap" gap="xs">
         <Text component="h2" style={{ ...display, fontSize: 22, margin: 0 }}>
           {title}
@@ -162,6 +167,109 @@ export function StatRow({ stats, minWidth = 140 }) {
           </Box>
         ))}
       </Box>
+    </Box>
+  );
+}
+
+/**
+ * The Progress tab's section bar: a sticky row of jump links under the /train
+ * tab strip (the tab is ~8 screens tall), marking the section in view, with
+ * room on the right for the sport filter.
+ *
+ * `top` is where it sticks: below the 60px masthead and the tab strip.
+ */
+export function SectionJumpBar({ sections, aside = null, top = 106 }) {
+  const [active, setActive] = useState(sections[0]?.id ?? null);
+  const scrollRef = useRef(null);
+  const barRef = useRef(null);
+  const ids = sections.map((s) => s.id).join('|');
+  // Where a section's heading should land: just under the bar once it's stuck.
+  // Measured, because the bar wraps taller on a phone than on a desktop.
+  const landingY = () => top + (barRef.current?.offsetHeight || 40) + 12;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.IntersectionObserver !== 'function') return undefined;
+    const els = ids.split('|').map((id) => document.getElementById(id)).filter(Boolean);
+    if (els.length === 0) return undefined;
+    const visible = new Map();
+    const observer = new window.IntersectionObserver(
+      (entries) => {
+        for (const e of entries) visible.set(e.target.id, e.isIntersecting);
+        // The first section (in page order) whose top band is on screen.
+        const first = els.find((el) => visible.get(el.id));
+        if (first) setActive(first.id);
+      },
+      // A band just under the sticky bars: the section crossing it is "current".
+      { rootMargin: `-${Math.round(landingY()) + 8}px 0px -55% 0px` },
+    );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [ids, top]);
+
+  // Keep the active chip in view on a phone.
+  useEffect(() => {
+    const row = scrollRef.current;
+    const chip = row?.querySelector?.(`[data-jump="${active}"]`);
+    if (row && chip && row.scrollWidth > row.clientWidth) {
+      row.scrollTo?.({ left: Math.max(0, chip.offsetLeft - 24), behavior: 'smooth' });
+    }
+  }, [active]);
+
+  const jump = (id) => {
+    setActive(id);
+    const el = document.getElementById(id);
+    if (!el) return;
+    const y = window.scrollY + el.getBoundingClientRect().top - landingY();
+    if (typeof window.scrollTo === 'function') window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  };
+
+  return (
+    <Box
+      ref={barRef}
+      data-testid="progress-jump-bar"
+      style={{
+        position: 'sticky',
+        top,
+        zIndex: 98,
+        backgroundColor: 'var(--color-bg)',
+        borderBottom: '1px solid var(--color-border)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        padding: '6px 0',
+      }}
+    >
+      <Box
+        ref={scrollRef}
+        component="nav"
+        aria-label="Progress sections"
+        style={{ display: 'flex', gap: 4, overflowX: 'auto', scrollbarWidth: 'none', flex: 1, minWidth: 0 }}
+      >
+        {sections.map((s) => {
+          const on = s.id === active;
+          return (
+            <UnstyledButton
+              key={s.id}
+              data-jump={s.id}
+              aria-current={on ? 'location' : undefined}
+              onClick={() => jump(s.id)}
+              style={{
+                ...mono,
+                fontSize: 11,
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                whiteSpace: 'nowrap',
+                padding: '5px 8px',
+                color: on ? 'var(--tribos-on-ink)' : 'var(--color-text-secondary)',
+                backgroundColor: on ? 'var(--color-ink)' : 'transparent',
+              }}
+            >
+              {s.label}
+            </UnstyledButton>
+          );
+        })}
+      </Box>
+      {aside && <Box style={{ flexShrink: 0 }}>{aside}</Box>}
     </Box>
   );
 }

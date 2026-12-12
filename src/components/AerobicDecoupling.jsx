@@ -13,6 +13,9 @@ import {
 import { StatRow, SubHeading, TONE, kicker, mono, tooltipStyle, useChartColors } from './train/progressUi.jsx';
 import { Check, Heart, Info, TrendUp, Warning } from '@phosphor-icons/react';
 
+/** Rides in the efficiency trend's rolling average. */
+const EF_WINDOW = 7;
+
 /**
  * Aerobic Decoupling Analysis Component
  *
@@ -196,6 +199,13 @@ const AerobicDecoupling = ({ activities, timeRange = 90 }) => {
       };
     }).sort((a, b) => new Date(a.date) - new Date(b.date));
 
+    // The trend line: a trailing mean of the last EF_WINDOW rides. Joining every
+    // ride's EF zigzagged with workout type, which hid the direction.
+    activityData.forEach((d, i) => {
+      const win = activityData.slice(Math.max(0, i - EF_WINDOW + 1), i + 1).map((x) => x.ef).filter((x) => x > 0);
+      d.efAvg = win.length ? Math.round((win.reduce((s, x) => s + x, 0) / win.length) * 100) / 100 : null;
+    });
+
     // Calculate trends
     const recentEFs = activityData.slice(-10).map(a => a.ef);
     const avgEF = recentEFs.reduce((sum, ef) => sum + ef, 0) / recentEFs.length;
@@ -230,8 +240,10 @@ const AerobicDecoupling = ({ activities, timeRange = 90 }) => {
     );
     return (
       <Box style={tooltipStyle} p={8}>
-        <Text size="xs" fw={700} mb={4}>{data.name}</Text>
+        <Text size="xs" fw={700}>{data.name}</Text>
+        <Text size="xs" c="var(--color-text-muted)" mb={4}>{data.formattedDate}</Text>
         {row('EF', data.ef)}
+        {data.efAvg != null && row(`${EF_WINDOW}-ride avg`, data.efAvg)}
         {row('Decoupling', `${data.decoupling}%`)}
         {row('Avg power', `${data.avgPower}W`)}
         {row('Avg HR', `${data.avgHR} bpm`)}
@@ -308,9 +320,25 @@ const AerobicDecoupling = ({ activities, timeRange = 90 }) => {
               <RechartsTooltip content={<CustomTooltip />} />
               {/* Average EF */}
               <ReferenceLine y={analysis.avgEF} stroke={CHART.baseline} strokeDasharray="5 5" />
-              <Line type="monotone" dataKey="ef" stroke={CHART.fitness} strokeWidth={2} dot={{ fill: CHART.fitness, r: 2.5 }} />
+              {/* Each ride as a dot; the line is the rolling trend. */}
+              <Line type="monotone" dataKey="ef" stroke="none" dot={{ fill: CHART.axis, stroke: 'none', r: 3, fillOpacity: 0.55 }} activeDot={{ r: 4, fill: CHART.fitness }} name="Ride EF" isAnimationActive={false} />
+              <Line type="monotone" dataKey="efAvg" stroke={CHART.fitness} strokeWidth={2} dot={false} name={`${EF_WINDOW}-ride average`} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
+          <Group gap="lg" mt={4}>
+            <Group gap={6} wrap="nowrap">
+              <Box style={{ width: 7, height: 7, borderRadius: '50%', background: CHART.axis, opacity: 0.7 }} />
+              <Text style={{ ...mono, fontSize: 10, color: 'var(--color-text-secondary)' }}>One ride</Text>
+            </Group>
+            <Group gap={6} wrap="nowrap">
+              <Box style={{ width: 16, borderTop: `2px solid ${CHART.fitness}` }} />
+              <Text style={{ ...mono, fontSize: 10, color: 'var(--color-text-secondary)' }}>{EF_WINDOW}-ride average</Text>
+            </Group>
+            <Group gap={6} wrap="nowrap">
+              <Box style={{ width: 16, borderTop: `1px dashed ${CHART.baseline}` }} />
+              <Text style={{ ...mono, fontSize: 10, color: 'var(--color-text-secondary)' }}>Recent average</Text>
+            </Group>
+          </Group>
         </Box>
       )}
 

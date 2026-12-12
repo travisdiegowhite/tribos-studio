@@ -17,26 +17,80 @@ import { SubHeading, TONE, kicker, mono, tooltipStyle, useChartColors } from './
  * Displays best power outputs across all durations
  * Compares current period to previous periods
  */
+// Durations on the curve: the FIT parser's measured keys (fitParser.js
+// calculatePowerCurveSummary) plus 90m and 2h, which only the estimate fills.
+const STANDARD_DURATIONS = [
+  { seconds: 5, label: '5s', name: 'Peak Sprint' },
+  { seconds: 10, label: '10s', name: 'Sprint' },
+  { seconds: 30, label: '30s', name: 'Anaerobic' },
+  { seconds: 60, label: '1m', name: '1 Minute' },
+  { seconds: 120, label: '2m', name: '2 Minutes' },
+  { seconds: 300, label: '5m', name: '5 Minutes' },
+  { seconds: 600, label: '10m', name: '10 Minutes' },
+  { seconds: 1200, label: '20m', name: '20 Minutes' },
+  { seconds: 1800, label: '30m', name: '30 Minutes' },
+  { seconds: 3600, label: '60m', name: '60 Minutes' },
+  { seconds: 5400, label: '90m', name: '90 Minutes' },
+  { seconds: 7200, label: '2h', name: '2 Hours' },
+];
+
+/** A ride's measured best for `seconds`, from power_curve_summary ('300s' or '300'). */
+export function measuredBest(activity, seconds) {
+  const pcs = activity?.power_curve_summary;
+  if (!pcs || typeof pcs !== 'object') return null;
+  const v = Number(pcs[`${seconds}s`] ?? pcs[String(seconds)]);
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+export function hasMeasuredCurve(activities) {
+  return (activities || []).some((a) => {
+    const pcs = a?.power_curve_summary;
+    return pcs && typeof pcs === 'object' && Object.keys(pcs).length > 0;
+  });
+}
+
+/**
+ * Best power at each duration across `activities`, as { [seconds]: watts }
+ * (0 = nothing). `realOnly` uses measured bests and nothing else; otherwise
+ * each ride's average/max feeds a simple decay estimate.
+ *
+ * The result is made non-increasing with duration: whoever held X watts for
+ * an hour held at least X for every shorter span, so a longer best is a floor
+ * under every shorter one. Points with no data stay 0 rather than borrowing.
+ */
+export function bestPowerCurve(activities, durations, { realOnly = false } = {}) {
+  const bests = Object.fromEntries(durations.map((d) => [d, 0]));
+  for (const activity of activities || []) {
+    const avgWatts = activity.average_watts || 0;
+    const maxWatts = activity.max_watts || avgWatts * 1.5;
+    const duration = activity.moving_time || 0;
+    for (const seconds of durations) {
+      let watts = 0;
+      if (realOnly) {
+        watts = measuredBest(activity, seconds) || 0;
+      } else if (duration >= seconds && avgWatts > 0) {
+        const factor = Math.pow(seconds / duration, 0.07);
+        watts = avgWatts + (maxWatts - avgWatts) * Math.max(0, 1 - factor);
+      }
+      if (watts > bests[seconds]) bests[seconds] = Math.round(watts);
+    }
+  }
+  const sorted = [...durations].sort((x, y) => x - y);
+  let floor = 0;
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const d = sorted[i];
+    if (bests[d] > 0) {
+      bests[d] = Math.max(bests[d], floor);
+      floor = bests[d];
+    }
+  }
+  return bests;
+}
+
 const PowerDurationCurve = ({ activities, ftp, weight }) => {
   const [timeRange, setTimeRange] = useState('90'); // 42, 90, 365, all
   const CHART = useChartColors();
 
-  // Standard durations to track (in seconds)
-  const STANDARD_DURATIONS = [
-    { seconds: 5, label: '5s', name: 'Peak Sprint' },
-    { seconds: 15, label: '15s', name: 'Sprint' },
-    { seconds: 30, label: '30s', name: 'Anaerobic' },
-    { seconds: 60, label: '1m', name: '1 Minute' },
-    { seconds: 120, label: '2m', name: '2 Minutes' },
-    { seconds: 300, label: '5m', name: '5 Minutes' },
-    { seconds: 480, label: '8m', name: '8 Minutes' },
-    { seconds: 600, label: '10m', name: '10 Minutes' },
-    { seconds: 1200, label: '20m', name: '20 Minutes' },
-    { seconds: 1800, label: '30m', name: '30 Minutes' },
-    { seconds: 3600, label: '60m', name: '60 Minutes' },
-    { seconds: 5400, label: '90m', name: '90 Minutes' },
-    { seconds: 7200, label: '2h', name: '2 Hours' },
-  ];
 
   // Calculate best efforts for each duration
   const powerCurveData = useMemo(() => {
@@ -61,56 +115,17 @@ const PowerDurationCurve = ({ activities, ftp, weight }) => {
       return actDate >= previousCutoff && actDate < cutoffDate && a.average_watts > 0;
     });
 
-    // Calculate best power for each duration.
-    // Prefer real Mean Maximal Power from each activity's power_curve_summary
-    // (same JSONB used by ActivityPowerCurve). Only fall back to the avg/max
-    // decay-model estimate for activities that lack it. `usedRealData` lets the
-    // UI label the curve honestly when nothing real was available.
-    const calculateBestPowers = (activityList) => {
-      const bests = {};
-      let usedRealData = false;
-
-      STANDARD_DURATIONS.forEach(({ seconds }) => {
-        bests[seconds] = 0;
-      });
-
-      activityList.forEach(activity => {
-        const pcs = activity.power_curve_summary;
-        const hasPcs = pcs && typeof pcs === 'object';
-        const avgWatts = activity.average_watts || 0;
-        const maxWatts = activity.max_watts || avgWatts * 1.5;
-        const duration = activity.moving_time || 0;
-
-        STANDARD_DURATIONS.forEach(({ seconds }) => {
-          // 1) Real best effort for this duration, if recorded.
-          const realWatts = hasPcs ? pcs[`${seconds}s`] : null;
-          if (realWatts && realWatts > 0) {
-            usedRealData = true;
-            if (realWatts > bests[seconds]) {
-              bests[seconds] = Math.round(realWatts);
-            }
-            return;
-          }
-
-          // 2) Fallback: estimate via simplified power decay model.
-          if (duration >= seconds) {
-            const factor = Math.pow(seconds / duration, 0.07); // Decay factor
-            const estimatedPower = avgWatts + (maxWatts - avgWatts) * Math.max(0, 1 - factor);
-            if (estimatedPower > bests[seconds]) {
-              bests[seconds] = Math.round(estimatedPower);
-            }
-          }
-        });
-      });
-
-      return { bests, usedRealData };
-    };
-
-    const currentResult = calculateBestPowers(currentActivities);
-    const previousResult = calculateBestPowers(previousActivities);
+    // Measured best efforts (power_curve_summary) when any ride in either
+    // window has them; the avg/max decay estimate only when none do. Mixing
+    // the two drew a curve whose 15s "best" sat under its measured 30s — the
+    // FIT parser never writes 15s, 8m, 90m or 2h, so those were always guesses.
+    const realOnly = hasMeasuredCurve(currentActivities) || hasMeasuredCurve(previousActivities);
+    const durations = STANDARD_DURATIONS.map((d) => d.seconds);
+    const currentResult = { bests: bestPowerCurve(currentActivities, durations, { realOnly }) };
+    const previousResult = { bests: bestPowerCurve(previousActivities, durations, { realOnly }) };
     const currentBests = currentResult.bests;
     const previousBests = previousResult.bests;
-    const usingRealData = currentResult.usedRealData || previousResult.usedRealData;
+    const usingRealData = realOnly;
 
     // Build chart data
     const chartData = STANDARD_DURATIONS.map(({ seconds, label, name }) => {
