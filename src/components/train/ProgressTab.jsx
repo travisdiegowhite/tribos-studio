@@ -15,7 +15,7 @@ import {
   ZonesBlock,
   useProgressSectionsData,
 } from './ProgressSections.jsx';
-import { ProgressSection } from './progressUi.jsx';
+import { ProgressSection, SectionJumpBar } from './progressUi.jsx';
 import TrendsSection from './TrendsSection.jsx';
 import PaceSection from './PaceSection.jsx';
 import { getActivitySport, isPowerSport } from '../../utils/sportType';
@@ -107,23 +107,38 @@ export default function ProgressTab({
   const hasStrava = activities?.some((a) => a.provider === 'strava');
   const hasGarmin = activities?.some((a) => a.provider === 'garmin');
 
+  // The section bar's links, in page order, for the sections this view shows.
+  const jumpLinks = [
+    { id: 'progress-fitness', label: 'Fitness' },
+    { id: 'progress-year', label: 'This year' },
+    { id: 'progress-zones', label: 'Zones' },
+    showPace && { id: 'progress-pace', label: 'Pace' },
+    showPower && { id: 'progress-power', label: 'Power' },
+    { id: 'progress-health', label: 'Health' },
+    { id: 'progress-history', label: 'History' },
+    { id: 'progress-segments', label: 'Segments' },
+  ].filter(Boolean);
+
   return (
     <Stack gap={40}>
-      {isHybrid && (
-        <Group justify="flex-end" mb={-24}>
-          <SegmentedControl
-            data-testid="progress-sport-filter"
-            size="xs"
-            radius={0}
-            value={sport}
-            onChange={changeSport}
-            data={SPORT_OPTIONS}
-            styles={{ label: { fontFamily: 'var(--font-mono)' } }}
-          />
-        </Group>
-      )}
+      <SectionJumpBar
+        sections={jumpLinks}
+        aside={
+          isHybrid ? (
+            <SegmentedControl
+              data-testid="progress-sport-filter"
+              size="xs"
+              radius={0}
+              value={sport}
+              onChange={changeSport}
+              data={SPORT_OPTIONS}
+              styles={{ label: { fontFamily: 'var(--font-mono)' } }}
+            />
+          ) : null
+        }
+      />
 
-      <ProgressSection title="Fitness">
+      <ProgressSection id="progress-fitness" title="Fitness">
         <TrendsSection
           dailyTSSData={dailyTSSData}
           fitnessForecast={fitnessForecast}
@@ -139,7 +154,7 @@ export default function ProgressTab({
         />
       </ProgressSection>
 
-      <ProgressSection title="This year">
+      <ProgressSection id="progress-year" title="This year">
         <Stack gap="lg">
           <ProgressDataStatus data={sections} />
           <YearBlock data={sections} />
@@ -152,7 +167,7 @@ export default function ProgressTab({
         </Stack>
       </ProgressSection>
 
-      <ProgressSection title="Zones">
+      <ProgressSection id="progress-zones" title="Zones">
         <Stack gap="lg">
           <ZonesBlock data={sections} />
           <KeyTrendsBlock data={sections} />
@@ -160,29 +175,29 @@ export default function ProgressTab({
       </ProgressSection>
 
       {showPace && (
-        <ProgressSection title="Pace">
+        <ProgressSection id="progress-pace" title="Pace">
           {!sections.loading && <PaceSection activities={sections.activities} isImperial={isImperial} />}
         </ProgressSection>
       )}
 
       {showPower && (
-        <ProgressSection title="Power">
+        <ProgressSection id="progress-power" title="Power">
           <PowerSection ftp={ftp} powerZones={powerZones} navigate={navigate} activities={powerActivities} weight={weight} />
         </ProgressSection>
       )}
 
-      <ProgressSection title="Health & durability">
+      <ProgressSection id="progress-health" title="Health & durability">
         <Stack gap="xl">
           <HealthTrendsChart data={healthHistory} onOpenCheckIn={onOpenCheckIn} />
           {showPower && <AerobicDecoupling activities={powerActivities} timeRange={90} />}
         </Stack>
       </ProgressSection>
 
-      <ProgressSection title="History">
+      <ProgressSection id="progress-history" title="History">
         <HistoricalInsights userId={userId} activities={shown} ftp={ftp} />
       </ProgressSection>
 
-      <ProgressSection title="Segments">
+      <ProgressSection id="progress-segments" title="Segments">
         <SegmentsBlock data={sections} />
       </ProgressSection>
 

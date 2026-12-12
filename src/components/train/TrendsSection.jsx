@@ -132,7 +132,7 @@ const TrendsSection = React.memo(function TrendsSection({
 
       {/* Ramp rate: the tab's one moment, only when it has something to say */}
       {dailyTSSData.length > 14 && (
-        <RampRateAlert dailyTSSData={dailyTSSData} currentCTL={trainingMetrics.ctl} showDetails={true} />
+        <RampRateAlert dailyTSSData={dailyTSSData} currentCTL={trainingMetrics.ctl} showDetails={true} showStats={false} />
       )}
 
       <StatRow stats={stats} />

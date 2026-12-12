@@ -642,6 +642,7 @@ function TrainingDashboard() {
         const sport = getSportTypeForActivity(a);
         const load = Math.min(estimateActivityTSS(a, ftp) || 0, 500);
         const bucket = acc.bySport[sport] ?? emptySport();
+        const key = activityDateKey(a);
         return {
           totalDistance: acc.totalDistance + (a.distance || 0),
           totalTime: acc.totalTime + (a.moving_time || 0),
@@ -661,9 +662,11 @@ function TrainingDashboard() {
               count: bucket.count + 1,
             },
           },
+          // Load per day (date key), for the week strip's done bars.
+          byDay: { ...acc.byDay, [key]: (acc.byDay[key] || 0) + load },
         };
       },
-      { totalDistance: 0, totalTime: 0, totalTSS: 0, rideCount: 0, runCount: 0, otherCount: 0, activityCount: 0, bySport: {} }
+      { totalDistance: 0, totalTime: 0, totalTSS: 0, rideCount: 0, runCount: 0, otherCount: 0, activityCount: 0, bySport: {}, byDay: {} }
     );
   }, [visibleActivities, ftp]);
 

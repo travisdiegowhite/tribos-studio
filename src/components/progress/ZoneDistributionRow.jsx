@@ -16,6 +16,8 @@ const ZONE_NAMES = {
 function ZoneDistributionRow({
   zones,
   totalTime,
+  // Zone number → caps name, for scales whose names differ (run HR zones).
+  names = ZONE_NAMES,
   emptyText = 'No zone data available. Ride with a power meter to see your distribution.',
 }) {
   // On a phone the name column (80px of letter-spaced caps) left the bar
@@ -44,7 +46,7 @@ function ZoneDistributionRow({
     <Stack gap={8}>
       {zones.filter(z => z.zone >= 1 && z.zone <= 6).map((zone) => {
         const color = getRouteZoneColor(zone.zone);
-        const name = ZONE_NAMES[zone.zone] || `Z${zone.zone}`;
+        const name = names[zone.zone] || ZONE_NAMES[zone.zone] || `Z${zone.zone}`;
         const barWidth = maxPercent > 0 ? (zone.percentage / maxPercent) * 100 : 0;
 
         const zoneDescription = TRAINING_ZONES[zone.zone]?.description;

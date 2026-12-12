@@ -70,14 +70,14 @@ describe('ProgressTab sport filter (multisport phase 4)', () => {
     renderTab([ride(1), ride(3)]);
     expect(screen.queryByTestId('progress-sport-filter')).toBeNull();
     expect(screen.getByTestId('power')).toBeTruthy();
-    expect(screen.queryByText('Pace')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Pace' })).toBeNull();
   });
 
   it('a hybrid athlete gets All / Ride / Run; Power never counts a footpod run', () => {
     renderTab([ride(1), run(2)]);
     expect(screen.getByTestId('progress-sport-filter')).toBeTruthy();
     expect(screen.getByTestId('power').textContent).toBe('1');
-    expect(screen.getByText('Pace')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Pace' })).toBeTruthy();
   });
 
   it('Run hides Power, shows Pace, and filters the sections', () => {
@@ -100,6 +100,24 @@ describe('ProgressTab sport filter (multisport phase 4)', () => {
   it('Pace best efforts tag whole-run results', () => {
     renderTab([run(1)]);
     expect(screen.getByTestId('pace-source-5k').textContent).toBe('Whole run');
+  });
+});
+
+describe('ProgressTab section bar', () => {
+  it('links every section the view shows, in page order', () => {
+    renderTab([ride(1), run(2)]);
+    const bar = screen.getByRole('navigation', { name: 'Progress sections' });
+    const labels = [...bar.querySelectorAll('button')].map((b) => b.textContent);
+    expect(labels).toEqual(['Fitness', 'This year', 'Zones', 'Pace', 'Power', 'Health', 'History', 'Segments']);
+    for (const b of bar.querySelectorAll('button')) {
+      expect(document.getElementById(b.getAttribute('data-jump'))).toBeTruthy();
+    }
+  });
+
+  it('drops Power from the bar on the run view', () => {
+    renderTab([run(1), run(4)]);
+    const bar = screen.getByRole('navigation', { name: 'Progress sections' });
+    expect(bar.textContent).not.toMatch(/Power/);
   });
 });
 

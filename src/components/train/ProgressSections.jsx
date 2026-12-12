@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Box, Button, SegmentedControl, Skeleton, Text } from '@mantine/core';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Box, Button, Group, SegmentedControl, Skeleton, Text } from '@mantine/core';
 import { SubHeading, mono } from './progressUi.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { supabase } from '../../lib/supabase';
 import { formatDistance, formatElevation } from '../../utils/units';
 import { interpretTSB } from '../../utils/trainingPlans';
-import { computeWeeklySnapshots } from '../../utils/computeFitnessSnapshots';
+import { computeWeeklySnapshots, estimateActivityTSS } from '../../utils/computeFitnessSnapshots';
 import { buildAthleteMetrics } from '../../views/today/athleteMetrics';
 import { formatLocalDate } from '../../utils/dateUtils';
 import { translateCTL, translateTSB } from '../../lib/fitness/translate';
@@ -17,7 +17,7 @@ import { resolveRunProfile } from '../../../api/utils/runLoad.js';
 import { useRunThresholds } from '../../hooks/useRunThresholds';
 import ZoneDistributionRow from '../progress/ZoneDistributionRow.jsx';
 import TrendInsightRow from '../progress/TrendInsightRow.jsx';
-import YearToDateStats from '../progress/YearToDateStats.jsx';
+import YearVolume from '../progress/YearVolume.jsx';
 import SegmentIntelligence from '../progress/SegmentIntelligence.jsx';
 
 // Zone allocation based on average power zone
@@ -41,15 +41,20 @@ const ZONE_DISTRIBUTIONS = {
   6: { 2: 0.20, 3: 0.10, 4: 0.15, 5: 0.30, 6: 0.25 },
 };
 
-/** Estimated time in zone: each activity's time spread around its own zone. */
-function spreadZoneTimes(items) {
-  const zoneTimes = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+/**
+ * Estimated time in zone: each activity's time spread around its own zone.
+ * `maxZone` caps the scale (run HR zones stop at 5); share that would land
+ * above it folds into the top zone.
+ */
+export function spreadZoneTimes(items, maxZone = 6) {
+  const zoneTimes = {};
+  for (let z = 1; z <= maxZone; z++) zoneTimes[z] = 0;
   let totalTime = 0;
   for (const { duration, zone } of items) {
     totalTime += duration;
-    const dist = ZONE_DISTRIBUTIONS[zone] || ZONE_DISTRIBUTIONS[2];
+    const dist = ZONE_DISTRIBUTIONS[Math.min(zone, 6)] || ZONE_DISTRIBUTIONS[2];
     Object.entries(dist).forEach(([z, pct]) => {
-      zoneTimes[parseInt(z)] += duration * pct;
+      zoneTimes[Math.min(parseInt(z), maxZone)] += duration * pct;
     });
   }
   if (totalTime === 0) return { zones: [], totalTime: 0 };
@@ -62,18 +67,16 @@ function spreadZoneTimes(items) {
   return { zones, totalTime };
 }
 
+/** Easy (Z1–2), moderate (Z3) and hard (Z4 and up) shares of zone time, in percent. */
+export function intensitySplit(zones) {
+  const pct = (pred) => (zones || []).filter((z) => pred(z.zone)).reduce((s, z) => s + (z.percentage || 0), 0);
+  return { easy: pct((z) => z <= 2), moderate: pct((z) => z === 3), hard: pct((z) => z >= 4) };
+}
+
 /** Does an activity belong under the Progress sport filter? */
 export function matchesSportFilter(activity, sport) {
   if (!sport || sport === 'all') return true;
   return getActivitySport(activity) === sport;
-}
-
-function formatTimeFromSeconds(seconds) {
-  if (!seconds) return '0h';
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${minutes}m`;
 }
 
 function formatHoursMinutes(seconds) {
@@ -271,6 +274,7 @@ export function useProgressSectionsData(sport = 'all', shared = null) {
         duration: a.moving_time || 0,
         zone: zoneFor(LTHR_ZONE_DEFS, a.average_heartrate, lthr)?.zone ?? 2,
       })),
+      LTHR_ZONE_DEFS.length,
     );
 
     // The single-sport view, and the ride row of "All", keep the old shape.
@@ -416,23 +420,14 @@ export function useProgressSectionsData(sport = 'all', shared = null) {
     return insights;
   }, [trainingMetrics, activities, zoneData, loadSplit, sport]);
 
-  // Calculate YTD stats
-  const ytdStats = useMemo(() => {
-    const yearStart = new Date(new Date().getFullYear(), 0, 1);
-    const ytd = activities.filter(a => new Date(a.start_date) >= yearStart);
-
-    return {
-      // `totalRides` counts every activity under the filter; the label follows the sport.
-      totalRides: ytd.length,
-      sport,
-      totalDistance: ytd.reduce((s, a) => s + (a.distance_meters || a.distance || 0), 0),
-      totalElevation: ytd.reduce((s, a) => s + (a.elevation_gain_meters || a.total_elevation_gain || 0), 0),
-      totalTime: ytd.reduce((s, a) => s + (a.moving_time || 0), 0),
-    };
-  }, [activities, sport]);
+  // One activity's stress for the volume charts: the same capped estimate the
+  // week row and the coach context use.
+  const loadOf = useCallback((a) => Math.min(estimateActivityTSS(a, ftp) || 0, 500), [ftp]);
 
   return {
     sport,
+    isImperial,
+    loadOf,
     // Every activity of the filtered sport, with streams (select '*'), for
     // the Pace section's best efforts.
     activities,
@@ -447,7 +442,6 @@ export function useProgressSectionsData(sport = 'all', shared = null) {
     zoneTimeFilter,
     setZoneTimeFilter,
     trendInsights,
-    ytdStats,
     segments,
     segmentsLoading,
     formatDist,
@@ -473,9 +467,50 @@ export function ProgressDataStatus({ data }) {
 
 const ready = (data) => !data.loading && !data.loadError && !data.empty;
 
+const RUN_ZONE_NAMES = Object.fromEntries(LTHR_ZONE_DEFS.map((d) => [d.zone, d.name.toUpperCase()]));
+
+/**
+ * One 100% bar: easy / moderate / hard. The quickest read of how a block of
+ * training was spread, before the per-zone rows.
+ */
+export function IntensitySplitBar({ zones, label }) {
+  const split = intensitySplit(zones);
+  const parts = [
+    { key: 'easy', name: 'Easy', sub: 'Z1–2', value: split.easy, fill: 'var(--chart-bar)' },
+    { key: 'moderate', name: 'Moderate', sub: 'Z3', value: split.moderate, fill: 'var(--color-highlight)' },
+    { key: 'hard', name: 'Hard', sub: 'Z4+', value: split.hard, fill: 'var(--color-signal)' },
+  ];
+  if (!zones || zones.length === 0) return null;
+  return (
+    <Box mb={12} data-testid="intensity-split">
+      {label && (
+        <Text style={{ ...mono, fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>{label}</Text>
+      )}
+      <Box style={{ display: 'flex', height: 14, gap: 2 }} role="img" aria-label={parts.map((p) => `${p.name} ${Math.round(p.value)}%`).join(', ')}>
+        {parts.map((p) =>
+          p.value > 0 ? <Box key={p.key} style={{ width: `${p.value}%`, backgroundColor: p.fill, minWidth: 3 }} /> : null,
+        )}
+      </Box>
+      <Group gap="lg" mt={6} wrap="wrap">
+        {parts.map((p) => (
+          <Group key={p.key} gap={6} wrap="nowrap">
+            <Box style={{ width: 8, height: 8, backgroundColor: p.fill }} />
+            <Text style={{ ...mono, fontSize: 12, color: 'var(--color-text-primary)' }}>
+              {p.name} <b>{Math.round(p.value)}%</b>
+            </Text>
+            <Text style={{ ...mono, fontSize: 10, color: 'var(--color-text-muted)' }}>{p.sub}</Text>
+          </Group>
+        ))}
+      </Group>
+    </Box>
+  );
+}
+
 /** Zone distribution with the 7/30/90-day toggle. */
 export function ZonesBlock({ data }) {
   if (!ready(data)) return null;
+  const both = data.sport === 'all' && data.zoneData.runs?.zones.length > 0;
+  const runsOnly = data.sport === 'running';
   return (
     <Box>
       <SubHeading
@@ -492,31 +527,32 @@ export function ZonesBlock({ data }) {
       >
         Zone distribution
       </SubHeading>
-      {data.sport === 'all' && data.zoneData.runs?.zones.length > 0 ? (
+      <Text size="xs" c="var(--color-text-muted)" mb={10}>
+        Estimated from each {runsOnly ? "run's average heart rate" : both ? "ride's average power and each run's average heart rate" : "ride's average power"}, spread around its zone.
+      </Text>
+      {both ? (
         <>
-          <Text style={{ ...mono, fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', margin: '4px 0 6px' }}>
-            Rides · by power
-          </Text>
+          <IntensitySplitBar zones={data.zoneData.rides.zones} label="Rides · by power" />
           <ZoneDistributionRow
             zones={data.zoneData.rides.zones}
             totalTime={data.zoneData.rides.totalTime}
             emptyText="No rides with power in this window."
           />
-          <Text style={{ ...mono, fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', margin: '14px 0 6px' }}>
-            Runs · by heart rate
-          </Text>
-          <ZoneDistributionRow zones={data.zoneData.runs.zones} totalTime={data.zoneData.runs.totalTime} />
+          <Box mt={20}>
+            <IntensitySplitBar zones={data.zoneData.runs.zones} label="Runs · by heart rate" />
+          </Box>
+          <ZoneDistributionRow zones={data.zoneData.runs.zones} totalTime={data.zoneData.runs.totalTime} names={RUN_ZONE_NAMES} />
         </>
       ) : (
-        <ZoneDistributionRow
-          zones={data.zoneData.zones}
-          totalTime={data.zoneData.totalTime}
-          emptyText={
-            data.sport === 'running'
-              ? 'No zone data yet. Runs recorded with heart rate fill this in.'
-              : undefined
-          }
-        />
+        <>
+          <IntensitySplitBar zones={data.zoneData.zones} />
+          <ZoneDistributionRow
+            zones={data.zoneData.zones}
+            totalTime={data.zoneData.totalTime}
+            names={runsOnly ? RUN_ZONE_NAMES : undefined}
+            emptyText={runsOnly ? 'No zone data yet. Runs recorded with heart rate fill this in.' : undefined}
+          />
+        </>
       )}
     </Box>
   );
@@ -537,15 +573,7 @@ export function KeyTrendsBlock({ data }) {
 
 export function YearBlock({ data }) {
   if (!ready(data)) return null;
-  return (
-    <YearToDateStats
-      ytdStats={data.ytdStats}
-      formatDist={data.formatDist}
-      formatElev={data.formatElev}
-      formatTime={formatTimeFromSeconds}
-      loading={data.loading}
-    />
-  );
+  return <YearVolume activities={data.activities} loadOf={data.loadOf} isImperial={data.isImperial} sport={data.sport} />;
 }
 
 export function SegmentsBlock({ data }) {
