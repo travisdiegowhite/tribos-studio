@@ -1,104 +1,85 @@
-import React, { useMemo } from 'react';
-import { Box, Group, Text } from '@mantine/core';
+import { useMemo } from 'react';
+import { Box, Group, Stack, Text } from '@mantine/core';
 import HandTick from './ui/HandTick.jsx';
 import { StatRow, SubHeading, kicker, mono } from './train/progressUi.jsx';
-import { Lightning, Mountains, Path } from '@phosphor-icons/react';
 
 /**
- * Personal Records Card
- * Shows recent personal records and lifetime bests
+ * Records for one sport: lifetime bests, and the ones set in the last 30 days.
+ * Exported for tests.
  */
-const PersonalRecordsCard = ({ rides = [], formatDistance, formatElevation, noun = 'ride' }) => {
-  // 'run' relabels the card and drops the power record (multisport phase 4).
-  const isRun = noun === 'run';
-  const Noun = isRun ? 'Run' : 'Ride';
-  const records = useMemo(() => {
-    if (!rides || rides.length === 0) return null;
+export function computeRecords(items, { isRun = false, formatDistance, formatElevation, now = new Date() } = {}) {
+  if (!items || items.length === 0) return null;
+  const Noun = isRun ? 'run' : 'ride';
 
-    // Calculate PRs from rides (supports both activities and routes table formats)
-    const getDistance = (r) => r.distance_km || (r.distance ? r.distance / 1000 : 0);
-    const getElevation = (r) => r.elevation_gain_m || r.total_elevation_gain || 0;
-    const getDuration = (r) => r.duration_seconds || r.moving_time || r.elapsed_time || 0;
-    const getPower = (r) => r.average_watts || 0;
-    const getTSS = (r) => r.training_stress_score || 0;
-    const getDate = (r) => r.recorded_at || r.start_date || r.created_at;
+  // Supports both activities and routes table formats.
+  const getDistance = (r) => r.distance_km || (r.distance ? r.distance / 1000 : 0);
+  const getElevation = (r) => r.elevation_gain_m || r.total_elevation_gain || 0;
+  const getDuration = (r) => r.duration_seconds || r.moving_time || r.elapsed_time || 0;
+  const getPower = (r) => r.average_watts || 0;
+  const getDate = (r) => r.recorded_at || r.start_date || r.created_at;
+  const top = (list, get) => [...list].filter((r) => get(r) > 0).sort((a, b) => get(b) - get(a))[0];
 
-    const longestRide = [...rides].sort((a, b) => getDistance(b) - getDistance(a))[0];
-    const mostElevation = [...rides].filter(r => getElevation(r) > 0).sort((a, b) => getElevation(b) - getElevation(a))[0];
-    const highestPower = isRun ? null : [...rides].filter(r => getPower(r) > 0).sort((a, b) => getPower(b) - getPower(a))[0];
-    const longestDuration = [...rides].filter(r => getDuration(r) > 0).sort((a, b) => getDuration(b) - getDuration(a))[0];
+  const longest = top(items, getDistance);
+  const mostElevation = top(items, getElevation);
+  // Runs have no power record (multisport phase 4).
+  const highestPower = isRun ? null : top(items, getPower);
+  const longestDuration = top(items, getDuration);
 
-    // Check for recent PRs (last 30 days)
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  const since = new Date(now);
+  since.setDate(since.getDate() - 30);
+  const recent = (r) => r && new Date(getDate(r)) >= since;
 
-    const recentPRs = [];
+  const recentPRs = [];
+  if (recent(longest)) recentPRs.push({ type: `Longest ${Noun}`, value: formatDistance(getDistance(longest)) });
+  if (recent(mostElevation)) recentPRs.push({ type: 'Most climbing', value: formatElevation(getElevation(mostElevation)) });
+  if (recent(highestPower)) recentPRs.push({ type: 'Highest avg power', value: `${Math.round(getPower(highestPower))}W` });
 
-    if (longestRide && getDistance(longestRide) > 0) {
-      const rideDate = new Date(getDate(longestRide));
-      if (rideDate >= thirtyDaysAgo) {
-        recentPRs.push({
-          type: `Longest ${Noun}`,
-          value: formatDistance(getDistance(longestRide)),
-          icon: Path,
-        });
-      }
-    }
+  const lifetime = [
+    longest && { label: `Longest ${Noun}`, value: formatDistance(getDistance(longest)) },
+    mostElevation && { label: 'Most climbing', value: formatElevation(getElevation(mostElevation)) },
+    highestPower && { label: 'Avg power PR', value: `${Math.round(getPower(highestPower))}W` },
+    longestDuration && { label: 'Longest duration', value: formatDuration(getDuration(longestDuration)) },
+  ].filter(Boolean);
 
-    if (mostElevation) {
-      const rideDate = new Date(getDate(mostElevation));
-      if (rideDate >= thirtyDaysAgo) {
-        recentPRs.push({
-          type: 'Most Climbing',
-          value: formatElevation(getElevation(mostElevation)),
-          icon: Mountains,
-        });
-      }
-    }
+  return { recentPRs, lifetime };
+}
 
-    if (highestPower) {
-      const rideDate = new Date(getDate(highestPower));
-      if (rideDate >= thirtyDaysAgo) {
-        recentPRs.push({
-          type: 'Highest Avg Power',
-          value: `${Math.round(getPower(highestPower))}W`,
-          icon: Lightning,
-        });
-      }
-    }
+/**
+ * Personal Records Card: one card for every sport the athlete does.
+ * Rides and runs used to be two cards both titled "Personal records";
+ * now each sport is a group under one heading.
+ */
+const PersonalRecordsCard = ({ rides = [], runs = [], formatDistance, formatElevation }) => {
+  const groups = useMemo(() => {
+    const opts = { formatDistance, formatElevation };
+    return [
+      { key: 'ride', label: 'Rides', records: computeRecords(rides, { ...opts, isRun: false }) },
+      { key: 'run', label: 'Runs', records: computeRecords(runs, { ...opts, isRun: true }) },
+    ].filter((g) => g.records);
+  }, [rides, runs, formatDistance, formatElevation]);
 
-    return {
-      longestRide: longestRide ? formatDistance(getDistance(longestRide)) : null,
-      mostElevation: mostElevation ? formatElevation(getElevation(mostElevation)) : null,
-      highestPower: highestPower ? `${Math.round(getPower(highestPower))}W` : null,
-      longestDuration: longestDuration ? formatDuration(getDuration(longestDuration)) : null,
-      recentPRs
-    };
-  }, [rides, formatDistance, formatElevation, isRun, Noun]);
-
-  if (!records) {
+  if (groups.length === 0) {
     return (
-      <Box>
+      <Box data-testid="personal-records">
         <SubHeading>Personal records</SubHeading>
-        <Text size="sm" c="var(--color-text-secondary)">Complete some {isRun ? 'runs' : 'rides'} to see your PRs.</Text>
+        <Text size="sm" c="var(--color-text-secondary)">Complete some activities to see your PRs.</Text>
       </Box>
     );
   }
 
-  const lifetime = [
-    records.longestRide && { label: `Longest ${noun}`, value: records.longestRide },
-    records.mostElevation && { label: 'Most climbing', value: records.mostElevation },
-    records.highestPower && { label: 'Avg power PR', value: records.highestPower },
-    records.longestDuration && { label: 'Longest duration', value: records.longestDuration },
-  ].filter(Boolean);
+  // With one sport the card reads as before; with two, each line says which.
+  const both = groups.length > 1;
+  const recentPRs = groups.flatMap((g) =>
+    g.records.recentPRs.map((pr) => ({ ...pr, sport: g.key === 'run' ? 'Run' : 'Ride' })),
+  );
 
   return (
-    <Box>
+    <Box data-testid="personal-records">
       <SubHeading
         aside={
-          records.recentPRs.length > 0 ? (
+          recentPRs.length > 0 ? (
             <Text style={{ ...mono, fontSize: 12, color: 'var(--color-signal-text)' }}>
-              {records.recentPRs.length} new PR{records.recentPRs.length > 1 ? 's' : ''} this month
+              {recentPRs.length} new PR{recentPRs.length > 1 ? 's' : ''} this month
             </Text>
           ) : null
         }
@@ -106,13 +87,15 @@ const PersonalRecordsCard = ({ rides = [], formatDistance, formatElevation, noun
         Personal records
       </SubHeading>
 
-      {records.recentPRs.length > 0 ? (
+      {recentPRs.length > 0 ? (
         <Box mb="sm" style={{ borderTop: '1px solid var(--color-border)' }}>
-          {records.recentPRs.slice(0, 3).map((pr, index) => (
-            <Group key={index} justify="space-between" wrap="nowrap" style={{ borderBottom: '1px solid var(--color-border)', padding: '6px 0' }}>
+          {recentPRs.slice(0, 4).map((pr) => (
+            <Group key={`${pr.sport}-${pr.type}`} justify="space-between" wrap="nowrap" style={{ borderBottom: '1px solid var(--color-border)', padding: '6px 0' }}>
               <Group gap="xs" wrap="nowrap">
                 <HandTick size={16} title="New this month" />
-                <Text size="sm" fw={600}>{pr.type}</Text>
+                <Text size="sm" fw={600}>
+                  {both && !/ride|run/i.test(pr.type) ? `${pr.sport} · ${pr.type.toLowerCase()}` : pr.type}
+                </Text>
               </Group>
               <Text style={{ ...mono, fontSize: 14, fontWeight: 700 }}>{pr.value}</Text>
             </Group>
@@ -124,14 +107,18 @@ const PersonalRecordsCard = ({ rides = [], formatDistance, formatElevation, noun
         </Text>
       )}
 
-      {lifetime.length > 0 && (
-        <>
-          <Text style={kicker} mb={4}>
-            Lifetime bests
-          </Text>
-          <StatRow stats={lifetime} minWidth={120} />
-        </>
-      )}
+      <Stack gap="sm">
+        {groups.map((g) =>
+          g.records.lifetime.length > 0 ? (
+            <Box key={g.key} data-testid={`personal-records-${g.key}`}>
+              <Text style={kicker} mb={4}>
+                {both ? `${g.label} · lifetime bests` : 'Lifetime bests'}
+              </Text>
+              <StatRow stats={g.records.lifetime} minWidth={120} />
+            </Box>
+          ) : null,
+        )}
+      </Stack>
     </Box>
   );
 };
