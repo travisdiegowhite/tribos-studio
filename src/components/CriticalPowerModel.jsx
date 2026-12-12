@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { BatteryMedium } from '@phosphor-icons/react';
 import { StatRow, SubHeading, mono, tooltipStyle, useChartColors } from './train/progressUi.jsx';
+import { measuredPower } from '../utils/riderType';
 
 /**
  * Critical Power Model Component
@@ -158,46 +159,63 @@ export function predictDurationForPower(cp, wPrime, power) {
 }
 
 /**
+ * Durations the CP fit uses: the same 1, 5, 10 and 20 min bests as the
+ * coach's workout designer (`criticalPowerFromBests` in
+ * api/utils/athleteDesignInputs.js), so the page and the coach agree.
+ */
+export const CP_FIT_DURATIONS = [60, 300, 600, 1200];
+/** Look back this far for bests first, then further if there aren't enough. */
+export const CP_WINDOWS_DAYS = [90, 365];
+
+/** Best measured power at each CP fit duration, from rides in the last `days`. */
+export function cpBestEfforts(activities, days, now = Date.now()) {
+  const since = now - days * 86400000;
+  const bests = {};
+  for (const a of activities || []) {
+    const when = new Date(a.start_date || a.recorded_at || 0).getTime();
+    if (!(when >= since)) continue;
+    for (const d of CP_FIT_DURATIONS) {
+      const v = measuredPower(a, d);
+      if (v && (!bests[d] || v > bests[d])) bests[d] = Math.round(v);
+    }
+  }
+  return bests;
+}
+
+/** Enough to fit: three durations, as on the server. */
+export function cpFitReady(bests) {
+  return Object.keys(bests).length >= 3;
+}
+
+/**
+ * The model shown: a fit on measured 1-20 min bests from the last 90 days
+ * (the coach's window), else the last year, else an estimate from FTP.
+ *
+ * It used to fit 3-60 min efforts guessed from each ride's average and max
+ * power. Those guesses sit well under real bests and the 60 min point pulls
+ * the line flat, so CP read ~80% of FTP for riders whose true CP is ~95%.
+ */
+export function cpModelFor(activities, ftp, now = Date.now()) {
+  for (const days of CP_WINDOWS_DAYS) {
+    const bests = cpBestEfforts(activities, days, now);
+    if (!cpFitReady(bests)) continue;
+    const fit = estimateCPandWPrime(bests, null);
+    if (fit) return { ...fit, windowDays: days, efforts: bests };
+  }
+  return estimateCPandWPrime(null, ftp);
+}
+
+/**
  * Critical Power Model Display Component
  */
 const CriticalPowerModel = ({ activities, ftp, weight }) => {
   const [viewMode, setViewMode] = useState('overview'); // 'overview' or 'predictions'
   const CHART = useChartColors();
 
-  // Extract best efforts from activities
-  const cpModel = useMemo(() => {
-    if (!activities || activities.length === 0) return null;
-
-    const bestEfforts = {};
-    const standardDurations = [180, 300, 480, 600, 720, 1200, 1800, 3600];
-
-    // Find activities with power data
-    const powerActivities = activities.filter(a => a.average_watts > 0);
-
-    if (powerActivities.length === 0) return null;
-
-    // Estimate best efforts from each activity
-    // Note: This is simplified - with power stream data we'd extract actual bests
-    powerActivities.forEach(activity => {
-      const avgPower = activity.average_watts;
-      const maxPower = activity.max_watts || avgPower * 1.5;
-      const duration = activity.moving_time || 0;
-
-      standardDurations.forEach(d => {
-        if (duration >= d) {
-          // Estimate power at this duration using decay model
-          const factor = Math.pow(d / Math.max(duration, 1), 0.07);
-          const estimatedPower = avgPower + (maxPower - avgPower) * Math.max(0, 1 - factor);
-
-          if (!bestEfforts[d] || estimatedPower > bestEfforts[d]) {
-            bestEfforts[d] = Math.round(estimatedPower);
-          }
-        }
-      });
-    });
-
-    return estimateCPandWPrime(bestEfforts, ftp);
-  }, [activities, ftp]);
+  const cpModel = useMemo(
+    () => (activities && activities.length > 0 ? cpModelFor(activities, ftp) : null),
+    [activities, ftp],
+  );
 
   // Generate power-duration curve data
   const powerDurationData = useMemo(() => {
@@ -295,7 +313,7 @@ const CriticalPowerModel = ({ activities, ftp, weight }) => {
       >
         Critical power
         {cpModel.model === 'estimated' && (
-          <Tooltip label="Estimated from FTP - actual values may differ">
+          <Tooltip multiline w={260} label="Estimated from your FTP. Rides with power-meter data (best 1, 5, 10 and 20 minute efforts) give a measured model.">
             <Text component="span" style={{ ...mono, fontSize: 11, fontWeight: 400, color: 'var(--color-text-muted)', marginLeft: 8, textTransform: 'none' }}>
               estimated
             </Text>
@@ -308,6 +326,13 @@ const CriticalPowerModel = ({ activities, ftp, weight }) => {
         Critical Power (CP) is the hardest pace you can hold for a long effort. Above
         it you drain a small &quot;sprint battery&quot; (W&prime;) that recharges when you ease off.
       </Text>
+
+      {cpModel.model === 'calculated' && (
+        <Text data-testid="cp-basis" style={{ ...mono, fontSize: 11, color: 'var(--color-text-muted)' }} mb="xs">
+          Fit to your best {Object.keys(cpModel.efforts).map((d) => `${d / 60}`).join(', ')} min efforts, last{' '}
+          {cpModel.windowDays === 365 ? 'year' : `${cpModel.windowDays} days`}
+        </Text>
+      )}
 
       <StatRow
         minWidth={130}

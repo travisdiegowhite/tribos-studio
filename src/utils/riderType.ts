@@ -61,7 +61,8 @@ export function powerPercentile(
   return 99;
 }
 
-function measured(activity: any, seconds: number): number | null {
+/** An activity's measured best power at a duration, from its stored power curve. */
+export function measuredPower(activity: any, seconds: number): number | null {
   const pcs = activity?.power_curve_summary;
   if (!pcs || typeof pcs !== 'object') return null;
   const v = Number(pcs[`${seconds}s`] ?? pcs[String(seconds)]);
@@ -76,7 +77,7 @@ export function bestPowerProfile(activities: any[] | null | undefined, ftp?: num
   const profile: PowerProfile = {};
   for (const a of activities || []) {
     for (const d of PROFILE_DURATIONS) {
-      const v = measured(a, d);
+      const v = measuredPower(a, d);
       if (v && (!profile[d] || v > (profile[d] as number))) profile[d] = Math.round(v);
     }
   }

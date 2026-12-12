@@ -37,6 +37,7 @@ import { computeWeeklySnapshots, overlayServerLoadOnWeeklySnapshots } from '../u
 import { getISOWeek, getISOWeekYear } from '../utils/isoWeek';
 import { selectTimeTicks } from '../utils/timeAxisTicks';
 import { parseLocalDate } from '../utils/dateUtils';
+import { peakFitnessPeriods, periodEnd, periodLabel } from '../utils/peakFitnessPeriods';
 import { useIsMobile } from '../hooks/useIsMobile';
 
 /**
@@ -322,28 +323,15 @@ function FitnessProgressionChart({ snapshots }) {
  * Peak Fitness Timeline
  */
 function PeakFitnessCard({ snapshots }) {
-  const peaks = useMemo(() => {
-    if (!snapshots || snapshots.length === 0) return [];
-
-    return snapshots
-      .slice()
-      .sort((a, b) => b.ctl - a.ctl)
-      .slice(0, 5)
-      .map(s => ({
-        week: s.snapshot_week,
-        ctl: s.ctl,
-        hours: s.weekly_hours,
-        tss: s.weekly_tss,
-        rides: s.weekly_ride_count,
-      }));
-  }, [snapshots]);
+  // Distinct peaks, not the top five weeks (which were usually one peak).
+  const peaks = useMemo(() => peakFitnessPeriods(snapshots), [snapshots]);
 
   const currentCtl = snapshots?.[0]?.ctl || 0;
   const peakCtl = peaks[0]?.ctl || 0;
   const percentOfPeak = peakCtl > 0 ? Math.round((currentCtl / peakCtl) * 100) : 0;
 
   return (
-    <Box>
+    <Box data-testid="peak-fitness-periods">
       <Group justify="space-between" mb="md">
         <Group gap="xs">
           <Text style={{ ...display, fontSize: 15 }}>Peak Fitness Periods</Text>
@@ -355,11 +343,11 @@ function PeakFitnessCard({ snapshots }) {
 
       <Stack gap="xs">
         {peaks.map((peak, i) => {
-          const date = new Date(peak.week);
-          const isRecent = (new Date() - date) < 90 * 24 * 60 * 60 * 1000;
+          const end = periodEnd(peak.endWeek);
+          const isRecent = new Date() - end < 90 * 24 * 60 * 60 * 1000;
 
           return (
-            <Paper key={peak.week} p="sm" style={{
+            <Paper key={peak.peakWeek} p="sm" data-testid="peak-period" style={{
               border: `1px solid ${i === 0 ? 'var(--color-ink)' : 'var(--color-border)'}`,
               backgroundColor: 'transparent'
             }}>
@@ -369,11 +357,11 @@ function PeakFitnessCard({ snapshots }) {
                     #{i + 1}
                   </Text>
                   <Box>
-                    <Text fw={500}>
-                      {date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
-                    </Text>
+                    <Text fw={500}>{periodLabel(peak.startWeek, peak.endWeek)}</Text>
                     <Text size="xs" c="dimmed">
-                      {peak.hours?.toFixed(1)}h • {peak.rides} rides
+                      {peak.weeks} week{peak.weeks === 1 ? '' : 's'} near the top
+                      {peak.hours != null ? ` • peak week ${peak.hours.toFixed(1)}h` : ''}
+                      {peak.rides != null ? `, ${peak.rides} rides` : ''}
                     </Text>
                   </Box>
                 </Group>
@@ -388,6 +376,11 @@ function PeakFitnessCard({ snapshots }) {
           );
         })}
       </Stack>
+      {peaks.length > 1 && (
+        <Text size="xs" c="var(--color-text-muted)" mt="xs">
+          Separate peaks: fitness fell at least 10% between each. Each spans the weeks within 5% of its top.
+        </Text>
+      )}
     </Box>
   );
 }
