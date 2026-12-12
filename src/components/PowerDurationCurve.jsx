@@ -11,6 +11,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { SubHeading, TONE, kicker, mono, tooltipStyle, useChartColors } from './train/progressUi.jsx';
+import { riderTypeFor } from '../utils/riderType';
 
 /**
  * Power Duration Curve Component
@@ -158,26 +159,9 @@ const PowerDurationCurve = ({ activities, ftp, weight }) => {
     return { current: chartData, bests, usingRealData };
   }, [activities, timeRange, weight]);
 
-  // Determine rider type based on power profile
-  const riderType = useMemo(() => {
-    const { bests } = powerCurveData;
-    if (!bests.fiveMin || !bests.oneMin) return null;
-
-    const fiveToOneRatio = bests.fiveMin / bests.oneMin;
-    const twentyToFiveRatio = bests.twentyMin ? bests.twentyMin / bests.fiveMin : 0;
-
-    if (bests.sprint5s && bests.sprint5s / bests.fiveMin > 2.2) {
-      return { type: 'Sprinter', description: 'Explosive power specialist' };
-    } else if (fiveToOneRatio < 0.75) {
-      return { type: 'Pursuiter', description: 'Strong in 3-5 minute efforts' };
-    } else if (twentyToFiveRatio > 0.9) {
-      return { type: 'Time Trialist', description: 'Excellent sustained power' };
-    } else if (bests.sixtyMin && bests.sixtyMin / bests.fiveMin > 0.8) {
-      return { type: 'Climber', description: 'Strong endurance climber' };
-    } else {
-      return { type: 'All-Rounder', description: 'Balanced power profile' };
-    }
-  }, [powerCurveData]);
+  // Rider type: the shared classifier on all-time bests (not this chart's
+  // window), so it always matches the Benchmarking card below.
+  const riderType = useMemo(() => riderTypeFor(activities, ftp, weight), [activities, ftp, weight]);
 
   // Custom tooltip: flat, ruled, numbers in Courier
   const CustomTooltip = ({ active, payload }) => {
@@ -247,9 +231,14 @@ const PowerDurationCurve = ({ activities, ftp, weight }) => {
 
       <Group gap="sm" mb="sm" wrap="wrap">
         {riderType && (
-          <Text style={{ ...mono, fontSize: 12, border: '1px solid var(--color-ink)', padding: '1px 6px' }}>
-            {riderType.type.toUpperCase()}
-          </Text>
+          <Tooltip multiline w={240} label={`${riderType.description}. From your all-time bests; see Benchmarking for strengths and weaknesses.`}>
+            <Text
+              data-testid="pdc-rider-type"
+              style={{ ...mono, fontSize: 12, border: '1px solid var(--color-ink)', padding: '1px 6px' }}
+            >
+              {riderType.name.toUpperCase()}
+            </Text>
+          </Tooltip>
         )}
         {!powerCurveData.usingRealData && (
           <Tooltip
@@ -331,14 +320,7 @@ const PowerDurationCurve = ({ activities, ftp, weight }) => {
         </LineChart>
       </ResponsiveContainer>
 
-      {riderType && (
-        <Text size="sm" mt="sm" c="var(--color-text-secondary)">
-          <Text span fw={700} c="var(--color-text-primary)">{riderType.type}</Text>
-          {' — '}{riderType.description}
-        </Text>
-      )}
-
-      <Text size="xs" style={{ color: 'var(--color-text-muted)' }} mt="xs">
+      <Text size="xs" style={{ color: 'var(--color-text-muted)' }} mt="sm">
         Best efforts at each duration. The dashed line is the previous period, for comparison.
       </Text>
     </Box>

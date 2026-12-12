@@ -158,12 +158,12 @@ export default function ProgressTab({
         <Stack gap="lg">
           <ProgressDataStatus data={sections} />
           <YearBlock data={sections} />
-          {sport !== 'running' && (
-            <PersonalRecordsCard rides={rideRecords} formatDistance={formatDist} formatElevation={formatElev} />
-          )}
-          {runRecords.length > 0 && (
-            <PersonalRecordsCard rides={runRecords} formatDistance={formatDist} formatElevation={formatElev} noun="run" />
-          )}
+          <PersonalRecordsCard
+            rides={sport === 'running' ? [] : rideRecords}
+            runs={runRecords}
+            formatDistance={formatDist}
+            formatElevation={formatElev}
+          />
         </Stack>
       </ProgressSection>
 
