@@ -10,8 +10,8 @@ function Support() {
       <SEO
         title="Support - tribos.studio"
         description="Get help with tribos.studio — account access, device and platform integrations (Strava, Garmin, Wahoo, COROS), and technical support."
-        url="https://tribos.studio/support"
-        image="https://tribos.studio/og-image.svg"
+        url="https://www.tribos.studio/support"
+        image="https://www.tribos.studio/og-image.png"
         type="article"
       />
       <Box

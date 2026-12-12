@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Container, Title, Text, Button, Stack, Box, Group } from '@mantine/core';
 import { tokens } from '../theme';
 import { ArrowLeft, House, Path } from '@phosphor-icons/react';
+import SEO from '../components/SEO';
 
 function NotFound() {
   return (
@@ -14,6 +15,9 @@ function NotFound() {
         justifyContent: 'center',
       }}
     >
+      {/* Unknown URLs still answer 200 (the SPA rewrite), so tell crawlers
+          not to index them; otherwise Google records soft 404s. */}
+      <SEO title="Page not found · tribos.studio" noindex />
       <Container size="sm">
         <Stack align="center" gap="xl">
           <Box style={{ textAlign: 'center' }}>

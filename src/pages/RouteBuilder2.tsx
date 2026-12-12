@@ -139,6 +139,7 @@ import { RoadInspectorCard } from '../features/route-builder-v2/components/RoadI
 import { BikeInfraLayer } from '../features/route-builder-v2/layers/BikeInfraLayer';
 import { FamiliarSegmentsLayer } from '../features/route-builder-v2/layers/FamiliarSegmentsLayer';
 import { WindArrowsLayer } from '../features/route-builder-v2/layers/WindArrowsLayer';
+import { pageFor } from '../components/SEO';
 import { IntervalsLayer } from '../features/route-builder-v2/layers/IntervalsLayer';
 import { WorkoutOverlayLegend, WorkoutPickerPanel } from '../features/route-builder-v2/components';
 import { useUpcomingPlannedWorkouts } from '../hooks/useUpcomingPlannedWorkouts';
@@ -1607,7 +1608,8 @@ export default function RouteBuilder2() {
   // Page mount telemetry
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'Route Builder 2.0 BETA — Tribos';
+    // Same title the static page gives crawlers (scripts/seo/site.mjs).
+    document.title = pageFor('/ride/new')?.title ?? 'Route builder · tribos.studio';
     trackRb2('page_viewed', {
       is_mobile: !!isMobile,
       has_existing_route:

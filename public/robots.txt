@@ -1,21 +1,31 @@
-# robots.txt for tribos.studio
-# Allow search engines to crawl public pages
+# robots.txt for www.tribos.studio
+#
+# Cloudflare can prepend its own "managed" rules above this file (AI crawler
+# blocks and Content-Signal lines). Check the live file, not just this one:
+# https://www.tribos.studio/robots.txt  ·  docs/seo-and-ai-discovery.md
 
 User-agent: *
 Allow: /
-Allow: /privacy
-Allow: /terms
 
-# Block protected routes from search engines
-Disallow: /dashboard
-Disallow: /routes
-Disallow: /planner
-Disallow: /training
+# Signed-in app pages: nothing useful for a search index.
+Disallow: /today
+Disallow: /train
+Disallow: /coach
+Disallow: /garage
+Disallow: /community
 Disallow: /settings
 Disallow: /admin
+Disallow: /internal/
+Disallow: /ride/library
+Disallow: /dashboard
+Disallow: /planner
+Disallow: /training
+Disallow: /routes
 Disallow: /auth/callback
 Disallow: /oauth/
 Disallow: /api/
 
-# Sitemap location
-Sitemap: https://tribos.studio/sitemap.xml
+# Route embeds are noindex; the share page /r/:id is the one to index.
+Disallow: /r/*/embed
+
+Sitemap: https://www.tribos.studio/sitemap.xml

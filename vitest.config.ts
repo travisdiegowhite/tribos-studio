@@ -8,7 +8,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.{test,spec}.{js,jsx,ts,tsx}', 'api/**/*.{test,spec}.{js,ts}'],
+    include: ['src/**/*.{test,spec}.{js,jsx,ts,tsx}', 'api/**/*.{test,spec}.{js,ts}', 'scripts/seo/**/*.test.js'],
     exclude: ['node_modules', 'OLD'],
     coverage: {
       provider: 'v8',

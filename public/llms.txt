@@ -1,0 +1,38 @@
+# tribos.studio
+
+> tribos.studio is a bike route builder that checks every road on a route against how much traffic the rider is comfortable with. Riders pick one of five comfort levels (Calm, Easy, Steady, Confident, Direct); tribos draws or checks the route and shows each stretch that goes above that level. The route builder is free and works without an account. Signed-in riders also get training plans, an AI coach that reads their rides, and Strava, Garmin and Wahoo sync.
+
+## What it does
+
+- **Route builder**: draw a road, gravel or running route, or describe one to the AI route builder. Export GPX, TCX or FIT for a Garmin, Wahoo or other head unit.
+- **Comfort check on every road**: each stretch of road gets a comfort class from its traffic, speed limit, lanes, shoulder and bike infrastructure (OpenStreetMap data). Clicking a stretch shows the road name, comfort class, traffic, speed limit, surface and traffic stress. Stretches without enough map data are labelled "not mapped well enough to say" rather than guessed.
+- **Five comfort levels**:
+  1. Calm: paths and the quietest streets.
+  2. Easy: quiet roads and bike lanes.
+  3. Steady: busier roads are fine when there's room for you.
+  4. Confident: fast roads are fine with a shoulder.
+  5. Direct: the most direct way on roads open to bikes.
+- **Rider corrections**: riders can report a road's surface or how it felt. When three riders agree, the correction applies for everyone.
+- **Best wind**: picks a start time, and for loops a direction, from the forecast wind along the route.
+- **Multi-day routes**: splits a long route into days and finds lodging or camping near each stop.
+- **Workouts on the route**: lays a structured workout (for example 2x20 at FTP) onto a route to show where each interval falls, and ranks a rider's own routes by how well they suit the day's workout.
+- **Training**: a training calendar with plans, races and the rider's own rides; an AI coach that reads real rides and moves sessions when the week changes; fitness, fatigue and form tracking; a garage that tracks bike and component wear.
+- **Sync**: Strava, Garmin, Wahoo and COROS.
+
+## Pricing
+
+- The route builder is free with no account. Creating an account is free.
+
+## Who it's for
+
+- Road and gravel cyclists who want routes on roads they are comfortable riding, including newer riders and riders who avoid fast, busy roads.
+- Cyclists who train with structured workouts and want routes that suit the session.
+
+## Links
+
+- [Home](https://www.tribos.studio/): what tribos does
+- [Route builder](https://www.tribos.studio/ride/new): free, no account needed
+- [Training metrics calculator](https://www.tribos.studio/learn/metrics): EFI, TWL and TCAS
+- [Support](https://www.tribos.studio/support)
+- [Privacy policy](https://www.tribos.studio/privacy)
+- [Terms of service](https://www.tribos.studio/terms)

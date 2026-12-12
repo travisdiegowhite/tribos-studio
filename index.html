@@ -4,27 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FFFFFF" />
-    <meta name="description" content="Smart cycling training app with intelligent route planning, training analytics, and seamless sync for Strava, Garmin, and Wahoo. Your complete bike training planner." />
-    <meta name="keywords" content="cycling training app, smart cycling routes, bike training planner, cycling analytics, strava integration, garmin connect, wahoo sync" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Tribos" />
 
-    <title>tribos.studio - Smart Cycling Training App</title>
+    <!-- Title, description, Open Graph and JSON-LD. `npm run build` replaces
+         this block per public page (scripts/seo/build-seo.mjs, data in
+         scripts/seo/site.mjs); keep the markers. `data-rh` lets Helmet swap
+         these tags once the app mounts. -->
+    <!-- seo:head -->
+    <title>tribos.studio · Free bike route builder for quieter roads</title>
+    <meta data-rh="true" name="description" content="Plan bike routes on roads you would actually ride. Pick your comfort with traffic and tribos checks every road on the route. Free, no account needed." />
+    <meta data-rh="true" property="og:type" content="website" />
+    <meta data-rh="true" property="og:title" content="tribos.studio · Free bike route builder for quieter roads" />
+    <meta data-rh="true" property="og:image" content="https://www.tribos.studio/og-image.png" />
+    <meta data-rh="true" name="twitter:card" content="summary_large_image" />
+    <!-- /seo:head -->
 
-    <!-- Open Graph / Link Preview -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://www.tribos.studio" />
-    <meta property="og:title" content="tribos.studio - Smart Cycling Training App" />
-    <meta property="og:description" content="Smart cycling training app with intelligent route planning, training analytics, and seamless sync for Strava, Garmin, and Wahoo." />
-    <meta property="og:image" content="https://www.tribos.studio/og-image.svg" />
-
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="tribos.studio - Smart Cycling Training App" />
-    <meta name="twitter:description" content="Smart cycling training app with intelligent route planning, training analytics, and seamless sync for Strava, Garmin, and Wahoo." />
-    <meta name="twitter:image" content="https://www.tribos.studio/og-image.svg" />
+    <!-- Without JS, hide the loader so the static page text (seo-static) shows. -->
+    <noscript><style>.initial-loader{display:none}</style></noscript>
 
     <!-- Manifest for Add to Home Screen -->
     <link rel="manifest" href="/manifest.json" />
@@ -58,6 +57,18 @@
       #root {
         min-height: 100vh;
       }
+
+      /* Static page text for crawlers and no-JS visitors. React replaces
+         #root on mount; until then the loader covers it. */
+      .seo-static {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+        color: #0A0A14;
+        font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        line-height: 1.5;
+      }
+      .seo-static a { color: #0A0A14; }
 
       /* Initial loading state */
       .initial-loader {

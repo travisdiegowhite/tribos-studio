@@ -823,6 +823,26 @@ The production domain `www.tribos.studio` routes through **Cloudflare CDN** befo
 - `vercel.json` rewrites `/((?!api/).*) → /index.html` — missing JS files return HTML with 200, not 404
 - This means stale SW or CDN cache issues surface as MIME type errors, not clear 404s
 
+## Search engines and AI crawlers (2026-12)
+
+The SPA used to answer every URL with an empty "Loading..." shell, so AI
+crawlers (which don't run JS) saw nothing. Public pages now get static HTML at
+build time: `scripts/seo/site.mjs` lists them, `scripts/seo/build-seo.mjs`
+(run by `npm run build`) writes `dist/seo/*.html` and `dist/sitemap.xml`, and
+`vercel.json` rewrites each path to its file **before** the SPA catch-all.
+Details and the Cloudflare/Search Console steps: `docs/seo-and-ai-discovery.md`.
+
+- Adding a public page means an entry in `PAGES` **and** a rewrite;
+  `scripts/seo/site.test.js` fails without both. Its `body` must summarise what
+  the page really shows (crawler-only text is cloaking).
+- The shell (`index.html`) must never carry a canonical or `og:url`: every SPA
+  URL, including `/r/:id`, is served it. Keep the `<!-- seo:head -->` markers.
+- Canonical host is `https://www.tribos.studio` (the apex redirects).
+- No `aggregateRating` or reviews in JSON-LD; we have none. An earlier version
+  invented a 4.8★ rating.
+- Cloudflare prepends its own managed robots.txt and can 403 AI bots at the
+  firewall; check the live `/robots.txt`, not just `public/robots.txt`.
+
 ## Claude Model IDs — Critical Rules (DO NOT BREAK)
 
 Anthropic retired `claude-sonnet-4-20250514` on 2026-06-15. Nine call sites

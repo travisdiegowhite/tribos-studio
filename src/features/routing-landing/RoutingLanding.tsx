@@ -202,7 +202,7 @@ export default function RoutingLanding() {
       <SEO
         title={`${PRODUCT_NAME} · Bike routes on roads you’ll want to ride`}
         description={C.subline}
-        url="https://tribos.studio/"
+        url="https://www.tribos.studio/"
       />
       <header className="rl-nav">
         <Link to="/" className="rl-wordmark">

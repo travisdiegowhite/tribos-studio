@@ -1,16 +1,19 @@
 import { Helmet } from '@dr.pogodin/react-helmet';
 import PropTypes from 'prop-types';
+import { OG_IMAGE, SITE, pageFor, siteJsonLd } from '../../scripts/seo/site.mjs';
+
+export { pageFor };
 
 /**
  * SEO component for managing meta tags, OpenGraph, Twitter Cards, and structured data
  * Optimized for cycling training platform with focus on organic search and social sharing
  */
 export default function SEO({
-  title = 'tribos.studio - Smart Cycling Training Platform',
-  description = 'Elevate your cycling performance with tribos.studio. Smart route planning, training analytics, and seamless device sync for Strava, Garmin, and Wahoo.',
+  title = 'tribos.studio · Free bike route builder for quieter roads',
+  description = 'Plan bike routes on roads you would actually ride. Pick your comfort with traffic and tribos checks every road on the route. Free, no account needed.',
   keywords = 'cycling training app, cycling routes, bike training planner, cycling analytics, strava sync, garmin connect, cycling performance',
-  image = 'https://tribos.studio/og-image.svg',
-  url = 'https://tribos.studio',
+  image = OG_IMAGE,
+  url = `${SITE}/`,
   type = 'website',
   structuredData = null,
   noindex = false,
@@ -27,8 +30,9 @@ export default function SEO({
       <meta name="keywords" content={keywords} />
       {noindex && <meta name="robots" content="noindex, nofollow" />}
 
-      {/* Canonical URL */}
-      <link rel="canonical" href={url} />
+      {/* Canonical URL (none on noindex pages: a 404 or an embed is not a
+          copy of the home page) */}
+      {!noindex && <link rel="canonical" href={url} />}
 
       {/* OpenGraph / Facebook / LinkedIn */}
       <meta property="og:type" content={type} />
@@ -74,60 +78,13 @@ SEO.propTypes = {
 };
 
 /**
- * Helper function to generate Organization structured data
+ * Site-wide structured data (Organization, WebSite, WebApplication). The one
+ * copy lives in scripts/seo/site.mjs so the static pages crawlers read and the
+ * rendered app say the same thing. It carries no ratings or reviews: putting
+ * made-up ones here (as an earlier version did) risks a Google manual action.
  */
-export function getOrganizationSchema() {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'tribos.studio',
-    applicationCategory: 'HealthApplication',
-    applicationSubCategory: 'Fitness',
-    operatingSystem: 'Web',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
-    description:
-      'Smart cycling training platform with route planning, training analytics, and device synchronization for Strava, Garmin, and Wahoo.',
-    featureList: [
-      'Smart Route Planning',
-      'Training Analytics',
-      'Strava Integration',
-      'Garmin Connect Sync',
-      'Wahoo Device Support',
-      'Performance Tracking',
-    ],
-    screenshot: 'https://tribos.studio/og-image.svg',
-    url: 'https://tribos.studio',
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.8',
-      ratingCount: '150',
-    },
-  };
-}
-
-/**
- * Helper function to generate WebSite structured data with search action
- */
-export function getWebSiteSchema() {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: 'tribos.studio',
-    url: 'https://tribos.studio',
-    description: 'Smart cycling training platform for route planning and performance analytics',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: {
-        '@type': 'EntryPoint',
-        urlTemplate: 'https://tribos.studio/routes/list?q={search_term_string}',
-      },
-      'query-input': 'required name=search_term_string',
-    },
-  };
+export function getSiteSchema() {
+  return siteJsonLd();
 }
 
 /**

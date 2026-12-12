@@ -119,7 +119,8 @@ describe('RouteBuilder2 (P1.3)', () => {
 
   it('sets the document title', () => {
     renderPage();
-    expect(document.title).toBe('Route Builder 2.0 BETA — Tribos');
+    // Matches the static page crawlers read (scripts/seo/site.mjs).
+    expect(document.title).toBe('Free bike route builder · Draw a route, check every road · tribos.studio');
   });
 
   it('surfaces the workout overlay legend when arriving with ?workoutId', () => {

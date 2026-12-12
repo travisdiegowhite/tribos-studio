@@ -143,6 +143,11 @@
     }
   },
   "rewrites": [
+    { "source": "/ride/new", "destination": "/seo/ride-new.html" },
+    { "source": "/learn/metrics", "destination": "/seo/learn-metrics.html" },
+    { "source": "/support", "destination": "/seo/support.html" },
+    { "source": "/privacy", "destination": "/seo/privacy.html" },
+    { "source": "/terms", "destination": "/seo/terms.html" },
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
