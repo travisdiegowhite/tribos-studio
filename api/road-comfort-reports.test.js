@@ -220,4 +220,16 @@ describe('review_queue', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.items[0]).toMatchObject({ osmWayId: 9, value: 'gravel', reportCount: 4, editUrl: 'https://www.openstreetmap.org/edit?way=9' });
   });
+
+  it('lists shoulder consensus too, never "felt"', async () => {
+    requireAuth.mockResolvedValue({ id: 'admin', email: 'travis@tribos.studio' });
+    results.road_comfort_consensus = {
+      data: [{ osm_way_id: 1106844675, kind: 'shoulder', value: 'yes', report_count: 3, last_reported_at: '2026-12-11', min_lng: -105.153, max_lng: -105.153, min_lat: 40.065, max_lat: 40.071 }],
+      error: null,
+    };
+    const res = await call({ action: 'review_queue' });
+    expect(res.body.items[0]).toMatchObject({ osmWayId: 1106844675, kind: 'shoulder', value: 'yes' });
+    const q = calls.find((c) => c.table === 'road_comfort_consensus');
+    expect(q.ops).toContainEqual(['in', 'kind', ['surface', 'shoulder']]);
+  });
 });

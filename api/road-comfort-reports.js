@@ -11,7 +11,8 @@
 //      Corrections near a route: consensus rows (3+ riders agree) for
 //      everyone, plus the caller's own reports when signed in.
 // POST { action: 'review_queue' }
-//      Admin only: surface consensus to check by hand in OpenStreetMap. OSM
+//      Admin only: surface and shoulder consensus to check by hand in
+//      OpenStreetMap. OSM
 //      rules out automated edits, so nothing here writes to OSM.
 //
 // database/migrations/141_road_comfort_reports.sql. user_id always comes
@@ -30,6 +31,8 @@ export const VALUES = {
   comfort: ['easier', 'as_shown', 'harder'],
   shoulder: ['yes', 'no'],
 };
+/** Consensus kinds the admin review lists: the ones OpenStreetMap has a tag for. */
+export const REVIEW_KINDS = ['surface', 'shoulder'];
 /** The column each kind's value is stored in. */
 export const VALUE_COLUMN = { surface: 'surface', comfort: 'felt', shoulder: 'shoulder' };
 const isKind = (k) => typeof k === 'string' && Object.hasOwn(VALUES, k);
@@ -292,7 +295,8 @@ async function reviewQueue(req, res) {
     const { data, error } = await supabase
       .from('road_comfort_consensus')
       .select('osm_way_id, kind, value, report_count, last_reported_at, min_lng, min_lat, max_lng, max_lat')
-      .eq('kind', 'surface')
+      // Surfaces and shoulders are things OSM can record; "felt" is ours alone.
+      .in('kind', REVIEW_KINDS)
       .order('report_count', { ascending: false })
       .limit(200);
     if (error) throw error;
@@ -300,6 +304,7 @@ async function reviewQueue(req, res) {
       success: true,
       items: (data ?? []).map((r) => ({
         osmWayId: Number(r.osm_way_id),
+        kind: r.kind ?? 'surface',
         value: r.value,
         reportCount: r.report_count,
         lastReportedAt: r.last_reported_at,

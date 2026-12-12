@@ -3,7 +3,7 @@
  * Reads work signed out (consensus only); reports need a session.
  */
 import { supabase } from '../lib/supabase';
-import type { CorrectionKind, CorrectionValue, RoadCorrection, SurfaceValue } from './roadCorrections';
+import type { CorrectionKind, CorrectionValue, RoadCorrection, ShoulderValue, SurfaceValue } from './roadCorrections';
 
 const getApiBaseUrl = () => {
   if (typeof window !== 'undefined' && (import.meta as { env?: { PROD?: boolean } }).env?.PROD) return '';
@@ -64,14 +64,16 @@ export async function withdrawRoadCorrection(osmWayId: number, kind: CorrectionK
 
 export interface ReviewItem {
   osmWayId: number;
-  value: SurfaceValue;
+  /** Older servers sent surface rows only, without a kind. */
+  kind?: 'surface' | 'shoulder';
+  value: SurfaceValue | ShoulderValue;
   reportCount: number;
   lastReportedAt: string;
   center: [number, number];
   editUrl: string;
 }
 
-/** Admin only: surface consensus to check by hand in OpenStreetMap. */
+/** Admin only: surface and shoulder consensus to check by hand in OpenStreetMap. */
 export async function fetchReviewQueue(): Promise<ReviewItem[]> {
   const res = await post<{ items?: ReviewItem[] }>({ action: 'review_queue' }, true);
   return res.items ?? [];

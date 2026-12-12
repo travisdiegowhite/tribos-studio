@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { describe, expect, it, vi } from 'vitest';
-import { CORRECTION_COPY, RoadCorrectionControls, savedMessage } from '../RoadCorrectionControls';
+import { CORRECTION_COPY, RoadCorrectionControls, asksForShoulder, savedMessage } from '../RoadCorrectionControls';
 
 function renderControls(props: Partial<React.ComponentProps<typeof RoadCorrectionControls>> = {}) {
   const all = {
@@ -58,6 +58,33 @@ describe('RoadCorrectionControls', () => {
     fireEvent.click(screen.getByTestId('rb2-correct-shoulder-yes'));
     await waitFor(() => expect(p.onReport).toHaveBeenCalledWith('shoulder', 'yes'));
     expect(screen.getByRole('button', { name: 'Has a rideable shoulder' })).toBeInTheDocument();
+  });
+
+  it('asks about the shoulder first on a fast road with none mapped, until the rider answers', () => {
+    const p = renderControls({ showShoulder: true, shoulderAsk: true });
+    const ask = screen.getByTestId('rb2-road-corrections-shoulder-ask');
+    expect(ask).toHaveTextContent(CORRECTION_COPY.shoulderAsk);
+    expect(ask).toContainElement(screen.getByTestId('rb2-correct-shoulder-yes'));
+    fireEvent.click(screen.getByTestId('rb2-correct-shoulder-yes'));
+    expect(p.onReport).toHaveBeenCalledWith('shoulder', 'yes');
+    cleanup();
+    renderControls({
+      showShoulder: true,
+      shoulderAsk: true,
+      own: { surface: null, surfaceSource: null, felt: null, feltSource: null, shoulder: 'yes', shoulderSource: 'own' },
+    });
+    expect(screen.queryByTestId('rb2-road-corrections-shoulder-ask')).toBeNull();
+    expect(screen.getByTestId('rb2-correct-shoulder-yes')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('asks only where no bike space is mapped and the road rates 4 or 5', () => {
+    expect(asksForShoulder({ cls: 5, bikeSpace: 'unmapped' })).toBe(true);
+    expect(asksForShoulder({ cls: 4, bikeSpace: 'unmapped' })).toBe(true);
+    expect(asksForShoulder({ cls: 3, bikeSpace: 'unmapped' })).toBe(false);
+    expect(asksForShoulder({ cls: 5, bikeSpace: 'tagged' })).toBe(false);
+    expect(asksForShoulder({ cls: 4, bikeSpace: 'likely' })).toBe(false);
+    expect(asksForShoulder({ cls: 'X', bikeSpace: 'unmapped' })).toBe(false);
+    expect(asksForShoulder(null)).toBe(false);
   });
 
   it('asks a guest to sign in instead of reporting', () => {
