@@ -1,4 +1,7 @@
 /**
+ * Fitness history helpers for the History section: distinct peak periods
+ * and annual volume.
+ *
  * Distinct peak-fitness periods from weekly fitness snapshots.
  *
  * Taking the five highest weeks listed one peak five times, because
@@ -95,4 +98,44 @@ export function periodLabel(startWeek: string, endWeek: string): string {
   }
   if (start.getMonth() !== end.getMonth()) return `${month(start)} – ${month(end)} ${end.getFullYear()}`;
   return `${month(start)} ${end.getFullYear()}`;
+}
+
+export interface AnnualVolumeRow {
+  year: number;
+  totalHours: number;
+  totalRides: number;
+  weeks: number;
+  peakCtl: number;
+  avgHoursPerWeek: number;
+  /** Fewer weeks tracked than a full year: the total isn't comparable. */
+  partial: boolean;
+}
+
+/**
+ * Hours and peak fitness per calendar year, from weekly snapshots. A week
+ * counts toward the year its Monday falls in (read as a local date, not
+ * UTC, so a 1 January Monday isn't filed under the year before).
+ */
+export function annualVolume(snapshots: FitnessSnapshotLike[] | null | undefined): AnnualVolumeRow[] {
+  const byYear = new Map<number, AnnualVolumeRow>();
+  for (const s of snapshots || []) {
+    if (!s?.snapshot_week) continue;
+    const year = localDate(s.snapshot_week).getFullYear();
+    const row = byYear.get(year) || {
+      year, totalHours: 0, totalRides: 0, weeks: 0, peakCtl: 0, avgHoursPerWeek: 0, partial: false,
+    };
+    row.totalHours += Number(s.weekly_hours) || 0;
+    row.totalRides += Number(s.weekly_ride_count) || 0;
+    row.weeks += 1;
+    row.peakCtl = Math.max(row.peakCtl, Math.round(Number(s.ctl) || 0));
+    byYear.set(year, row);
+  }
+  return [...byYear.values()]
+    .sort((a, b) => a.year - b.year)
+    .map((r) => ({
+      ...r,
+      totalHours: Math.round(r.totalHours * 10) / 10,
+      avgHoursPerWeek: r.weeks > 0 ? Math.round((r.totalHours / r.weeks) * 10) / 10 : 0,
+      partial: r.weeks < 52,
+    }));
 }

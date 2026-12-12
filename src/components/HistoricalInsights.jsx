@@ -28,6 +28,7 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
+  LabelList,
   ResponsiveContainer,
 } from 'recharts';
 import { supabase } from '../lib/supabase';
@@ -37,7 +38,7 @@ import { computeWeeklySnapshots, overlayServerLoadOnWeeklySnapshots } from '../u
 import { getISOWeek, getISOWeekYear } from '../utils/isoWeek';
 import { selectTimeTicks } from '../utils/timeAxisTicks';
 import { parseLocalDate } from '../utils/dateUtils';
-import { peakFitnessPeriods, periodEnd, periodLabel } from '../utils/peakFitnessPeriods';
+import { annualVolume, peakFitnessPeriods, periodEnd, periodLabel } from '../utils/fitnessHistory';
 import { useIsMobile } from '../hooks/useIsMobile';
 
 /**
@@ -390,86 +391,72 @@ function PeakFitnessCard({ snapshots }) {
  */
 function VolumeComparisonChart({ snapshots }) {
   const CHART = useChartColors();
-  // Two axes plus their titles left a phone a sliver of plot: keep the hours
-  // axis, untitled; peak fitness reads from the tooltip and legend.
-  const isMobile = useIsMobile();
-  const yearlyStats = useMemo(() => {
-    if (!snapshots || snapshots.length === 0) return [];
+  // Hours and peak fitness are different units, so they get a panel each,
+  // side by side on one year axis (they used to share a chart with two
+  // y-scales, which made their bar heights look comparable when they're not).
+  const yearlyStats = useMemo(() => annualVolume(snapshots), [snapshots]);
 
-    const byYear = {};
+  if (yearlyStats.length === 0) return null;
 
-    snapshots.forEach(s => {
-      const year = new Date(s.snapshot_week).getFullYear();
-      if (!byYear[year]) {
-        byYear[year] = {
-          year,
-          totalHours: 0,
-          totalTss: 0,
-          totalRides: 0,
-          weeks: 0,
-          peakCtl: 0
-        };
-      }
-      byYear[year].totalHours += s.weekly_hours || 0;
-      byYear[year].totalTss += s.weekly_tss || 0;
-      byYear[year].totalRides += s.weekly_ride_count || 0;
-      byYear[year].weeks++;
-      byYear[year].peakCtl = Math.max(byYear[year].peakCtl, s.ctl || 0);
-    });
-
-    return Object.values(byYear)
-      .map(y => ({
-        ...y,
-        avgHoursPerWeek: y.weeks > 0 ? Math.round((y.totalHours / y.weeks) * 10) / 10 : 0,
-      }))
-      .sort((a, b) => a.year - b.year);
-  }, [snapshots]);
-
-  return (
+  const axisTick = { fontSize: 11, fill: CHART.axis, fontFamily: 'var(--font-mono)' };
+  const YearTick = ({ x, y, payload }) => {
+    const row = yearlyStats.find((r) => r.year === payload.value);
+    return (
+      <g transform={`translate(${x},${y})`}>
+        <text dy={12} textAnchor="middle" style={axisTick} fill={CHART.axis}>{payload.value}</text>
+        {row?.partial && (
+          <text dy={26} textAnchor="middle" style={{ ...axisTick, fontSize: 10 }} fill={CHART.axis}>
+            {row.weeks} wks
+          </text>
+        )}
+      </g>
+    );
+  };
+  const YearTooltip = ({ active, payload }) => {
+    if (!active || !payload?.length) return null;
+    const r = payload[0].payload;
+    return (
+      <Box style={tooltipStyle} p={8}>
+        <Text size="xs" fw={700} mb={4}>{r.year}</Text>
+        <Text size="xs" style={mono}>{Math.round(r.totalHours)}h · {r.avgHoursPerWeek}h/week</Text>
+        <Text size="xs" style={mono}>Peak fitness {r.peakCtl}</Text>
+        <Text size="xs" c="var(--color-text-muted)">
+          {r.partial ? `${r.weeks} of 52 weeks tracked` : `${r.weeks} weeks tracked`}
+        </Text>
+      </Box>
+    );
+  };
+  const panel = (title, dataKey, fill, format) => (
     <Box>
-      <Text style={{ ...display, fontSize: 15 }} mb="md">Annual Training Volume</Text>
-
-      <ResponsiveContainer width="100%" height={250}>
-        <BarChart data={yearlyStats}>
-          <CartesianGrid strokeDasharray="3 3" stroke={'var(--tribos-border)'} />
-          <XAxis
-            dataKey="year"
-            stroke={'var(--color-text-muted)'}
-            tick={{ fontSize: 12 }}
-          />
-          <YAxis
-            yAxisId="hours"
-            stroke={'var(--color-text-muted)'}
-            tick={{ fontSize: 12 }}
-            width={isMobile ? 36 : 60}
-            label={isMobile ? undefined : { value: 'Hours', angle: -90, position: 'insideLeft' }}
-          />
-          <YAxis
-            yAxisId="ctl"
-            orientation="right"
-            hide={isMobile}
-            stroke={'var(--color-text-muted)'}
-            tick={{ fontSize: 12 }}
-            label={{ value: 'Peak fitness', angle: 90, position: 'insideRight' }}
-          />
-          <Tooltip
-            contentStyle={tooltipStyle}
-          />
-          <Legend />
-          <Bar
-            yAxisId="hours"
-            dataKey="totalHours"
-            fill={CHART.fitness}
-            name="Total Hours"
-          />
-          <Bar
-            yAxisId="ctl"
-            dataKey="peakCtl"
-            fill={CHART.bar}
-            name="Peak fitness"
-          />
+      <Text style={{ ...mono, fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-text-secondary)' }} mb={4}>
+        {title}
+      </Text>
+      <ResponsiveContainer width="100%" height={200}>
+        <BarChart data={yearlyStats} syncId="annual-volume" margin={{ top: 18, right: 8, left: 0, bottom: 4 }}>
+          <CartesianGrid stroke={CHART.grid} vertical={false} />
+          <XAxis dataKey="year" tick={<YearTick />} height={34} stroke={CHART.baseline} interval={0} />
+          <YAxis tick={axisTick} stroke={CHART.baseline} width={36} allowDecimals={false} />
+          <Tooltip content={<YearTooltip />} cursor={{ fill: 'var(--color-bg-secondary)' }} />
+          <Bar dataKey={dataKey} fill={fill} maxBarSize={56} isAnimationActive={false}>
+            <LabelList dataKey={dataKey} position="top" formatter={format} style={{ ...axisTick, fill: 'var(--color-text-primary)' }} />
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
+    </Box>
+  );
+
+  return (
+    <Box data-testid="annual-volume">
+      <Text style={{ ...display, fontSize: 15 }} mb="md">Annual Training Volume</Text>
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
+        {panel('Total hours', 'totalHours', CHART.bar, (v) => `${Math.round(v)}h`)}
+        {panel('Peak fitness (TFI)', 'peakCtl', CHART.fitness, (v) => `${Math.round(v)}`)}
+      </SimpleGrid>
+      {yearlyStats.some((r) => r.partial) && (
+        <Text size="xs" c="var(--color-text-muted)" mt="xs">
+          Years with fewer than 52 tracked weeks show how many were tracked, so their totals aren&apos;t a full year.
+        </Text>
+      )}
     </Box>
   );
 }

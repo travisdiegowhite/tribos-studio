@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { peakFitnessPeriods, periodLabel } from './peakFitnessPeriods';
+import { annualVolume, peakFitnessPeriods, periodLabel } from './fitnessHistory';
 
 // Consecutive Mondays from 2026-01-05.
 const series = (ctls: number[]) =>
@@ -47,5 +47,22 @@ describe('periodLabel', () => {
     expect(periodLabel('2026-11-02', '2026-11-16')).toBe('Nov 2026');
     expect(periodLabel('2026-10-19', '2026-11-09')).toBe('Oct – Nov 2026');
     expect(periodLabel('2025-12-15', '2026-01-05')).toBe('Dec 2025 – Jan 2026');
+  });
+});
+
+describe('annualVolume', () => {
+  it('totals each year, files weeks by their local Monday, and flags partial years', () => {
+    const rows = [
+      { snapshot_week: '2025-12-29', ctl: 40, weekly_hours: 5, weekly_ride_count: 3 },
+      { snapshot_week: '2026-01-05', ctl: 45.4, weekly_hours: 6.25, weekly_ride_count: 4 },
+      { snapshot_week: '2026-01-12', ctl: 44, weekly_hours: 7, weekly_ride_count: 4 },
+    ];
+    const out = annualVolume(rows);
+    expect(out.map((r) => r.year)).toEqual([2025, 2026]);
+    expect(out[1]).toMatchObject({ totalHours: 13.3, weeks: 2, peakCtl: 45, avgHoursPerWeek: 6.6, partial: true });
+  });
+
+  it('is empty without snapshots', () => {
+    expect(annualVolume(null)).toEqual([]);
   });
 });
