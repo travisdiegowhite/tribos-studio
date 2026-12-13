@@ -1226,3 +1226,103 @@ button {
 .tribos-search-result:hover {
   background-color: var(--tribos-bg-tertiary) !important;
 }
+
+/* ===== Brevet Stamp Brand Mark (AppShell, Landing, RoutingLanding) ===== */
+.tribos-brevet-mark {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4px 10px 4px 8px;
+  border: 2px solid var(--color-nav-text);
+  background: transparent;
+  color: var(--color-nav-text);
+  line-height: 1;
+  user-select: none;
+  isolation: isolate;
+}
+
+.tribos-brevet-mark--sm {
+  padding: 3px 8px 3px 6px;
+  border-width: 1.5px;
+}
+
+.tribos-brevet-mark__row {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.tribos-brevet-mark__word {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 26px;
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--color-nav-text);
+}
+
+.tribos-brevet-mark--sm .tribos-brevet-mark__word {
+  font-size: 21px;
+}
+
+.tribos-brevet-mark__crosshair {
+  color: var(--color-signal);
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin-bottom: 1px;
+}
+
+.tribos-brevet-mark__tape {
+  position: absolute;
+  top: 2px;
+  right: -8px;
+  width: 24px;
+  height: 6px;
+  background: var(--color-highlight);
+  transform: rotate(42deg);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.tribos-brevet-mark--sm .tribos-brevet-mark__tape {
+  top: 1px;
+  right: -6px;
+  width: 19px;
+  height: 5px;
+}
+
+.tribos-brevet-mark__tick {
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 4px;
+  background: var(--color-nav-text);
+  opacity: 0.45;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tribos-brevet-mark__tick--t {
+  top: -6px;
+}
+
+.tribos-brevet-mark__tick--b {
+  bottom: -6px;
+}
+
+.tribos-brevet-mark__sub {
+  position: relative;
+  z-index: 1;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--color-accent);
+  line-height: 1;
+}

@@ -9,7 +9,7 @@ export default function SEO({
   title = 'tribos.studio - Smart Cycling Training Platform',
   description = 'Elevate your cycling performance with tribos.studio. Smart route planning, training analytics, and seamless device sync for Strava, Garmin, and Wahoo.',
   keywords = 'cycling training app, cycling routes, bike training planner, cycling analytics, strava sync, garmin connect, cycling performance',
-  image = 'https://tribos.studio/og-image.svg',
+  image = 'https://tribos.studio/og-image.png',
   url = 'https://tribos.studio',
   type = 'website',
   structuredData = null,
@@ -99,7 +99,7 @@ export function getOrganizationSchema() {
       'Wahoo Device Support',
       'Performance Tracking',
     ],
-    screenshot: 'https://tribos.studio/og-image.svg',
+    screenshot: 'https://tribos.studio/og-image.png',
     url: 'https://tribos.studio',
     aggregateRating: {
       '@type': 'AggregateRating',

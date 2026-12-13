@@ -11,7 +11,7 @@ function Terms() {
         title="Terms of Service - tribos.studio"
         description="Read the terms of service for tribos.studio, including user responsibilities, account usage, and service guidelines for our cycling training platform."
         url="https://tribos.studio/terms"
-        image="https://tribos.studio/og-image.svg"
+        image="https://tribos.studio/og-image.png"
         type="article"
       />
       <Box

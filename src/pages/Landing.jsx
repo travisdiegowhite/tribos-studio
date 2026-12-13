@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@mantine/core';
 import SEO, { getOrganizationSchema, getWebSiteSchema } from '../components/SEO';
+import TribosMark from '../components/ui/TribosMark';
 
 // Landing page — what guests see at / (and anyone at /welcome). It explains
 // the whole product and keeps the guest route builder as the main way in.
@@ -24,7 +25,7 @@ function Landing() {
         description="tribos puts your riding and running in one place: a route builder that picks quieter roads, cycling and running plans on one calendar, a coach that reads your real rides and runs, sync from Strava, Garmin and Wahoo, fitness tracking and a garage for your bikes and shoes. Build a route free with no account."
         keywords="cycling route builder, cycling route planner, cycling coach, cycling training platform, bike route builder, cycling training plans, strava route builder, garmin route sync, cycling analytics, cycling power analysis, running training plans, running route planner, bikepacking route planner"
         url="https://tribos.studio/"
-        image="https://tribos.studio/og-image.svg"
+        image="https://tribos.studio/og-image.png"
         structuredData={{
           '@context': 'https://schema.org',
           '@graph': [getOrganizationSchema(), getWebSiteSchema()],
@@ -33,7 +34,9 @@ function Landing() {
 
       <header className="lp-nav">
         <nav className="lp-wrap lp-nav-inner" aria-label="Main">
-          <Link to="/" className="lp-wordmark">tribos</Link>
+          <Link to="/" className="lp-wordmark" aria-label="tribos.studio home">
+            <TribosMark size="md" />
+          </Link>
           <div className="lp-nav-links">
             <a href="#routes" className="lp-nav-link lp-hide-narrow">Routes</a>
             <a href="#features" className="lp-nav-link lp-hide-narrow">What&rsquo;s in it</a>

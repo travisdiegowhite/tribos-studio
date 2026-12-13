@@ -14,6 +14,7 @@ import { handOffToBuilder, BUILDER_HANDOFF_PATH } from './handOffToBuilder';
 import { Autocomplete, Button } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import SEO from '../../components/SEO';
+import TribosMark from '../../components/ui/TribosMark';
 import { COMFORT_LEVELS, comfortLabel, type ComfortLevel } from '../../utils/comfortLevels';
 import type { ComfortCandidate, ComfortPlan } from '../../utils/comfortLadder';
 import { PRODUCT_NAME } from '../../utils/product';
@@ -205,8 +206,8 @@ export default function RoutingLanding() {
         url="https://tribos.studio/"
       />
       <header className="rl-nav">
-        <Link to="/" className="rl-wordmark">
-          {PRODUCT_NAME}
+        <Link to="/" className="rl-wordmark" aria-label={PRODUCT_NAME}>
+          <TribosMark size="md" />
         </Link>
         <nav aria-label="Account">
           <Link to="/auth" className="rl-nav-link">

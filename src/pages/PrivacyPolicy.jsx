@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
         title="Privacy Policy - tribos.studio"
         description="Learn how tribos.studio collects, uses, and protects your personal information and cycling data. Our commitment to privacy and data security."
         url="https://tribos.studio/privacy"
-        image="https://tribos.studio/og-image.svg"
+        image="https://tribos.studio/og-image.png"
         type="article"
       />
       <Box

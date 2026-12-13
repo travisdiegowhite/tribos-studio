@@ -31,6 +31,7 @@ import { useGear } from '../hooks/useGear.ts';
 import { useActivation } from '../hooks/useActivation.ts';
 import { formatDistance } from '../utils/units';
 import { ListChecks } from '@phosphor-icons/react';
+import TribosMark from './ui/TribosMark';
 
 // Primary navigation: RIDE · TODAY · TRAIN · COACH · GARAGE. Ride is first
 // since the route builder is the free core of tribos (Phase 1,
@@ -169,20 +170,9 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
                 columnGap: 12,
               }}
             >
-              {/* Left: wordmark */}
-              <Link to="/" style={{ textDecoration: 'none', justifySelf: 'start' }}>
-                <Text
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    fontWeight: 900,
-                    fontSize: 32,
-                    lineHeight: 1,
-                    color: 'var(--color-nav-text)',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  tribos
-                </Text>
+              {/* Left: Brevet Stamp wordmark */}
+              <Link to="/" style={{ textDecoration: 'none', justifySelf: 'start', display: 'inline-flex', alignItems: 'center' }}>
+                <TribosMark size={isMobile ? 'sm' : 'md'} />
               </Link>
 
               {/* Center: Desktop navigation tabs */}

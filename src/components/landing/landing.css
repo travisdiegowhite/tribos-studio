@@ -30,6 +30,8 @@
 }
 
 .lp-wordmark {
+  display: inline-flex;
+  align-items: center;
   font-family: var(--font-display);
   font-weight: 900;
   font-size: 36px;
