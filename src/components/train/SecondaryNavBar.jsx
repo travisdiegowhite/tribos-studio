@@ -40,7 +40,7 @@ function SecondaryNavBar({ activeTab, onTabChange }) {
     <Box
       style={{
         position: 'sticky',
-        top: 60, // below the 60px masthead
+        top: 'calc(60px + env(safe-area-inset-top, 0px))', // below the 60px masthead
         zIndex: 99,
         backgroundColor: 'var(--color-bg)',
         borderBottom: '1px solid var(--color-border)',

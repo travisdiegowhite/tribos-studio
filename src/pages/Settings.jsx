@@ -1627,14 +1627,14 @@ function Settings() {
               p="xs"
               style={{
                 position: 'sticky',
-                top: 0,
-                zIndex: 100,
+                top: 'calc(60px + env(safe-area-inset-top, 0px))',
+                zIndex: 99,
                 background: depth.panel.background,
                 boxShadow: depth.panel.boxShadow,
                 border: '1px solid var(--color-border)',
               }}
             >
-              <Tabs.List grow={!isMobile} justify={isMobile ? 'center' : undefined}>
+              <Tabs.List grow={!isMobile} justify={isMobile ? 'flex-start' : undefined}>
                 <Tabs.Tab value="profile" leftSection={<User size={isMobile ? 20 : 18} />}>
                   {!isMobile && 'Profile'}
                 </Tabs.Tab>
@@ -1772,8 +1772,8 @@ function Settings() {
                       setWeightKg(null);
                     }
                   }}
-                  min={30}
-                  max={200}
+                  min={unitsPreference === 'imperial' ? 66 : 30}
+                  max={unitsPreference === 'imperial' ? 440 : 200}
                   suffix={unitsPreference === 'imperial' ? ' lbs' : ' kg'}
                   decimalScale={1}
                 />

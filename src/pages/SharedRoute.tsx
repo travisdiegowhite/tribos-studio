@@ -35,8 +35,8 @@ interface PublicRoute {
 export const ENDS_HIDDEN_NOTE = 'The start and finish are hidden a little way out, to protect the rider’s privacy.';
 
 const CARD: React.CSSProperties = {
-  backgroundColor: 'var(--tribos-bg-card, #FFFFFF)',
-  border: '1px solid var(--tribos-border, #D8D5CC)',
+  backgroundColor: 'var(--color-card)',
+  border: '1px solid var(--color-border)',
   borderRadius: 0,
 };
 

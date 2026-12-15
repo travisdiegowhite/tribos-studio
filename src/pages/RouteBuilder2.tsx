@@ -3285,7 +3285,7 @@ export default function RouteBuilder2() {
         style={{
           position: 'relative',
           width: '100%',
-          height: 'calc(100dvh - 60px - 64px)',
+          height: 'calc(100dvh - 60px - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
           backgroundColor: RB2.bgBase,
           overflow: 'hidden',
           [MOBILE_BAR_VAR]: `${peekHeight + MOBILE_TABS_HEIGHT}px`,

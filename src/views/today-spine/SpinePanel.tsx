@@ -207,8 +207,8 @@ export function SpinePanel({
           >
             <defs>
               <linearGradient id="spine-ctlfill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#141410" stopOpacity=".07" />
-                <stop offset="1" stopColor="#141410" stopOpacity="0" />
+                <stop offset="0" stopColor="var(--chart-fitness)" stopOpacity=".07" />
+                <stop offset="1" stopColor="var(--chart-fitness)" stopOpacity="0" />
               </linearGradient>
             </defs>
 

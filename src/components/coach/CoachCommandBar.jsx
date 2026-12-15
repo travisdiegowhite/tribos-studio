@@ -488,7 +488,7 @@ function CoachCommandBar({ trainingContext, onAddWorkout }) {
                     flexShrink: 0,
                   }}
                 >
-                  <Sparkle size={20} color="#000" />
+                  <Sparkle size={20} color="var(--tribos-on-ink)" />
                 </Box>
 
                 <Textarea

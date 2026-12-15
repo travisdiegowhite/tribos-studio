@@ -12,7 +12,7 @@
  * - Never modify or animate Strava logos
  */
 
-import { Box, Text, Group, Anchor } from '@mantine/core';
+import { Box, Text, Group, Anchor, useComputedColorScheme } from '@mantine/core';
 
 // Strava brand color
 export const STRAVA_ORANGE = '#FC4C02';
@@ -87,13 +87,18 @@ export function StravaLogo({ size = 24, color = STRAVA_ORANGE }) {
  * "Powered by Strava" Attribution
  * Required when displaying Strava data
  *
+ * The colours follow the app's colour scheme (mirroring PoweredByGarmin) so
+ * callers that pass `variant="light"` remain legible on the default light theme.
+ *
  * @param {Object} props
- * @param {string} props.variant - 'light' (for dark backgrounds) or 'dark' (for light backgrounds)
- * @param {string} props.size - 'sm', 'md', or 'lg'
+ * @param {string} [props.variant] - ignored; colours follow the colour scheme
+ * @param {string} [props.size] - 'sm', 'md', or 'lg'
  */
-export function PoweredByStrava({ variant = 'light', size = 'sm' }) {
-  const textColor = variant === 'light' ? '#999999' : '#666666';
-  const stravaColor = variant === 'light' ? '#FFFFFF' : '#FC4C02';
+// eslint-disable-next-line no-unused-vars
+export function PoweredByStrava({ variant, size = 'sm' }) {
+  const onDark = useComputedColorScheme('light') === 'dark';
+  const textColor = onDark ? '#999999' : '#666666';
+  const stravaColor = onDark ? '#FFFFFF' : STRAVA_ORANGE;
 
   const fontSize = size === 'sm' ? '10px' : size === 'md' ? '12px' : '14px';
   const stravaFontSize = size === 'sm' ? '11px' : size === 'md' ? '13px' : '15px';

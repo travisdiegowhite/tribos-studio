@@ -139,8 +139,10 @@ export default function CoachChatPage() {
   };
 
   const empty = !chat.loadingHistory && chat.messages.length === 0;
-  // Header 60px; on mobile the bottom tab bar is another 64px.
-  const height = isMobile ? 'calc(100dvh - 60px - 64px)' : 'calc(100dvh - 60px)';
+  // Header 60px; on mobile the bottom tab bar is another 64px (plus safe-area insets).
+  const height = isMobile
+    ? 'calc(100dvh - 60px - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))'
+    : 'calc(100dvh - 60px - env(safe-area-inset-top, 0px))';
 
   return (
     <AppShell fullWidth>

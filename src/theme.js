@@ -302,7 +302,7 @@ const LABEL = {
 // dark: 1), which left white text on a pale fill. Each role's "on" colour is a
 // CSS variable set per scheme in global.css, so text always matches its fill.
 const FILLED_TEXT_ROLE = {
-  ink: 'ink', teal: 'ink', terracotta: 'ink',
+  ink: 'ink', teal: 'ink', terracotta: 'ink', dark: 'ink', gray: 'ink',
   signal: 'signal', orange: 'signal', coral: 'signal', red: 'signal', stamp: 'stamp',
   moss: 'done', green: 'done', gold: 'done',
   easy: 'easy', cyan: 'easy',

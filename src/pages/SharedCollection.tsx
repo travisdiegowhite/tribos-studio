@@ -14,8 +14,8 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import SEO from '../components/SEO';
 
 const CARD: React.CSSProperties = {
-  backgroundColor: 'var(--tribos-bg-card, #FFFFFF)',
-  border: '1px solid var(--tribos-border, #D8D5CC)',
+  backgroundColor: 'var(--color-card)',
+  border: '1px solid var(--color-border)',
   borderRadius: 0,
 };
 

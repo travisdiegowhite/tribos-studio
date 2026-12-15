@@ -166,7 +166,7 @@ function BetaFeedbackWidget() {
         style={{
           position: 'fixed',
           right: 16,
-          bottom: isMobile ? 76 : 20,
+          bottom: isMobile ? 'calc(76px + env(safe-area-inset-bottom, 0px))' : 20,
           zIndex: 90,
           opacity: hideButton ? 0 : 1,
           pointerEvents: hideButton ? 'none' : 'auto',

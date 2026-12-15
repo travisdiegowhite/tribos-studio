@@ -180,7 +180,7 @@ export default function RaceDayGuide({
         {/* Header */}
         <Group justify="space-between" align="center">
           <Group gap="xs">
-            <Trophy size={18} weight="bold" style={{ color: tokens.colors.terracotta }} />
+            <Trophy size={18} weight="bold" style={{ color: 'var(--color-ink)' }} />
             <Text size="sm" fw={700} style={{ color: 'var(--color-text-primary)', fontFamily: "'Archivo', sans-serif", textTransform: 'uppercase', letterSpacing: '1px' }}>
               Race Day Guide
             </Text>
@@ -210,7 +210,7 @@ export default function RaceDayGuide({
               </Box>
               <Box style={{ textAlign: 'center' }}>
                 <Text size="xs" c="dimmed">Race ETA</Text>
-                <Text size="sm" fw={700} style={{ fontFamily: "'Courier Prime', monospace", color: tokens.colors.terracotta }}>{etaFormatted}</Text>
+                <Text size="sm" fw={700} style={{ fontFamily: "'Courier Prime', monospace", color: 'var(--color-ink)' }}>{etaFormatted}</Text>
               </Box>
               {targetFormatted && (
                 <Box style={{ textAlign: 'center' }}>
@@ -409,7 +409,7 @@ function SectionHeader({ icon, title, expanded, onClick }) {
     <UnstyledButton onClick={onClick} style={{ width: '100%' }}>
       <Group justify="space-between" align="center">
         <Group gap={6}>
-          <Box style={{ color: tokens.colors.terracotta }}>{icon}</Box>
+          <Box style={{ color: 'var(--color-ink)' }}>{icon}</Box>
           <Text size="xs" fw={700} style={{
             fontFamily: "'Archivo', sans-serif",
             textTransform: 'uppercase',
@@ -431,9 +431,9 @@ function SectionHeader({ icon, title, expanded, onClick }) {
 function NutritionTimelineItem({ time, description, icon }) {
   return (
     <Group gap="sm" align="flex-start" wrap="nowrap">
-      <Box style={{ color: tokens.colors.terracotta, marginTop: 2 }}>{icon}</Box>
+      <Box style={{ color: 'var(--color-ink)', marginTop: 2 }}>{icon}</Box>
       <Box>
-        <Text size="xs" fw={700} style={{ fontFamily: "'Courier Prime', monospace", color: tokens.colors.terracotta }}>
+        <Text size="xs" fw={700} style={{ fontFamily: "'Courier Prime', monospace", color: 'var(--color-ink)' }}>
           {time}
         </Text>
         <Text size="xs" c="dimmed">{description}</Text>
@@ -456,7 +456,7 @@ function LogisticsItem({ label, value, detail }) {
     >
       <Group justify="space-between" mb={2}>
         <Text size="xs" fw={600} style={{ color: 'var(--color-text-primary)' }}>{label}</Text>
-        <Text size="xs" fw={700} style={{ fontFamily: "'Courier Prime', monospace", color: tokens.colors.terracotta }}>{value}</Text>
+        <Text size="xs" fw={700} style={{ fontFamily: "'Courier Prime', monospace", color: 'var(--color-ink)' }}>{value}</Text>
       </Group>
       <Text size="xs" c="dimmed">{detail}</Text>
     </Box>

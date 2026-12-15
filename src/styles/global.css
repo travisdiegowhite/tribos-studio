@@ -1039,7 +1039,7 @@ button {
     -ms-overflow-style: none;
     padding-bottom: 2px;
     gap: 0 !important;
-    justify-content: center !important;
+    justify-content: flex-start !important;
   }
 
   .mantine-Tabs-list::-webkit-scrollbar {

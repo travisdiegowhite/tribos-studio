@@ -139,7 +139,7 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
       style={{
         minHeight: '100dvh',
         backgroundColor: 'var(--color-bg)',
-        paddingBottom: isMobile && !hideNav ? 64 : 0,
+        paddingBottom: isMobile && !hideNav ? 'calc(64px + env(safe-area-inset-bottom, 0px))' : 0,
       }}
     >
       {/* Header — paper masthead over a single ink rule */}
@@ -148,7 +148,8 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
           <Box
             component="header"
             style={{
-              height: 60,
+              height: 'calc(60px + env(safe-area-inset-top, 0px))',
+              paddingTop: 'env(safe-area-inset-top, 0px)',
               backgroundColor: 'var(--color-nav-bg)',
               borderBottom: '2px solid var(--color-ink)',
               position: 'sticky',
@@ -479,7 +480,7 @@ function MobileBottomNav({ isActive }) {
         bottom: 0,
         left: 0,
         right: 0,
-        height: 64,
+        height: 'calc(64px + env(safe-area-inset-bottom, 0px))',
         backgroundColor: 'var(--color-nav-bg)',
         borderTop: '1px solid var(--color-ink)',
         zIndex: 100,
