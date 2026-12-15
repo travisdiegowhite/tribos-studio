@@ -1,40 +1,53 @@
 {
+  "id": "/",
   "name": "tribos.studio",
   "short_name": "Tribos",
-  "description": "Cycling training platform - smart route planning, training analytics, and device sync",
-  "start_url": "/dashboard",
+  "description": "Cycling route builder for quieter roads, plus cycling and running plans, an AI coach, and device sync.",
+  "start_url": "/today",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "theme_color": "#FFFFFF",
-  "background_color": "#FFFFFF",
+  "background_color": "#0A0A14",
   "categories": ["sports", "fitness", "health"],
   "icons": [
     {
       "src": "/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [
     {
       "name": "Plan a Route",
       "short_name": "Routes",
-      "url": "/routes/new",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+      "url": "/ride/new",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Training",
-      "short_name": "Training",
-      "url": "/training",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+      "short_name": "Train",
+      "url": "/train",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

@@ -24,7 +24,7 @@ self.addEventListener('push', (event) => {
     body: data.body,
     icon: '/icons/icon-192.png',
     badge: '/icons/badge-72.png',
-    data: { url: data.url || '/dashboard' },
+    data: { url: data.url || '/today' },
     vibrate: [100, 50, 100],
   };
 
@@ -36,7 +36,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const url = event.notification.data?.url || '/dashboard';
+  const url = event.notification.data?.url || '/today';
 
   event.waitUntil(
     clients

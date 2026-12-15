@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="status_bar_light">#FFFFFF</color>
+    <color name="status_bar_dark">#0A0A14</color>
+    <color name="nav_bar_light">#FFFFFF</color>
+    <color name="nav_bar_dark">#0A0A14</color>
+    <color name="nav_divider_light">#D6D6E0</color>
+    <color name="nav_divider_dark">#2C2C38</color>
+    <color name="splash_background">#0D0D17</color>
+    <color name="ic_launcher_background">#0D0D17</color>
+
+    <color name="offline_bg">#FFFFFF</color>
+    <color name="offline_text_primary">#0A0A14</color>
+    <color name="offline_text_secondary">#5E5E6E</color>
+    <color name="offline_button_bg">#0A0A14</color>
+    <color name="offline_button_text">#FFFFFF</color>
+    <color name="offline_error">#C4007A</color>
+</resources>

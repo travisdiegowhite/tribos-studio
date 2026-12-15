@@ -11,8 +11,8 @@ export default function PrivacyPolicy() {
       <SEO
         title="Privacy Policy - tribos.studio"
         description="Learn how tribos.studio collects, uses, and protects your personal information and cycling data. Our commitment to privacy and data security."
-        url="https://tribos.studio/privacy"
-        image="https://tribos.studio/og-image.png"
+        url="https://www.tribos.studio/privacy"
+        image="https://www.tribos.studio/og-image.png"
         type="article"
       />
       <Box

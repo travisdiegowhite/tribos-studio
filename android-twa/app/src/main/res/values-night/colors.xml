@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="offline_bg">#0A0A14</color>
+    <color name="offline_text_primary">#FFFFFF</color>
+    <color name="offline_text_secondary">#A0A0AE</color>
+    <color name="offline_button_bg">#FFFFFF</color>
+    <color name="offline_button_text">#0A0A14</color>
+    <color name="offline_error">#FF6FCB</color>
+</resources>

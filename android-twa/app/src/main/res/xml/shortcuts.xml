@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="plan_route"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_route"
+        android:shortcutShortLabel="@string/shortcut_route_short"
+        android:shortcutLongLabel="@string/shortcut_route_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="studio.tribos.app"
+            android:targetClass="studio.tribos.app.TribosLauncherActivity"
+            android:data="https://www.tribos.studio/ride/new" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="training"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_train"
+        android:shortcutShortLabel="@string/shortcut_train_short"
+        android:shortcutLongLabel="@string/shortcut_train_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="studio.tribos.app"
+            android:targetClass="studio.tribos.app.TribosLauncherActivity"
+            android:data="https://www.tribos.studio/train" />
+    </shortcut>
+</shortcuts>

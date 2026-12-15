@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "studio.tribos.app",
+      "sha256_cert_fingerprints": [
+        "39:E9:FF:2A:72:71:61:03:50:D2:CB:17:45:EB:8E:99:7A:C8:0B:0E:D3:9F:68:21:90:D9:51:35:B1:CB:39:11"
+      ]
+    }
+  }
+]

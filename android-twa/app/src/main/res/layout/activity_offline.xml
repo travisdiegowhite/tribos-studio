@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/offline_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/offline_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="32dp">
+
+    <ImageView
+        android:id="@+id/offline_mark"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:layout_marginBottom="24dp"
+        android:contentDescription="@string/offline_mark_content_description"
+        android:src="@drawable/splash_mark" />
+
+    <TextView
+        android:id="@+id/offline_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:fontFamily="sans-serif-black"
+        android:gravity="center"
+        android:text="@string/offline_title"
+        android:textAllCaps="true"
+        android:textColor="@color/offline_text_primary"
+        android:textSize="24sp" />
+
+    <TextView
+        android:id="@+id/offline_body"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="24dp"
+        android:gravity="center"
+        android:maxWidth="360dp"
+        android:text="@string/offline_body"
+        android:textColor="@color/offline_text_secondary"
+        android:textSize="15sp" />
+
+    <Button
+        android:id="@+id/offline_retry_button"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:background="@drawable/bg_retry_button"
+        android:minWidth="180dp"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:text="@string/offline_retry"
+        android:textAllCaps="true"
+        android:textColor="@color/offline_button_text"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/offline_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:textColor="@color/offline_error"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

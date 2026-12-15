@@ -11,8 +11,8 @@ function Support() {
       <SEO
         title="Support - tribos.studio"
         description="Get help with tribos.studio — account access, device and platform integrations (Strava, Garmin, Wahoo, COROS), and technical support."
-        url="https://tribos.studio/support"
-        image="https://tribos.studio/og-image.png"
+        url="https://www.tribos.studio/support"
+        image="https://www.tribos.studio/og-image.png"
         type="article"
       />
       <Box
@@ -116,18 +116,42 @@ function Support() {
                 </Text>
               </div>
 
-              <div>
+              <div id="delete-account">
                 <Title order={2} size="h3" mb="sm" style={{ color: 'var(--color-text-primary)' }}>
-                  Your Data
+                  Your Data &amp; Account Deletion
                 </Title>
-                <Text style={{ color: 'var(--color-text-secondary)' }}>
+                <Text style={{ color: 'var(--color-text-secondary)' }} mb="sm">
                   How we handle your data is described in our{' '}
                   <Anchor component={Link} to="/privacy" style={{ color: 'var(--color-teal)' }}>
                     Privacy Policy
                   </Anchor>
-                  . You can delete your account and its data at any time from Settings, or email us
-                  and we&apos;ll take care of it.
+                  . You can permanently delete your tribos.studio account and all associated data at
+                  any time:
                 </Text>
+                <List style={{ color: 'var(--color-text-secondary)' }}>
+                  <List.Item>
+                    <strong>In the app or web:</strong> Sign in, open{' '}
+                    <Anchor component={Link} to="/settings?tab=profile" style={{ color: 'var(--color-teal)' }}>
+                      Settings &rarr; Profile
+                    </Anchor>
+                    , scroll to <strong>Danger Zone</strong>, select <strong>Delete Account</strong>,
+                    and type <code>DELETE</code> to confirm.
+                  </List.Item>
+                  <List.Item>
+                    <strong>By email (if you cannot sign in):</strong> Email{' '}
+                    <Anchor href="mailto:travis@tribos.studio?subject=Account%20Deletion%20Request" style={{ color: 'var(--color-teal)' }}>
+                      travis@tribos.studio
+                    </Anchor>{' '}
+                    from your account email address and we will permanently delete your account
+                    within 7 business days.
+                  </List.Item>
+                  <List.Item>
+                    <strong>What is deleted:</strong> Your profile, synced activities and FIT files,
+                    saved routes, training plans, AI coaching conversations, gear and bike photos,
+                    health check-ins, and connected integration tokens (Strava and Garmin connections
+                    are revoked automatically). Deletion is immediate and permanent.
+                  </List.Item>
+                </List>
               </div>
 
               <Text

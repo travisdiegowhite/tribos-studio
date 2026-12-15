@@ -224,6 +224,28 @@ export default async function handler(req, res) {
       console.error('gear-photos cleanup threw (non-fatal):', photoErr.message);
     }
 
+    // Step 1c: Remove the user's retained FIT files from the private garmin-fit
+    // storage bucket. Storage objects do not cascade with the auth row. Best-effort.
+    try {
+      const { data: fitObjects } = await supabase.storage.from('garmin-fit').list(userId, { limit: 1000 });
+      const fitKeys = [];
+      for (const entry of fitObjects || []) {
+        if (entry.id) {
+          fitKeys.push(`${userId}/${entry.name}`);
+        } else {
+          const { data: subFiles } = await supabase.storage.from('garmin-fit').list(`${userId}/${entry.name}`, { limit: 1000 });
+          for (const f of subFiles || []) fitKeys.push(`${userId}/${entry.name}/${f.name}`);
+        }
+      }
+      if (fitKeys.length > 0) {
+        const { error: fitRmError } = await supabase.storage.from('garmin-fit').remove(fitKeys);
+        if (fitRmError) console.error('garmin-fit cleanup failed:', fitRmError.message);
+        else console.log(`Removed ${fitKeys.length} retained FIT file(s)`);
+      }
+    } catch (fitErr) {
+      console.error('garmin-fit cleanup threw (non-fatal):', fitErr.message);
+    }
+
     // Step 2: Delete the user via Supabase auth admin
     // This cascades deletes on all tables with ON DELETE CASCADE
     // (activities, routes, training_plans, planned_workouts, gear_items,

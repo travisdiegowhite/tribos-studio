@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tribos</string>
+    <string name="shortcut_route_short">Routes</string>
+    <string name="shortcut_route_long">Plan a Route</string>
+    <string name="shortcut_train_short">Train</string>
+    <string name="shortcut_train_long">Training</string>
+    <string name="offline_title">You\'re offline</string>
+    <string name="offline_body">Reconnect to Wi-Fi or mobile data to load tribos.studio.</string>
+    <string name="offline_retry">Try again</string>
+    <string name="offline_still_disconnected">Still offline — check your connection and try again.</string>
+    <string name="offline_mark_content_description">Tribos logo</string>
+</resources>
