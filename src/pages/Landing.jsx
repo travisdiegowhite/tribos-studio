@@ -62,11 +62,9 @@ function Landing() {
 
       <footer className="lp-wrap">
         <div className="lp-footer">
-          <span className="lp-mark" aria-hidden="true">
-            <span style={{ background: 'var(--color-ink)' }} />
-            <span style={{ background: 'var(--color-signal)' }} />
-            <span style={{ background: 'var(--color-border)' }} />
-          </span>
+          <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }} aria-label="tribos.studio home">
+            <TribosMark size="sm" />
+          </Link>
           <span>Travis makes tribos, built on ideas while riding Boulder County roads.</span>
           <span style={{ flexGrow: 1 }} />
           <a href="/privacy">Privacy</a>

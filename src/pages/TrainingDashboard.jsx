@@ -10,6 +10,8 @@ import {
   Group,
   Box,
   Button,
+  Center,
+  Loader,
   Menu,
   ActionIcon,
 } from '@mantine/core';
@@ -1097,7 +1099,7 @@ function TrainingDashboard() {
 
             {/* SEASON TAB — races, the season profile, and one race's details */}
             {activeTab === 'season' && (
-              <Suspense fallback={null}>
+              <Suspense fallback={<Center py="xl"><Loader size="sm" /></Center>}>
                 <SeasonTab
                   isImperial={isImperial}
                   view={seasonView === 'race' ? 'race' : 'season'}
@@ -1192,7 +1194,7 @@ function TrainingDashboard() {
 
             {/* FIND AN EVENT TAB — the event catalog; add an event to the season */}
             {activeTab === 'events' && (
-              <Suspense fallback={null}>
+              <Suspense fallback={<Center py="xl"><Loader size="sm" /></Center>}>
                 <EventsTab isImperial={isImperial} />
               </Suspense>
             )}

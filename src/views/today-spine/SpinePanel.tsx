@@ -197,7 +197,7 @@ export function SpinePanel({
           aria-valuemax={lastIndex}
           aria-valuenow={selectedIndex}
           aria-valuetext={titleCase(selDay.dateLabel)}
-          style={{ position: 'relative', cursor: interactive ? 'ew-resize' : 'default', touchAction: 'none' }}
+          style={{ position: 'relative', cursor: interactive ? 'ew-resize' : 'default', touchAction: 'pan-y' }}
         >
           <svg
             viewBox={`0 0 ${vbW} ${SPINE_VIEW.h}`}
@@ -299,9 +299,9 @@ export function SpinePanel({
                 role="link"
                 aria-label="Set a goal event"
               >
-                <rect x={1004 * k} y="27" width="76" height="14" fill="none" stroke={C.coral} strokeWidth="1" strokeDasharray="3 2" opacity=".65" />
+                <rect x={Math.min(1004 * k, vbW - 80)} y="27" width="76" height="14" fill="none" stroke={C.coral} strokeWidth="1" strokeDasharray="3 2" opacity=".65" />
                 <text
-                  x={1004 * k + 38}
+                  x={Math.min(1004 * k, vbW - 80) + 38}
                   y="37"
                   textAnchor="middle"
                   style={{ fontFamily: FONT.mono, fontWeight: 500, fontSize: 8, fill: C.coral, opacity: 0.85 }}

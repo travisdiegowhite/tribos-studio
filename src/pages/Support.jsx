@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { Container, Title, Text, Stack, Paper, List, Anchor, Group, Button, Box } from '@mantine/core';
 import { tokens } from '../theme';
 import SEO from '../components/SEO';
-import { ArrowLeft, Path } from '@phosphor-icons/react';
+import TribosMark from '../components/ui/TribosMark';
+import { ArrowLeft } from '@phosphor-icons/react';
 
 function Support() {
   return (
@@ -23,22 +24,9 @@ function Support() {
         {/* Header */}
         <Box py="md" px={{ base: 'md', md: 'xl' }} style={{ borderBottom: `1px solid ${'var(--tribos-border)'}` }}>
           <Group justify="space-between" align="center">
-            <Group gap="sm">
-              <Path size={24} color={'var(--color-teal)'} />
-              <Text
-                component={Link}
-                to="/"
-                fw={700}
-                size="lg"
-                style={{
-                  color: 'var(--color-teal)',
-                  letterSpacing: '-0.02em',
-                  textDecoration: 'none',
-                }}
-              >
-                tribos.studio
-              </Text>
-            </Group>
+            <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }} aria-label="tribos.studio home">
+              <TribosMark size="sm" />
+            </Link>
             <Button
               component={Link}
               to="/"

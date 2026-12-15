@@ -1635,26 +1635,23 @@ function Settings() {
               }}
             >
               <Tabs.List grow={!isMobile} justify={isMobile ? 'flex-start' : undefined}>
-                <Tabs.Tab value="profile" leftSection={<User size={isMobile ? 20 : 18} />}>
-                  {!isMobile && 'Profile'}
+                <Tabs.Tab value="profile" leftSection={<User size={16} />} aria-label="Profile">
+                  Profile
                 </Tabs.Tab>
-                <Tabs.Tab value="training" leftSection={<Barbell size={isMobile ? 20 : 18} />}>
-                  {!isMobile && 'Training'}
+                <Tabs.Tab value="training" leftSection={<Barbell size={16} />} aria-label="Training">
+                  Training
                 </Tabs.Tab>
-                <Tabs.Tab value="gear" leftSection={<Bicycle size={isMobile ? 20 : 18} />}>
-                  {!isMobile && 'Gear'}
+                <Tabs.Tab value="integrations" leftSection={<Plug size={16} />} aria-label="Integrations">
+                  Integrations
                 </Tabs.Tab>
-                <Tabs.Tab value="integrations" leftSection={<Plug size={isMobile ? 20 : 18} />}>
-                  {!isMobile && 'Integrations'}
+                <Tabs.Tab value="routes" leftSection={<Path size={16} />} aria-label="Routes">
+                  Routes
                 </Tabs.Tab>
-                <Tabs.Tab value="routes" leftSection={<Path size={isMobile ? 20 : 18} />}>
-                  {!isMobile && 'Routes'}
+                <Tabs.Tab value="preferences" leftSection={<Sliders size={16} />} aria-label="Preferences">
+                  Preferences
                 </Tabs.Tab>
-                <Tabs.Tab value="preferences" leftSection={<Sliders size={isMobile ? 20 : 18} />}>
-                  {!isMobile && 'Preferences'}
-                </Tabs.Tab>
-                <Tabs.Tab value="notifications" leftSection={<Bell size={isMobile ? 20 : 18} />}>
-                  {!isMobile && 'Notifications'}
+                <Tabs.Tab value="notifications" leftSection={<Bell size={16} />} aria-label="Notifications">
+                  Notifications
                 </Tabs.Tab>
               </Tabs.List>
             </Paper>

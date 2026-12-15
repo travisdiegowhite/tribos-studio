@@ -1310,7 +1310,7 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
         <Box
           style={{
             position: 'fixed',
-            bottom: 20,
+            bottom: isMobile ? 'calc(76px + env(safe-area-inset-bottom, 0px))' : 20,
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 1000,
@@ -1318,7 +1318,7 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
             width: '90%',
           }}
         >
-          <Paper p="md" radius="md" shadow="lg" withBorder style={{ borderColor: 'var(--mantine-color-terracotta-7)' }}>
+          <Paper p="md" radius={0} withBorder style={{ borderColor: 'var(--color-ink)' }}>
             <Stack gap="xs">
               <Group gap="xs" wrap="nowrap">
                 <CalendarX size={18} color="var(--mantine-color-terracotta-5)" />

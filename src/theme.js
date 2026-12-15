@@ -304,7 +304,7 @@ const LABEL = {
 const FILLED_TEXT_ROLE = {
   ink: 'ink', teal: 'ink', terracotta: 'ink', dark: 'ink', gray: 'ink',
   signal: 'signal', orange: 'signal', coral: 'signal', red: 'signal', stamp: 'stamp',
-  moss: 'done', green: 'done', gold: 'done',
+  moss: 'done', sage: 'done', green: 'done', gold: 'done',
   easy: 'easy', cyan: 'easy',
   accent: 'accent', blue: 'accent', indigo: 'accent',
   moment: 'highlight', highlight: 'highlight',
@@ -352,6 +352,7 @@ export const theme = createTheme({
     teal: INK,
     terracotta: INK,
     green: MOSS,
+    sage: MOSS,
     gold: MOSS,
     orange: SIGNAL,
     coral: SIGNAL,
@@ -401,8 +402,8 @@ export const theme = createTheme({
     fontFamily: FONT_DISPLAY,
     fontWeight: '900',
     sizes: {
-      h1: { fontSize: '56px', lineHeight: '0.9' },
-      h2: { fontSize: '40px', lineHeight: '0.92' },
+      h1: { fontSize: 'clamp(30px, 7.5vw, 56px)', lineHeight: '0.92' },
+      h2: { fontSize: 'clamp(24px, 5.5vw, 40px)', lineHeight: '0.95' },
       h3: { fontSize: '26px', lineHeight: '1' },
       h4: { fontSize: '18px', lineHeight: '1.1' },
     },

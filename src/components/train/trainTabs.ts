@@ -17,7 +17,9 @@ export type TrainView = 'race' | 'repeats' | null;
 export const TRAIN_TAB_LABELS: Record<TrainTab, string> = {
   calendar: 'Calendar',
   season: 'Season',
-  coach: 'Coach',
+  // Renders CheckInPage; key stays `coach` so ?tab=coach deep links keep working,
+  // while the label distinguishes it from the primary /coach conversation tab.
+  coach: 'Check-ins',
   progress: 'Progress',
   // Runs live here too (multisport phase 4); the key stays `rides` so old
   // links keep working, and ?tab=activities is an alias below.

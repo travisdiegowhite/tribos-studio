@@ -1053,11 +1053,11 @@ button {
   }
 
   .mantine-Tabs-tabSection {
-    margin-right: 0 !important;
+    margin-right: 6px;
   }
 
   .mantine-Tabs-tabSection[data-position="left"] {
-    margin-right: 0 !important;
+    margin-right: 6px;
   }
 
   /* Modal Mobile Fixes */

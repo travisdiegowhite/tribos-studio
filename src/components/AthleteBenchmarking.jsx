@@ -183,7 +183,8 @@ const AthleteBenchmarking = ({ activities, ftp, weight, gender = 'male', age = 3
 
           <Box>
             <Text style={kicker} mb={4}>FTP benchmark categories (W/kg)</Text>
-            <Table size="sm" withRowBorders style={{ fontFamily: 'var(--font-mono)' }}>
+            <Table.ScrollContainer minWidth={320}>
+              <Table size="sm" withRowBorders style={{ fontFamily: 'var(--font-mono)' }}>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Category</Table.Th>
@@ -208,6 +209,7 @@ const AthleteBenchmarking = ({ activities, ftp, weight, gender = 'male', age = 3
                 ))}
               </Table.Tbody>
             </Table>
+            </Table.ScrollContainer>
           </Box>
         </Stack>
       )}

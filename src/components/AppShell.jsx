@@ -100,7 +100,7 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
   // Check if current path matches nav item
   const isActive = (item) => {
     if (item.path === '/today') {
-      return location.pathname === '/today' || location.pathname === '/dashboard';
+      return location.pathname.startsWith('/today') || location.pathname === '/dashboard';
     }
     if (item.path === '/ride') {
       return (
@@ -234,40 +234,38 @@ function AppShell({ children, fullWidth = false, hideNav = false }) {
                   />
                 </Group>
               ) : (
-                <Group gap="sm" wrap="nowrap" style={{ gridColumn: 3, justifySelf: 'end' }}>
-                  {!isMobile && (
-                    <>
-                      {!compactNav && (
-                        <Button
-                          component={Link}
-                          to="/welcome"
-                          size="xs"
-                          variant="subtle"
-                          color="gray"
-                          style={{ color: 'var(--color-nav-text-muted)' }}
-                        >
-                          About
-                        </Button>
-                      )}
-                      <Button
-                        component={Link}
-                        to="/auth"
-                        size="xs"
-                        variant="subtle"
-                        color="gray"
-                        style={{ color: 'var(--color-nav-text-muted)' }}
-                      >
-                        Log in
-                      </Button>
-                    </>
+                <Group gap={isMobile ? 6 : 'sm'} wrap="nowrap" style={{ gridColumn: 3, justifySelf: 'end' }}>
+                  {!isMobile && !compactNav && (
+                    <Button
+                      component={Link}
+                      to="/welcome"
+                      size="xs"
+                      variant="subtle"
+                      color="gray"
+                      style={{ color: 'var(--color-nav-text-muted)' }}
+                    >
+                      About
+                    </Button>
                   )}
                   <Button
                     component={Link}
                     to="/auth"
                     size="xs"
+                    variant="subtle"
+                    color="gray"
+                    px={isMobile ? 8 : undefined}
+                    style={{ color: 'var(--color-nav-text-muted)' }}
+                  >
+                    Log in
+                  </Button>
+                  <Button
+                    component={Link}
+                    to="/auth?mode=signup"
+                    size="xs"
+                    px={isMobile ? 10 : undefined}
                     style={{ backgroundColor: 'var(--color-nav-text)', color: 'var(--color-nav-bg)' }}
                   >
-                    Create free account
+                    {isMobile ? 'Sign up' : 'Create free account'}
                   </Button>
                 </Group>
               )}

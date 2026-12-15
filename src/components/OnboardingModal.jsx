@@ -367,8 +367,45 @@ function OnboardingModal({ opened, onClose }) {
 
   // Render a question screen (Screens 1-6)
   const renderQuestion = (questionIndex) => {
-    const q = ONBOARDING_QUESTIONS[questionIndex];
-    if (!q) return null;
+    const baseQ = ONBOARDING_QUESTIONS[questionIndex];
+    if (!baseQ) return null;
+
+    const isRunner = sportMix === 'running';
+    const isBoth = sportMix === 'both';
+
+    let title = baseQ.title;
+    let options = baseQ.options;
+    if (baseQ.id === 'experience' && (isRunner || isBoth)) {
+      title = isRunner
+        ? 'How would you describe yourself as a runner?'
+        : 'How would you describe yourself as an athlete?';
+      options = baseQ.options.map((opt) => {
+        if (opt.value === 'intermediate') {
+          return isRunner
+            ? { ...opt, label: 'Recreational runner', description: 'Running regularly, no race goals' }
+            : { ...opt, label: 'Recreational athlete', description: 'Training regularly, no race goals' };
+        }
+        if (opt.value === 'racer') {
+          return { ...opt, label: isRunner ? 'Returning runner' : 'Returning athlete' };
+        }
+        return opt;
+      });
+    } else if (baseQ.id === 'goal' && isRunner) {
+      options = baseQ.options.map((opt) =>
+        opt.value === 'event' ? { ...opt, description: 'Race, marathon, or target event' } : opt
+      );
+    } else if (baseQ.id === 'terrain' && (isRunner || isBoth)) {
+      title = isRunner
+        ? 'What kind of terrain do you run on?'
+        : 'What kind of terrain do you train on?';
+      if (isRunner) {
+        options = baseQ.options.map((opt) =>
+          opt.value === 'mountain' ? { ...opt, label: 'Trail' } : opt
+        );
+      }
+    }
+
+    const q = { ...baseQ, title, options };
 
     return (
       <Stack gap="lg" py="md">
@@ -443,7 +480,7 @@ function OnboardingModal({ opened, onClose }) {
               <Text size="xs" fw={600} tt="uppercase" c="dimmed">Event details (optional)</Text>
               <TextInput
                 label="Event name"
-                placeholder="e.g., Boulder Roubaix"
+                placeholder={sportMix === 'running' ? 'e.g., Boulderthon' : 'e.g., Boulder Roubaix'}
                 value={targetEventName}
                 onChange={(e) => setTargetEventName(e.currentTarget.value)}
                 styles={{ input: { borderRadius: 0 } }}
@@ -468,7 +505,7 @@ function OnboardingModal({ opened, onClose }) {
     <>
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={handleSkip}
       size="lg"
       title={
         <Group gap="sm">
@@ -480,7 +517,7 @@ function OnboardingModal({ opened, onClose }) {
         </Group>
       }
       closeOnClickOutside={false}
-      withCloseButton={false}
+      withCloseButton={!classifying}
     >
       <Stepper
         active={active}
@@ -572,7 +609,7 @@ function OnboardingModal({ opened, onClose }) {
             </Box>
 
             <SimpleGrid cols={1} spacing="sm">
-              <Paper p="md" withBorder style={{ borderColor: stravaConnected ? 'var(--color-teal)' : 'var(--tribos-border)', backgroundColor: stravaConnected ? 'var(--color-teal)10' : 'var(--color-bg-secondary)' }}>
+              <Paper p="md" withBorder style={{ borderColor: stravaConnected ? 'var(--color-teal)' : 'var(--tribos-border)', backgroundColor: stravaConnected ? 'var(--color-ink-subtle)' : 'var(--color-bg-secondary)' }}>
                 <Group justify="space-between">
                   <Group gap="sm">
                     <ThemeIcon size="lg" style={{ backgroundColor: `${STRAVA_ORANGE}20` }}>
@@ -591,7 +628,7 @@ function OnboardingModal({ opened, onClose }) {
                 </Group>
               </Paper>
 
-              <Paper p="md" withBorder style={{ borderColor: garminConnected ? 'var(--color-teal)' : 'var(--tribos-border)', backgroundColor: garminConnected ? 'var(--color-teal)10' : 'var(--color-bg-secondary)' }}>
+              <Paper p="md" withBorder style={{ borderColor: garminConnected ? 'var(--color-teal)' : 'var(--tribos-border)', backgroundColor: garminConnected ? 'var(--color-ink-subtle)' : 'var(--color-bg-secondary)' }}>
                 <Group justify="space-between">
                   <Group gap="sm">
                     <ThemeIcon size="lg" color="blue" variant="light"><Watch size={20} /></ThemeIcon>
@@ -608,7 +645,7 @@ function OnboardingModal({ opened, onClose }) {
                 </Group>
               </Paper>
 
-              <Paper p="md" withBorder style={{ borderColor: wahooConnected ? 'var(--color-teal)' : 'var(--tribos-border)', backgroundColor: wahooConnected ? 'var(--color-teal)10' : 'var(--color-bg-secondary)' }}>
+              <Paper p="md" withBorder style={{ borderColor: wahooConnected ? 'var(--color-teal)' : 'var(--tribos-border)', backgroundColor: wahooConnected ? 'var(--color-ink-subtle)' : 'var(--color-bg-secondary)' }}>
                 <Group justify="space-between">
                   <Group gap="sm">
                     <ThemeIcon size="lg" color="cyan" variant="light"><Watch size={20} /></ThemeIcon>
@@ -655,16 +692,18 @@ function OnboardingModal({ opened, onClose }) {
               ]}
             />
 
-            <NumberInput
-              label="FTP (Functional Threshold Power)"
-              description="Your 1-hour max sustainable power in watts. Leave blank if unsure."
-              placeholder="e.g., 250"
-              value={ftp || ''}
-              onChange={(val) => setFtp(val || null)}
-              min={50}
-              max={600}
-              suffix=" W"
-            />
+            {sportMix !== 'running' && (
+              <NumberInput
+                label="FTP (Functional Threshold Power)"
+                description="Your 1-hour max sustainable power in watts. Leave blank if unsure."
+                placeholder="e.g., 250"
+                value={ftp || ''}
+                onChange={(val) => setFtp(val || null)}
+                min={50}
+                max={600}
+                suffix=" W"
+              />
+            )}
 
             <NumberInput
               label="Birth Year"
@@ -681,8 +720,17 @@ function OnboardingModal({ opened, onClose }) {
 
             <Paper p="sm" style={{ backgroundColor: 'var(--color-bg-secondary)' }}>
               <Text size="xs" style={{ color: 'var(--color-text-muted)' }}>
-                <strong>Tip:</strong> If you don&apos;t know your FTP, you can set it later.
-                We can also estimate it from your ride data once you&apos;ve connected a device.
+                {sportMix === 'running' ? (
+                  <>
+                    <strong>Tip:</strong> You can set threshold pace and heart rate zones anytime
+                    in Settings, or let us estimate them from your synced runs.
+                  </>
+                ) : (
+                  <>
+                    <strong>Tip:</strong> If you don&apos;t know your FTP, you can set it later.
+                    We can also estimate it from your ride data once you&apos;ve connected a device.
+                  </>
+                )}
               </Text>
             </Paper>
           </Stack>
@@ -833,18 +881,29 @@ function OnboardingModal({ opened, onClose }) {
         <>
           <Divider mb="md" />
           <Group justify="space-between">
-            {active > 0 && active <= 9 ? (
-              <Button
-                variant="subtle"
-                onClick={prevStep}
-                leftSection={<CaretLeft size={16} />}
-                disabled={active === 9 && classifying}
-              >
-                Back
-              </Button>
-            ) : (
-              <div />
-            )}
+            <Group gap="xs">
+              {active > 0 && active <= 9 && (
+                <Button
+                  variant="subtle"
+                  onClick={prevStep}
+                  leftSection={<CaretLeft size={16} />}
+                  disabled={active === 9 && classifying}
+                >
+                  Back
+                </Button>
+              )}
+              {active > 0 && active < 9 && (
+                <Anchor
+                  component="button"
+                  type="button"
+                  size="xs"
+                  onClick={handleSkip}
+                  style={{ color: 'var(--color-text-muted)' }}
+                >
+                  Skip for now
+                </Anchor>
+              )}
+            </Group>
 
             {active < 9 ? (
               <Button

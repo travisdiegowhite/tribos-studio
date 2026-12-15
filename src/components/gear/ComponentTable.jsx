@@ -41,7 +41,8 @@ export default function ComponentTable({
 
   return (
     <>
-      <Table highlightOnHover>
+      <Table.ScrollContainer minWidth={560}>
+        <Table highlightOnHover>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Component</Table.Th>
@@ -123,13 +124,15 @@ export default function ComponentTable({
           })}
         </Table.Tbody>
       </Table>
+      </Table.ScrollContainer>
 
       {replacedComponents.length > 0 && (
         <>
           <Text size="xs" c="dimmed" mt="sm" mb="xs">
             Previously replaced ({replacedComponents.length})
           </Text>
-          <Table>
+          <Table.ScrollContainer minWidth={560}>
+            <Table>
             <Table.Tbody>
               {replacedComponents.map((comp) => {
                 const componentDistance = (comp.replaced_date ? parentDistance : parentDistance) - (comp.distance_at_install || 0);
@@ -159,6 +162,7 @@ export default function ComponentTable({
               })}
             </Table.Tbody>
           </Table>
+          </Table.ScrollContainer>
         </>
       )}
     </>

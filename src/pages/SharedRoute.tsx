@@ -17,6 +17,7 @@ import { MAPBOX_TOKEN } from '../components/RouteBuilder';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { MAP_PALETTE, getBaseMapStyle } from '../utils/mapPalette';
 import SEO from '../components/SEO';
+import TribosMark from '../components/ui/TribosMark';
 import { ReportModal, type ReportTarget } from '../features/route-builder-v2/components/discover/ReportModal';
 
 interface PublicRoute {
@@ -194,17 +195,22 @@ export default function SharedRoute({ embed = false }: SharedRouteProps = {}) {
           ...CARD,
         }}
       >
-        <Box style={{ minWidth: 0 }}>
-          <Text style={{ fontWeight: 700, fontSize: 16 }} truncate>
-            {route.name || 'Shared Route'}
-          </Text>
-          <Text style={{ fontSize: 13, color: 'var(--tribos-text-secondary, #6B6B60)' }}>
-            {route.distance_km != null ? `${route.distance_km.toFixed(1)} km` : ''}
-            {route.elevation_gain_m != null ? ` · ↑ ${Math.round(route.elevation_gain_m)} m` : ''}
-            {` · ${formatDuration(route.estimated_duration_minutes)}`}
-            {route.surface_type ? ` · ${route.surface_type}` : ''}
-          </Text>
-        </Box>
+        <Group gap={12} wrap="nowrap" style={{ minWidth: 0 }}>
+          <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex', flexShrink: 0 }} aria-label="tribos.studio home">
+            <TribosMark size="sm" />
+          </Link>
+          <Box style={{ minWidth: 0 }}>
+            <Text style={{ fontWeight: 700, fontSize: 16 }} truncate>
+              {route.name || 'Shared Route'}
+            </Text>
+            <Text style={{ fontSize: 13, color: 'var(--tribos-text-secondary, #6B6B60)' }}>
+              {route.distance_km != null ? `${route.distance_km.toFixed(1)} km` : ''}
+              {route.elevation_gain_m != null ? ` · ↑ ${Math.round(route.elevation_gain_m)} m` : ''}
+              {` · ${formatDuration(route.estimated_duration_minutes)}`}
+              {route.surface_type ? ` · ${route.surface_type}` : ''}
+            </Text>
+          </Box>
+        </Group>
         <Group gap={8} wrap="wrap">
           <Button
             variant="outline"

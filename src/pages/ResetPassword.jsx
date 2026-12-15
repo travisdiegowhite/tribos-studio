@@ -17,6 +17,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import TribosMark from '../components/ui/TribosMark';
 import {
   Alert,
   Anchor,
@@ -105,7 +106,7 @@ function ResetPassword() {
   return (
     <Box
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         backgroundColor: 'var(--color-bg)',
         display: 'flex',
         alignItems: 'center',
@@ -115,14 +116,11 @@ function ResetPassword() {
     >
       <Container size="xs">
         <Box mb="xl" style={{ textAlign: 'center' }}>
-          <Text
-            size="lg"
-            fw={600}
-            style={{ color: 'var(--color-teal)', letterSpacing: '0.1em' }}
-            mb="xs"
-          >
-            TRIBOS.STUDIO
-          </Text>
+          <Box mb="sm">
+            <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex' }} aria-label="tribos.studio home">
+              <TribosMark size="md" />
+            </Link>
+          </Box>
           <Title order={2} style={{ color: 'var(--color-text-primary)' }}>
             Choose a new password
           </Title>

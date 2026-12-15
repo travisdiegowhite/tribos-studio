@@ -12,6 +12,7 @@ import { PublicRouteRow } from '../features/route-builder-v2/components/discover
 import { ReportModal, type ReportTarget } from '../features/route-builder-v2/components/discover/ReportModal';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import SEO from '../components/SEO';
+import TribosMark from '../components/ui/TribosMark';
 
 const CARD: React.CSSProperties = {
   backgroundColor: 'var(--color-card)',
@@ -78,6 +79,11 @@ export default function SharedCollection() {
   return (
     <Box style={{ maxWidth: 640, margin: '0 auto', padding: '24px 16px' }} data-testid="shared-collection">
       <SEO title={`${collection.name} on tribos.studio`} />
+      <Box mb={12}>
+        <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex' }} aria-label="tribos.studio home">
+          <TribosMark size="sm" />
+        </Link>
+      </Box>
       <Box style={{ ...CARD, padding: '16px', marginBottom: 12 }}>
         <Text style={{ fontWeight: 800, fontSize: 20 }}>{collection.name}</Text>
         <Text style={{ fontSize: 13, color: 'var(--tribos-text-secondary, #6B6B60)' }}>

@@ -448,11 +448,11 @@ function CoachCommandBar({ trainingContext, onAddWorkout }) {
               position: 'fixed',
               left: isMobile ? 8 : '50%',
               right: isMobile ? 8 : 'auto',
-              bottom: isMobile ? 8 : 'auto',
+              bottom: isMobile ? 'calc(8px + env(safe-area-inset-bottom, 0px))' : 'auto',
               top: isMobile ? 'auto' : '20%',
               transform: isMobile ? 'none' : 'translateX(-50%)',
               width: isMobile ? 'auto' : 'min(600px, calc(100vw - 32px))',
-              maxHeight: isMobile ? '85vh' : '70vh',
+              maxHeight: isMobile ? 'calc(85dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))' : '70vh',
               backgroundColor: 'var(--color-bg-secondary)',
               border: '1px solid var(--tribos-border)',
               // Square and flat (design system): the overlay stands off the
@@ -637,20 +637,26 @@ function CoachCommandBar({ trainingContext, onAddWorkout }) {
                 backgroundColor: 'var(--color-bg)',
               }}
             >
-              <Group gap="lg">
-                <Group gap={4}>
-                  <Kbd size="xs">↵</Kbd>
-                  <Text size="xs" c="dimmed">
-                    to send
-                  </Text>
+              {!isMobile ? (
+                <Group gap="lg">
+                  <Group gap={4}>
+                    <Kbd size="xs">↵</Kbd>
+                    <Text size="xs" c="dimmed">
+                      to send
+                    </Text>
+                  </Group>
+                  <Group gap={4}>
+                    <Kbd size="xs">esc</Kbd>
+                    <Text size="xs" c="dimmed">
+                      to close
+                    </Text>
+                  </Group>
                 </Group>
-                <Group gap={4}>
-                  <Kbd size="xs">esc</Kbd>
-                  <Text size="xs" c="dimmed">
-                    to close
-                  </Text>
-                </Group>
-              </Group>
+              ) : (
+                <UnstyledButton onClick={close}>
+                  <Text size="xs" c="dimmed">Close</Text>
+                </UnstyledButton>
+              )}
 
               {/* The exchange is already saved, so /coach shows it; an
                   unsent question rides along as ?q= to prefill there. */}

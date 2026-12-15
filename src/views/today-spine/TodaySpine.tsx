@@ -52,7 +52,7 @@ function PageHeader({ data, compact = false }: { data: SpineData; compact?: bool
   const event = data.event;
   const showCountdown = Boolean(event && event.daysToRace > 0 && event.daysToRace <= 120);
   return (
-    <Box style={{ marginBottom: 4, display: 'flex', alignItems: 'flex-end', gap: 24 }}>
+    <Box style={{ marginBottom: 4, display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: compact ? 12 : 24 }}>
       <Box style={{ flexGrow: 1, minWidth: 0 }}>
         <Text component="p" style={{ margin: 0, fontFamily: FONT.body, fontSize: 14, color: C.text3 }}>
           Today, {datePortion}
