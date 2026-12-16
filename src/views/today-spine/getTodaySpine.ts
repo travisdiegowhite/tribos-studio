@@ -181,10 +181,13 @@ const RUN_ENDURANCE_NAMES = ['River run', 'Park loop', 'Steady miles', 'Trail ea
 const SPORT_DAY_WORDS = {
   cycling: { restMeta: 'off the bike', easy: 'Recovery spin', endurance: ENDURANCE_NAMES, tempo: 'Tempo blocks', hard: 'Threshold 4×8' },
   running: { restMeta: 'off your feet', easy: 'Recovery jog', endurance: RUN_ENDURANCE_NAMES, tempo: 'Tempo run', hard: 'Threshold reps' },
+  other: { restMeta: 'rest day', easy: 'Easy session', endurance: ['Steady session'], tempo: 'Tempo session', hard: 'Hard session' },
 } as const;
 
 function dayWords(sport: string | null | undefined) {
-  return sport === 'running' ? SPORT_DAY_WORDS.running : SPORT_DAY_WORDS.cycling;
+  if (sport === 'running') return SPORT_DAY_WORDS.running;
+  if (sport === 'other') return SPORT_DAY_WORDS.other;
+  return SPORT_DAY_WORDS.cycling;
 }
 
 /** A calendar row as the Spine reads it, for picking today's lead session. */
@@ -200,8 +203,13 @@ export interface TodayEntryRow {
   entry_type?: string | null;
 }
 
-const asSpineSport = (v: unknown): 'cycling' | 'running' | null =>
-  v === 'running' || v === 'cycling' ? v : null;
+const OFF_BIKE_WORKOUT_TYPES = new Set(['strength', 'core', 'mobility', 'yoga', 'cross_training']);
+
+const asSpineSport = (v: unknown, workoutType?: string | null): 'cycling' | 'running' | 'other' | null => {
+  if (v === 'running' || v === 'cycling' || v === 'other') return v;
+  if (workoutType && OFF_BIKE_WORKOUT_TYPES.has(workoutType.toLowerCase().trim())) return 'other';
+  return null;
+};
 
 /**
  * Today's lead session on a two-a-day: the athlete's primary sport first,
@@ -214,10 +222,18 @@ export function pickLeadSession<T extends TodayEntryRow>(
   primarySport: 'cycling' | 'running' = 'cycling',
 ): { lead: T | null; other: T | null } {
   if (todayRows.length === 0) return { lead: null, other: null };
-  const sessions = todayRows.filter((r) => asSpineSport(r.sport) != null);
+  const sessions = todayRows.filter((r) => r.sport === 'running' || r.sport === 'cycling');
   if (sessions.length === 0) return { lead: todayRows[0], other: null };
   const lead = sessions.find((r) => r.sport === primarySport) ?? sessions[0];
-  const other = sessions.find((r) => r !== lead && r.sport !== lead.sport) ?? null;
+  const other =
+    todayRows.find(
+      (r) =>
+        r !== lead &&
+        r.sport !== lead.sport &&
+        asSpineSport(r.sport, r.workout_type) != null &&
+        r.entry_type !== 'rest' &&
+        !REST_TYPES.test(r.workout_type ?? ''),
+    ) ?? null;
   return { lead, other };
 }
 
@@ -892,7 +908,7 @@ export async function getTodaySpine(userId: string): Promise<SpineData> {
         // is `workout_id` — the library key the route builder resolves — not
         // the plan row's own uuid, which resolves to nothing.
         workoutId: todayPlan.workout_id ?? null,
-        sport: asSpineSport(todayPlan.sport),
+        sport: asSpineSport(todayPlan.sport, todayPlan.workout_type),
         entryId: todayPlan.id ?? null,
         targetDistanceKm: Number(todayPlan.target_distance_km) > 0 ? Number(todayPlan.target_distance_km) : null,
         // The calendar row itself, so the Today card draws the same session
@@ -900,7 +916,7 @@ export async function getTodaySpine(userId: string): Promise<SpineData> {
         row: todayPlan as unknown as SessionRow,
         otherSession: otherPlan
           ? {
-              sport: asSpineSport(otherPlan.sport),
+              sport: asSpineSport(otherPlan.sport, otherPlan.workout_type),
               name: otherPlan.name || otherPlan.workout_type || 'Workout',
               type: (otherPlan.workout_type || 'endurance') as string,
               durationMin: Number(otherPlan.target_duration ?? 0),

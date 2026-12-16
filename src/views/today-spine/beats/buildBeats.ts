@@ -269,7 +269,8 @@ const DEFAULT_RUN_MIN = 40;
 function buildBeat4(data: SpineData, beat3: Beat3VM): Beat4VM {
   const today = data.days[data.todayIndex];
   const riddenToday = today.rss > 0;
-  const state = riddenToday || beat3.dayType === 'rest' ? 'browse' : 'route';
+  const nonRouteSession = data.todaysWorkout?.sport === 'other';
+  const state = riddenToday || beat3.dayType === 'rest' || nonRouteSession ? 'browse' : 'route';
 
   if (state === 'browse') {
     return {

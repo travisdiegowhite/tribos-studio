@@ -95,14 +95,19 @@ describe('translateTSB', () => {
 });
 
 describe('translateTSS', () => {
-  it('returns "Easy spin" for TSS 0–50', () => {
-    expect(translateTSS(0)).toEqual({ label: 'Easy spin', color: 'teal' });
-    expect(translateTSS(50)).toEqual({ label: 'Easy spin', color: 'teal' });
+  it('returns sport-neutral "Easy session" by default and sport-specific labels when sport is provided for TSS 0–50', () => {
+    expect(translateTSS(0)).toEqual({ label: 'Easy session', color: 'teal' });
+    expect(translateTSS(50)).toEqual({ label: 'Easy session', color: 'teal' });
+    expect(translateTSS(30, 'other')).toEqual({ label: 'Easy session', color: 'teal' });
+    expect(translateTSS(30, 'cycling')).toEqual({ label: 'Easy spin', color: 'teal' });
+    expect(translateTSS(30, 'running')).toEqual({ label: 'Easy jog', color: 'teal' });
   });
 
-  it('returns "Productive ride" for TSS 51–100', () => {
-    expect(translateTSS(51)).toEqual({ label: 'Productive ride', color: 'teal' });
-    expect(translateTSS(100)).toEqual({ label: 'Productive ride', color: 'teal' });
+  it('returns sport-neutral "Productive session" by default and sport-specific labels for TSS 51–100', () => {
+    expect(translateTSS(51)).toEqual({ label: 'Productive session', color: 'teal' });
+    expect(translateTSS(100)).toEqual({ label: 'Productive session', color: 'teal' });
+    expect(translateTSS(80, 'cycling')).toEqual({ label: 'Productive ride', color: 'teal' });
+    expect(translateTSS(80, 'running')).toEqual({ label: 'Productive run', color: 'teal' });
   });
 
   it('returns "Solid effort" for TSS 101–150', () => {

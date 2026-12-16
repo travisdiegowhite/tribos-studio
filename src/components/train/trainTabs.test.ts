@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { resolveTrainTab, trainHref, TRAIN_TAB_LABELS } from './trainTabs';
+import { resolveTrainTab, isLegacyCoachTrainTab, trainHref, TRAIN_TAB_LABELS } from './trainTabs';
 
 const r = (q: string) => resolveTrainTab(new URLSearchParams(q));
 
 describe('resolveTrainTab', () => {
-  it('reads the six tabs', () => {
-    for (const tab of ['calendar', 'season', 'coach', 'progress', 'rides', 'events']) {
+  it('reads the five tabs', () => {
+    for (const tab of ['calendar', 'season', 'progress', 'rides', 'events']) {
       expect(r(`tab=${tab}`)).toEqual({ tab, view: null, browse: false });
     }
   });
@@ -13,6 +13,13 @@ describe('resolveTrainTab', () => {
   it('defaults to the calendar', () => {
     expect(r('')).toEqual({ tab: 'calendar', view: null, browse: false });
     expect(r('tab=nonsense')).toEqual({ tab: 'calendar', view: null, browse: false });
+  });
+
+  it('flags legacy ?tab=coach / ?tab=check-ins links for redirect to /coach', () => {
+    expect(isLegacyCoachTrainTab(new URLSearchParams('tab=coach'))).toBe(true);
+    expect(isLegacyCoachTrainTab(new URLSearchParams('tab=check-ins'))).toBe(true);
+    expect(isLegacyCoachTrainTab(new URLSearchParams('tab=calendar'))).toBe(false);
+    expect(isLegacyCoachTrainTab(new URLSearchParams(''))).toBe(false);
   });
 
   it('redirects every old tab', () => {
@@ -33,10 +40,9 @@ describe('resolveTrainTab', () => {
   it('accepts views only on the tab that has them', () => {
     expect(r('tab=rides&view=repeats').view).toBe('repeats');
     expect(r('tab=season&view=race').view).toBe('race');
-    expect(r('tab=coach&view=race').view).toBeNull();
     expect(r('tab=events&view=race').view).toBeNull();
     expect(r('tab=calendar&browse=1').browse).toBe(true);
-    expect(r('tab=coach&browse=1').browse).toBe(false);
+    expect(r('tab=progress&browse=1').browse).toBe(false);
   });
 });
 

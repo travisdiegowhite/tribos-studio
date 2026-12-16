@@ -76,13 +76,17 @@ export function translateTrend(ctlDeltaPct: number, ctl: number): TrendTranslati
   };
 }
 
-/** TSS (Last Ride) — single ride training stress */
-export function translateTSS(tss: number): MetricTranslation {
+/** RSS (Last Activity) — single session training stress, sport-aware */
+export function translateTSS(tss: number, sport?: 'cycling' | 'running' | 'other' | null): MetricTranslation {
   if (tss > 200) return { label: 'Epic — rest incoming', color: 'coral' };
   if (tss > 150) return { label: 'Big day', color: 'orange' };
   if (tss > 100) return { label: 'Solid effort', color: 'orange' };
-  if (tss > 50) return { label: 'Productive ride', color: 'teal' };
-  return { label: 'Easy spin', color: 'teal' };
+  if (tss > 50) {
+    const label = sport === 'cycling' ? 'Productive ride' : sport === 'running' ? 'Productive run' : 'Productive session';
+    return { label, color: 'teal' };
+  }
+  const label = sport === 'cycling' ? 'Easy spin' : sport === 'running' ? 'Easy jog' : 'Easy session';
+  return { label, color: 'teal' };
 }
 
 /** Map translation color tokens to CSS variable names */

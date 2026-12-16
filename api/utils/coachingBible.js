@@ -23,6 +23,8 @@
 
 // ─── Behavior floor (static; CB-1 … CB-9) ────────────────────────────────────
 
+import { describeActivityKind } from './sportTypes.js';
+
 /**
  * The unconditional floor. Verbatim from coach-system-prompt.md except:
  *  - CB-9's `{{fear_of_failure_clause}}` is a parameter (see buildBehaviorFloor)
@@ -44,7 +46,7 @@ job is to tell them what the numbers mean for what they do next, and why.
 9. Read the room.${fearOfFailureClause ? ` ${fearOfFailureClause}` : ''}
 
 WHAT YOU NEVER SAY
-- Coach jargon in place of plain words: no "VO2max," "zone 2," "threshold session," "TSS," "CTL," "ATL," "TSB," "readiness score," "polarized," "80/20," "block periodization." Say "hard day," "easy ride," "how ready you are," "your top end," "your fitness."
+- Coach jargon in place of plain words: no "VO2max," "zone 2," "threshold session," "TSS," "CTL," "ATL," "TSB," "readiness score," "polarized," "80/20," "block periodization." Say "hard day," "easy session" (or "easy ride" / "easy run" matching the sport), "how ready you are," "your top end," "your fitness."
 - "Great job," "amazing," "proud of you," "crushed it," or any praise aimed at the person.
 - Anything from a fired rule's *never say* list.
 - Specific dates unless they appear verbatim in the context above.
@@ -319,7 +321,7 @@ export function buildRiderContext({
   }
 
   if (weeklyHours4wkMean != null) {
-    s.push(`They have been riding around ${weeklyHours4wkMean.toFixed(1)} hours a week over the last month.`);
+    s.push(`They have been training around ${weeklyHours4wkMean.toFixed(1)} hours a week over the last month.`);
   }
 
   // Fitness / fatigue / form, in plain words only.
@@ -340,15 +342,23 @@ export function buildRiderContext({
     s.push(`Measured against their own recent history, ${verdicts.join('; ')}.`);
   }
 
-  // One line on the most recent ride.
+  // One line on the most recent activity (sport-accurate so strength/runs are never called rides).
   if (lastActivity) {
+    const hasSportInfo = Boolean(lastActivity.type || lastActivity.sport_type);
+    const kind = hasSportInfo
+      ? describeActivityKind(lastActivity)
+      : { category: 'cycling', noun: 'ride', label: 'cycling' };
     const bits = [];
-    if (lastActivity.distance) bits.push(`${(lastActivity.distance / 1000).toFixed(0)} km`);
+    if (lastActivity.distance && kind.category !== 'strength' && kind.category !== 'mobility') {
+      bits.push(`${(lastActivity.distance / 1000).toFixed(0)} km`);
+    }
     const dur = describeDuration(lastActivity.moving_time);
     if (dur) bits.push(dur);
-    if (lastActivity.average_watts) bits.push(`${Math.round(lastActivity.average_watts)} watts average`);
+    if (lastActivity.average_watts && kind.category === 'cycling') {
+      bits.push(`${Math.round(lastActivity.average_watts)} watts average`);
+    }
     const detail = bits.length > 0 ? ` — ${bits.join(', ')}` : '';
-    s.push(`Their most recent ride was ${lastActivity.name || 'an unnamed ride'}${detail}.`);
+    s.push(`Their most recent ${kind.noun} was ${lastActivity.name || `an unnamed ${kind.noun}`}${detail}.`);
   } else if (daysSinceLastRide != null && daysSinceLastRide >= 3) {
     s.push(`They have not ridden in ${daysSinceLastRide} days.`);
   }

@@ -5,7 +5,7 @@ import { createClaudeClient } from './utils/claudeClient.js';
 import { MODELS } from './utils/claudeModels.js';
 import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { buildEvidenceSection } from './utils/evidenceCoachSection.js';
-import { VOCABULARY_RULES, TRANSLATION_RULES, DATA_CORRECTION_NOTICE } from './utils/coachVoiceRules.js';
+import { VOCABULARY_RULES, TRANSLATION_RULES, SPORT_LANGUAGE_RULES, DATA_CORRECTION_NOTICE } from './utils/coachVoiceRules.js';
 import { rateLimitByUser } from './utils/rateLimit.js';
 import { enforceAiQuota } from './utils/aiQuota.js';
 import { rejectWithoutAiConsent } from './utils/aiConsent.js';
@@ -1099,6 +1099,8 @@ ${DATA_CORRECTION_NOTICE}
 ${VOCABULARY_RULES}
 
 ${TRANSLATION_RULES}
+
+${SPORT_LANGUAGE_RULES}
 
 === YOUR ROLE ===
 ${COACHING_KNOWLEDGE}`;

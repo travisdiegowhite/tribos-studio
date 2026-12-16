@@ -18,7 +18,7 @@ import {
   fetchProprietaryMetrics,
 } from './contextHelpers.js';
 import { fetchPlannedSessions, fetchEntryById, fetchEntryByActivityId } from './calendarRead.js';
-import { sportTypeOfActivity } from './sportTypes.js';
+import { sportTypeOfActivity, describeActivityKind } from './sportTypes.js';
 import { isPlanCurrent } from './planLifecycle.js';
 import { fetchRaceAnchorRaces, pickNextGoalRace } from './raceAnchor.js';
 
@@ -264,10 +264,10 @@ export async function assembleCheckInContext(supabase, userId, activityId) {
       .order('timestamp', { ascending: false })
       .limit(10),
 
-    // User profile (timezone, FTP, weight, experience)
+    // User profile (timezone, FTP, weight, experience, primary sport)
     supabase
       .from('user_profiles')
-      .select('timezone, ftp, weight_kg, experience_level')
+      .select('timezone, ftp, weight_kg, experience_level, primary_sport')
       .eq('id', userId)
       .maybeSingle(),
 
@@ -355,14 +355,23 @@ export async function assembleCheckInContext(supabase, userId, activityId) {
     console.warn('Failed to fetch structured deviations:', devError.message);
   }
 
-  // Build power summary
-  const powerSummary = activity
+  const lastActivityKind = hasActivity ? describeActivityKind(activity) : null;
+
+  // Build power summary (cycling or activities with actual wattage)
+  const powerMetrics = activity
     ? [
         activity.average_watts ? `avg=${activity.average_watts}W` : null,
         activity.effective_power ? `EP=${activity.effective_power}W` : null,
         activity.max_watts ? `max=${activity.max_watts}W` : null,
-      ].filter(Boolean).join(', ') || 'No power data'
-    : 'No activity data';
+      ].filter(Boolean)
+    : [];
+  const powerSummary = !activity
+    ? 'No activity data'
+    : powerMetrics.length > 0
+      ? powerMetrics.join(', ')
+      : lastActivityKind?.category === 'cycling'
+        ? 'No power data'
+        : null;
 
   // Format decision history with humanized outcome notes
   const decisionHistory = decisions.length > 0
@@ -401,6 +410,7 @@ export async function assembleCheckInContext(supabase, userId, activityId) {
     weight_kg: weightKg,
     wkg: ftp && weightKg ? parseFloat((ftp / weightKg).toFixed(1)) : null,
     experience_level: userProfile.experience_level || null,
+    primary_sport: userProfile.primary_sport || 'cycling',
   };
 
   // Compute user-local date using their timezone
@@ -464,7 +474,11 @@ export async function assembleCheckInContext(supabase, userId, activityId) {
     last_activity: hasActivity
       ? {
           date: activity.start_date_local || activity.start_date || 'Unknown',
-          type: activity.type || 'Ride',
+          type: activity.type || activity.sport_type || 'Activity',
+          sport_type: activity.sport_type || null,
+          sport: lastActivityKind.category,
+          sport_label: lastActivityKind.label,
+          activity_noun: lastActivityKind.noun,
           name: activity.name || 'Untitled Activity',
           planned_tss: plannedTss,
           actual_tss: actualTss,

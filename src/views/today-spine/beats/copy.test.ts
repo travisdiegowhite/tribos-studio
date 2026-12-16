@@ -11,6 +11,7 @@ import { describe, it, expect } from 'vitest';
 import {
   OPENERS,
   RUN_OPENERS,
+  NEUTRAL_OPENERS,
   gapClause,
   pickOpener,
   renderAlsoToday,
@@ -171,6 +172,29 @@ describe('sport words (multisport phase 4)', () => {
     const opener = pickOpener('easy', '2026-06-30', 'running');
     expect(RUN_OPENERS.easy).toContain(opener);
     expect(pickOpener('easy', '2026-06-30', 'running')).toBe(opener);
+  });
+
+  it('never calls a strength/other activity a spin or ride', () => {
+    const tiers: EffortTier[] = ['easy', 'steady', 'brisk', 'hard'];
+    const dates = Array.from({ length: 30 }, (_, i) => `2026-06-${String(i + 1).padStart(2, '0')}`);
+    for (const tier of tiers) {
+      for (const date of dates) {
+        for (const sport of ['other', null] as CopySport[]) {
+          const opener = pickOpener(tier, date, sport);
+          expect(NEUTRAL_OPENERS[tier]).toContain(opener);
+          expect(opener).not.toMatch(/\b(spin|ride|turning)\b/i);
+        }
+      }
+    }
+    const line = renderBeat1({
+      state: 'ridden-today',
+      opener: pickOpener('easy', '2026-06-30', 'other'),
+      duration: '45m',
+      stat: null,
+      daysAgo: 0,
+      sport: 'other',
+    });
+    expect(line).not.toMatch(/\b(spin|ride)\b/i);
   });
 
   it('names a two-a-day\'s other session in one short line', () => {

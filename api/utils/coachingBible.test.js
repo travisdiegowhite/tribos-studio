@@ -370,6 +370,15 @@ describe('buildRiderContext', () => {
     expect(ctx).toContain('have not ridden in 25 days');
   });
 
+  it('describes a strength session accurately instead of calling it a ride', () => {
+    const ctx = buildRiderContext({
+      todayStr: '2026-09-01',
+      lastActivity: { name: 'Lower Body Lift', type: 'WeightTraining', sport_type: 'STRENGTH_TRAINING', moving_time: 2700 },
+    });
+    expect(ctx).toContain('most recent strength session was Lower Body Lift — 45 minutes');
+    expect(ctx).not.toContain('most recent ride');
+  });
+
   it('never throws on an empty state', () => {
     expect(() => buildRiderContext()).not.toThrow();
     expect(() => buildRiderContext({})).not.toThrow();

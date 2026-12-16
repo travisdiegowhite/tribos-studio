@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import {
   VOCABULARY_RULES,
   TRANSLATION_RULES,
+  SPORT_LANGUAGE_RULES,
   DATA_CORRECTION_NOTICE,
   buildCoachVoiceRules,
 } from './coachVoiceRules.js';
@@ -21,6 +22,7 @@ const WIRED_ENDPOINTS = [
   'coach.js',
   'fitness-summary.js',
   'coach-check-in-generate.js',
+  'coach-check-in-request.js',
   'coach-ride-analysis.js',
   'proactive-insights-process.js',
   'accountability-coach.js',
@@ -36,6 +38,13 @@ describe('coachVoiceRules blocks', () => {
   it('requires translation before numbers', () => {
     expect(TRANSLATION_RULES).toContain('Never open with raw numbers');
     expect(TRANSLATION_RULES).toContain('Plain English first');
+  });
+
+  it('enforces sport-accurate language so strength/non-cycling sessions are never called spins', () => {
+    expect(SPORT_LANGUAGE_RULES).toContain('NEVER call strength training');
+    expect(SPORT_LANGUAGE_RULES).toContain('strength session');
+    expect(buildCoachVoiceRules()).toContain('SPORT-ACCURATE LANGUAGE');
+    expect(buildCoachVoiceRules({ correctionNotice: false })).toContain('SPORT-ACCURATE LANGUAGE');
   });
 
   it('includes the correction notice by default and omits it on request', () => {

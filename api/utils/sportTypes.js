@@ -152,6 +152,54 @@ export function isRunningType(activityType) {
   return getSportType(activityType) === 'running';
 }
 
+const STRENGTH_KEYS = new Set([
+  'WEIGHTTRAINING', 'STRENGTHTRAINING', 'STRENGTH', 'WEIGHTS', 'LIFTING', 'CROSSFIT',
+]);
+const MOBILITY_KEYS = new Set([
+  'YOGA', 'PILATES', 'MOBILITY', 'STRETCHING', 'FLEXIBILITY', 'CORE',
+]);
+
+/**
+ * Describe an activity in accurate, athlete-facing terms so coach prompts and
+ * summaries never call a strength session, swim, yoga class, hike, or run a
+ * "spin" or "ride".
+ *
+ * @param {{type?: string|null, sport_type?: string|null}|null} activity
+ * @returns {{ category: string, noun: string, label: string }}
+ */
+export function describeActivityKind(activity) {
+  const sport = sportTypeOfActivity(activity);
+  if (sport === 'cycling') return { category: 'cycling', noun: 'ride', label: 'cycling' };
+  if (sport === 'running') return { category: 'running', noun: 'run', label: 'running' };
+
+  const keys = [norm(activity?.sport_type), norm(activity?.type)].filter(Boolean);
+  for (const k of keys) {
+    if (STRENGTH_KEYS.has(k) || k.includes('STRENGTH') || k.includes('WEIGHT')) {
+      return { category: 'strength', noun: 'strength session', label: 'strength training' };
+    }
+    if (MOBILITY_KEYS.has(k) || k.includes('YOGA') || k.includes('PILATES') || k.includes('MOBIL')) {
+      return { category: 'mobility', noun: k.includes('YOGA') ? 'yoga session' : 'mobility session', label: k.includes('YOGA') ? 'yoga' : 'mobility' };
+    }
+    if (k.includes('SWIM')) {
+      return { category: 'swimming', noun: 'swim', label: 'swimming' };
+    }
+    if (k.includes('HIKE') || k.includes('HIKING') || k.includes('CLIMB')) {
+      return { category: 'hiking', noun: 'hike', label: 'hiking' };
+    }
+    if (k.includes('WALK')) {
+      return { category: 'walking', noun: 'walk', label: 'walking' };
+    }
+    if (k.includes('ROW')) {
+      return { category: 'rowing', noun: 'row', label: 'rowing' };
+    }
+    if (k.includes('SKI') || k.includes('SNOWBOARD')) {
+      return { category: 'winter', noun: 'ski session', label: 'skiing' };
+    }
+  }
+
+  return { category: 'other', noun: 'session', label: 'cross-training' };
+}
+
 /**
  * Calculate average pace in seconds per km from distance (meters) and time (seconds)
  * @param {number} distanceMeters

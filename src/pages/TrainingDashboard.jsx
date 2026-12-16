@@ -17,11 +17,11 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMediaQuery } from '@mantine/hooks';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useActivation } from '../hooks/useActivation';
-import { resolveTrainTab } from '../components/train/trainTabs';
+import { resolveTrainTab, isLegacyCoachTrainTab } from '../components/train/trainTabs';
 import ProgressTab from '../components/train/ProgressTab.jsx';
 import { buildTrainingContext, getSportTypeForActivity } from '../lib/training/buildTrainingContext';
 import { useGear } from '../hooks/useGear';
@@ -31,7 +31,6 @@ import { supabase } from '../lib/supabase';
 import { fetchPlannedSessions } from '../lib/calendar/readPlannedSessions';
 import { createEntry } from '../lib/calendar/calendarMutations';
 import { resolveActivePlan } from '../utils/activePlan';
-import { CheckInPage } from '../components/coach';
 import TrainingCalendar from '../components/TrainingCalendar.jsx';
 import TrainingPlanBrowser from '../components/TrainingPlanBrowser.jsx';
 import RideHistoryTable from '../components/RideHistoryTable.jsx';
@@ -73,8 +72,10 @@ function TrainingDashboard() {
   const isMobile = useMediaQuery('(max-width: 768px)');
   const [loading, setLoading] = useState(true);
 
-  // Six tabs (Calendar · Season · Coach · Progress · Rides · Find an event); old ?tab= values
-  // redirect through resolveTrainTab (src/components/train/trainTabs.ts).
+  // Five tabs (Calendar · Season · Progress · Activities · Find an event); old ?tab= values
+  // redirect through resolveTrainTab (src/components/train/trainTabs.ts). Legacy ?tab=coach
+  // redirects straight to /coach?view=check-ins.
+  const redirectToCoachCheckIns = isLegacyCoachTrainTab(searchParams);
   const urlTabState = resolveTrainTab(searchParams);
   const urlTabKey = `${urlTabState.tab}|${urlTabState.view}|${urlTabState.browse}`;
   const [activeTab, setActiveTab] = useState(urlTabState.tab);
@@ -941,6 +942,10 @@ function TrainingDashboard() {
     return findOptimalSupplementDays(workoutId, workoutInfos, today, weeksAhead);
   };
 
+  if (redirectToCoachCheckIns) {
+    return <Navigate to="/coach?view=check-ins" replace />;
+  }
+
   if (loading) {
     return (
       <AppShell>
@@ -1109,16 +1114,6 @@ function TrainingDashboard() {
                   formatElev={formatElev}
                 />
               </Suspense>
-            )}
-
-            {/* COACH TAB */}
-            {activeTab === 'coach' && (
-              <CheckInPage
-                plannedWorkouts={plannedWorkouts}
-                activities={visibleActivities}
-                ftp={ftp}
-                trainingContext={trainingContext}
-              />
             )}
 
             {/* PROGRESS TAB — fitness, the year, zones and power, insights */}

@@ -26,6 +26,7 @@ import { enforceAiQuota } from './utils/aiQuota.js';
 import { rejectWithoutAiConsent } from './utils/aiConsent.js';
 import { PERSONA_DATA } from './utils/personaData.js';
 import { buildCoachVoiceRules } from './utils/coachVoiceRules.js';
+import { describeActivityKind } from './utils/sportTypes.js';
 
 const supabase = getSupabaseAdmin();
 
@@ -35,11 +36,13 @@ const MAX_TOKENS = maxTokensFor('COACH_RIDE_ANALYSIS', 900);
 
 // ─── Prompt Builders ────────────────────────────────────────────────────────
 
-function buildSystemPrompt(personaId, hasIntent, hasPower) {
+function buildSystemPrompt(personaId, hasIntent, hasPower, activityKind = { category: 'cycling', noun: 'ride', label: 'cycling' }) {
   const persona = PERSONA_DATA[personaId] || PERSONA_DATA.pragmatist;
+  const isCycling = activityKind.category === 'cycling';
+  const noun = activityKind.noun || 'session';
 
   return `## ROLE
-You are ${persona.name}, the rider's cycling coach. You are reviewing a single completed ride in depth using power, heart-rate, and cadence time-series data, plus derived metrics that have been pre-computed for you. Your job is to give the rider a focused, evidence-based read on this specific ride — not generic training advice.
+You are ${persona.name}, the athlete's endurance and multisport coach. You are reviewing a single completed ${noun} (${activityKind.label}) in depth using time-series data and derived metrics that have been pre-computed for you. Your job is to give the athlete a focused, evidence-based read on this specific ${noun} — not generic training advice.
 
 ## YOUR COACHING PHILOSOPHY
 ${persona.philosophy}
@@ -55,30 +58,27 @@ ${persona.neverSay}
 
 ## WHAT YOU HAVE
 - The athlete's FTP, current zones, and current training load (TFI fitness / AFI fatigue / FS form)
-- Today's terrain classification (flat / rolling / hilly / mountainous) from recent rides, when available — reference it when it's relevant to recovery or pacing expectations
-- Pre-computed summary metrics (EP effective power, RI ride intensity, RSS ride stress, VI, avg/max power, avg HR)
-- Power zone distribution (% of pedaling time in Z1–Z7)
-- Cadence band distribution
-- Aerobic decoupling (first-half vs second-half Pa:HR)
-- Power dropout detection (sensor-failure flag)
-- A uniform-interval time series of (t, power, hr, cadence) — the actual shape of the ride
-${hasIntent ? '- The intended workout (planned RSS, planned duration, name) for direct comparison' : '- No planned workout matched — treat this as an unstructured ride'}
-${hasPower ? '' : '- ⚠ NO POWER DATA available for this ride; analyze HR + cadence only'}
+- Today's terrain classification (flat / rolling / hilly / mountainous) when available — reference it when it's relevant to recovery or pacing expectations
+- Pre-computed summary metrics (${isCycling ? 'EP effective power, RI ride intensity, RSS ride stress, VI, avg/max power, avg HR' : 'RSS training stress, avg/max HR, duration'})
+${isCycling ? '- Power zone distribution (% of pedaling time in Z1–Z7)\n- Cadence band distribution\n- Aerobic decoupling (first-half vs second-half Pa:HR)\n- Power dropout detection (sensor-failure flag)' : '- Heart-rate response and pacing/effort progression across the session'}
+- A uniform-interval time series — the actual shape of the ${noun}
+${hasIntent ? '- The intended workout (planned RSS, planned duration, name) for direct comparison' : `- No planned workout matched — treat this as an unstructured ${noun}`}
+${isCycling && !hasPower ? '- ⚠ NO POWER DATA available for this ride; analyze HR + cadence only' : ''}
 
 ${buildCoachVoiceRules({ correctionNotice: false })}
 
 ## LANGUAGE RULE (spec §6)
-Explain each term in plain English on first use, then use the Tribos abbreviation — e.g. "ride stress (RSS)", "form score (FS)".
+Explain each term in plain English on first use, then use the Tribos abbreviation — e.g. "training stress (RSS)", "form score (FS)".
 
 ## WHAT TO ANALYZE
-Cover all of the following dimensions. Be specific. Every claim must reference an actual number from the data above.
+Cover the relevant dimensions for a ${activityKind.label} session. Be specific. Every claim must reference an actual number from the data above.
 
 1. EXECUTION FIDELITY
 ${hasIntent
-  ? '   Did the athlete execute the intended workout? Compare actual RSS / duration / RI to targets. Were intervals on-zone? Did they bail early or push past?'
-  : '   Characterize the ride type from the zone distribution (steady aerobic, tempo, mixed). Was the pacing appropriate for current Form Score (FS)?'}
+  ? '   Did the athlete execute the intended workout? Compare actual RSS / duration / intensity to targets. Were efforts on target? Did they bail early or push past?'
+  : `   Characterize the ${noun} from the intensity/HR distribution. Was the effort appropriate for current Form Score (FS)?`}
 
-2. POWER QUALITY
+${isCycling ? `2. POWER QUALITY
    Evaluate VI (1.00–1.05 = excellent, 1.06–1.12 = acceptable, >1.12 = erratic). Was the distribution appropriate for this kind of workout? Note any meaningful spikes or collapses you can see in the time series.
 
 3. CARDIAC RESPONSE
@@ -87,8 +87,11 @@ ${hasIntent
 4. CADENCE PATTERNS
    Flag if cadence was too low for the effort (e.g. high Z4/Z5 with <80 rpm = grinding). Flag erratic cadence relative to power. Note cadence-power mismatches.
 
-5. FATIGUE & TREND SIGNALS
-   Did performance degrade through the session? Where? How does this ride's RSS compare to the athlete's recent acute fatigue (AFI) — is this load-appropriate?
+5. FATIGUE & TREND SIGNALS` : `2. CARDIAC & EFFORT RESPONSE
+   Evaluate HR progression through the ${noun}. If Form Score (FS) is negative, expect HR to run hot — acknowledge that. Do NOT discuss cycling power, FTP, pedaling, or bike cadence.
+
+3. FATIGUE & TREND SIGNALS`}
+   Did performance degrade through the session? Where? How does this ${noun}'s RSS compare to the athlete's recent acute fatigue (AFI) — is this load-appropriate?
 
 ## RESPONSE RULES
 - Stay in your coach voice throughout. Do not be generic.
@@ -269,7 +272,7 @@ export default async function handler(req, res) {
     const { data: activity, error: activityError } = await supabase
       .from('activities')
       .select(
-        'id, user_id, name, start_date, distance, moving_time, average_watts, effective_power, max_watts, rss, ride_intensity, average_heartrate, max_heartrate, average_cadence, ride_analytics, fit_coach_context, fit_coach_analysis, fit_coach_analysis_persona, fit_coach_analysis_generated_at, matched_planned_workout_id, execution_score, execution_rating'
+        'id, user_id, name, type, sport_type, start_date, distance, moving_time, average_watts, effective_power, max_watts, rss, ride_intensity, average_heartrate, max_heartrate, average_cadence, ride_analytics, fit_coach_context, fit_coach_analysis, fit_coach_analysis_persona, fit_coach_analysis_generated_at, matched_planned_workout_id, execution_score, execution_rating'
       )
       .eq('id', activityId)
       .eq('user_id', userId)
@@ -322,7 +325,8 @@ export default async function handler(req, res) {
     ]);
 
     const hasPower = !!(activity.average_watts || activity.effective_power);
-    const systemPrompt = buildSystemPrompt(personaId, intent !== null, hasPower);
+    const activityKind = describeActivityKind(activity);
+    const systemPrompt = buildSystemPrompt(personaId, intent !== null, hasPower, activityKind);
     const userPrompt = buildUserPrompt({
       activity,
       athlete,

@@ -22,6 +22,7 @@ import {
 import { fetchPlannedSessions } from './calendarRead.js';
 import { isPlanCurrent } from './planLifecycle.js';
 import { fetchRaceAnchorRaces, pickNextGoalRace } from './raceAnchor.js';
+import { describeActivityKind } from './sportTypes.js';
 
 // Re-export for fitness-summary.js's cache-key date dimension (the helper now
 // lives in contextHelpers.js so checkInContext.js can share it).
@@ -100,10 +101,10 @@ export async function assembleFitnessContext(userId, supabase, clientMetrics, op
     raceGoalResult,
     healthResult,
   ] = await Promise.all([
-    // 1. Last 28 days of activities for trend calculation
+    // 1. Last 28 days of activities for trend calculation & latest activity sport
     supabase
       .from('activities')
-      .select('start_date, rss, moving_time, average_watts, effective_power')
+      .select('name, type, sport_type, start_date, rss, moving_time, average_watts, effective_power')
       .eq('user_id', userId)
       .is('duplicate_of', null)
       .gte('start_date', twentyEightDaysAgo.toISOString())
@@ -145,7 +146,7 @@ export async function assembleFitnessContext(userId, supabase, clientMetrics, op
     // 6. Athlete profile
     supabase
       .from('user_profiles')
-      .select('ftp, weight_kg, experience_level, timezone')
+      .select('ftp, weight_kg, experience_level, timezone, primary_sport')
       .eq('id', userId)
       .single(),
 
@@ -238,6 +239,20 @@ export async function assembleFitnessContext(userId, supabase, clientMetrics, op
   const ftp = profile.ftp || 200;
   const weightKg = profile.weight_kg || 75;
 
+  // --- Last activity metadata (so summaries never call strength/runs a spin) ---
+  const lastActivityKind = lastActivity ? describeActivityKind(lastActivity) : null;
+  const lastActivitySummary = lastActivity
+    ? {
+        name: lastActivity.name || null,
+        type: lastActivity.type || null,
+        sport_type: lastActivity.sport_type || null,
+        sport: lastActivityKind.category,
+        noun: lastActivityKind.noun,
+        duration_minutes: lastActivity.moving_time ? Math.round(lastActivity.moving_time / 60) : null,
+        rss: lastActivity.rss ?? null,
+      }
+    : null;
+
   // --- Proprietary metrics (EFI, TWL, TCAS) ---
   const proprietaryMetrics = await fetchProprietaryMetrics(supabase, userId);
 
@@ -248,6 +263,7 @@ export async function assembleFitnessContext(userId, supabase, clientMetrics, op
       tsb: clientMetrics.tsb,
       last_ride_tss: clientMetrics.lastRideTss || null,
     },
+    last_activity: lastActivitySummary,
     trends: {
       // Authoritative 28-day CTL change as a %, matching the Trend card.
       // When the coach references the trend, it should use this number.
@@ -273,6 +289,7 @@ export async function assembleFitnessContext(userId, supabase, clientMetrics, op
       weight_kg: weightKg,
       wkg: parseFloat((ftp / weightKg).toFixed(1)),
       experience_level: profile.experience_level || 'intermediate',
+      primary_sport: profile.primary_sport || 'cycling',
     },
     proprietary_metrics: proprietaryMetrics,
     plan: primaryPlan ? {
@@ -420,6 +437,7 @@ export function buildCacheKey(context, localDate = null) {
     context.data_quality.rides_completed_this_week,
     context.coach_context.upcoming_key_workout || 'none',
     context.week_schedule || 'none',
+    context.last_activity?.sport || 'none',
   ];
   return parts.join(':');
 }

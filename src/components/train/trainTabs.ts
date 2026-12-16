@@ -8,7 +8,7 @@
  * still land on the right place.
  */
 
-export const TRAIN_TABS = ['calendar', 'season', 'coach', 'progress', 'rides', 'events'] as const;
+export const TRAIN_TABS = ['calendar', 'season', 'progress', 'rides', 'events'] as const;
 export type TrainTab = (typeof TRAIN_TABS)[number];
 
 /** Sub-views inside a tab: Season's race details, Rides' repeats. */
@@ -17,15 +17,22 @@ export type TrainView = 'race' | 'repeats' | null;
 export const TRAIN_TAB_LABELS: Record<TrainTab, string> = {
   calendar: 'Calendar',
   season: 'Season',
-  // Renders CheckInPage; key stays `coach` so ?tab=coach deep links keep working,
-  // while the label distinguishes it from the primary /coach conversation tab.
-  coach: 'Check-ins',
   progress: 'Progress',
   // Runs live here too (multisport phase 4); the key stays `rides` so old
   // links keep working, and ?tab=activities is an alias below.
   rides: 'Activities',
   events: 'Find an event',
 };
+
+/**
+ * Check-ins moved from /train?tab=coach into the primary /coach tab
+ * (/coach?view=check-ins). TrainingDashboard uses this to redirect legacy
+ * bookmarks and deep links cleanly.
+ */
+export function isLegacyCoachTrainTab(params: URLSearchParams): boolean {
+  const raw = params.get('tab');
+  return raw === 'coach' || raw === 'check-ins';
+}
 
 const LEGACY_TABS: Record<string, { tab: TrainTab; view?: TrainView; browse?: boolean }> = {
   race: { tab: 'season', view: 'race' },

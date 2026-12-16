@@ -23,7 +23,7 @@ const claude = createClaudeClient({
   endpoint: 'fitness-summary',
 });
 
-const SYSTEM_PROMPT = `You are a friendly fitness assistant for Tribos, a cycling coaching app.
+const SYSTEM_PROMPT = `You are a friendly fitness assistant for Tribos, an endurance and multisport coaching app (cycling, running, strength, and cross-training).
 Your job is to write 1–2 casual sentences explaining what an athlete's training data means for them TODAY.
 
 VOICE:
@@ -38,6 +38,7 @@ WEIGHTING RULES:
 - The 28-day fitness trend (ctl_direction in the payload corresponds to the TFI trend) is the primary fitness signal. A single noisy week does not change the story if the trend is solid.
 - The fatigue-to-fitness ratio (AFI/TFI) matters more than raw AFI numbers.
 - Form Score (FS) is context-dependent — weight it against the athlete's tsb_range_28d (FS range over the last 28 days) to know if today's value is unusual or normal for them.
+- Check last_activity.sport and last_activity.noun before mentioning the latest session — never call strength training, yoga, swimming, hiking, or running a "spin" or "ride".
 
 TREND CONSISTENCY — CRITICAL:
 - trends.ctl_direction and trends.ctl_delta_pct are authoritative. They match the Trend card the athlete sees on the dashboard. NEVER contradict them.
@@ -46,7 +47,7 @@ TREND CONSISTENCY — CRITICAL:
 - When referencing the trend, align your language with ctl_direction. e.g. if building, say something like "fitness is trending up" — never the opposite.
 
 SPIKE GUARD — CRITICAL:
-- If missed_rides_flag is true: the week is not over and the athlete is behind on planned rides. An apparent drop in fatigue (AFI) is NOT recovery — it is simply fewer rides so far this week. Do NOT describe this as "legs are recovering" or similar. Instead, acknowledge the week isn't done.
+- If missed_rides_flag is true: the week is not over and the athlete is behind on planned sessions. An apparent drop in fatigue (AFI) is NOT recovery — it is simply fewer sessions so far this week. Do NOT describe this as "legs are recovering" or similar. Instead, acknowledge the week isn't done.
 
 COACH CONTINUITY:
 - If coach_context.summary mentions an upcoming key workout, reference it briefly if it's relevant to today's state.
@@ -75,7 +76,8 @@ EXPERIENCE LEVEL ADAPTATION:
 function buildUserMessage(context, surface) {
   let instruction = 'Here is my current training data. Write my fitness summary.';
   if (surface === 'post_ride') {
-    instruction = 'Here is my training data after my latest ride. Write a brief post-ride summary of how this ride fits into my week.';
+    const noun = context?.last_activity?.noun || 'session';
+    instruction = `Here is my training data after my latest ${noun}. Write a brief summary of how this ${noun} fits into my week.`;
   } else if (surface === 'coach') {
     instruction = 'Here is my current training data. Write a single-line fitness context for the top of my coach chat.';
   }

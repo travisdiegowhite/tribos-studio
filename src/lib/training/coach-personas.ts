@@ -117,7 +117,7 @@ const RATIONALES: Record<AdjustmentOption, Record<CoachPersona, string>> = {
   swap: {
     hammer: "Later in the week is open. Full session, no compromises.",
     scientist: 'Two extra recovery days bring your Form Score back to planned levels.',
-    encourager: "Next hard day becomes an easy spin, then you'll be flying for the swapped session.",
+    encourager: "Next hard day becomes an easy session, then you'll be flying for the swapped session.",
     pragmatist: 'Easy swap — light day first, then the key hard session as planned.',
     competitor: 'Protecting the week\'s key hard session is the priority. Swapping works.',
   },

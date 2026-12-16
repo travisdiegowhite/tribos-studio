@@ -98,8 +98,8 @@ export interface WeekRollup {
   activityCount?: number;
 }
 
-/** A sport, as the Spine uses it. Null when nothing says which. */
-export type SpineSport = 'cycling' | 'running' | null;
+/** A sport, as the Spine uses it. 'other' is explicit non-cycling/non-running (strength, yoga, swim); null when unknown. */
+export type SpineSport = 'cycling' | 'running' | 'other' | null;
 
 /** The second session on a two-a-day, mentioned in one line beside the lead. */
 export interface OtherSession {

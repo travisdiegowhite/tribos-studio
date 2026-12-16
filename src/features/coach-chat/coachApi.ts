@@ -42,6 +42,8 @@ export interface CoachRequest {
   userId: string;
   maxTokens?: number;
   quickMode?: boolean;
+  /** Optional check-in context when asking a follow-up from the Check-ins view. */
+  checkInId?: string | null;
   focus?: Omit<CoachFocus, 'label'> | null;
   /** Only the /coach page renders visuals; it alone offers the coach show_visual. */
   canShowVisuals?: boolean;

@@ -122,7 +122,7 @@ const formVerdictSentences: Record<string, string> = {
   transition: 'too fresh — add load',
   fresh: 'fresh — cleared for hard work',
   grey: 'coasting — cleared for hard work',
-  optimal: 'productive load — steady endurance riding',
+  optimal: 'productive load — steady endurance work',
   overreached: 'deep in a heavy block — absorbing a lot of load',
 };
 
@@ -182,15 +182,20 @@ export interface WorkoutTypeCopy {
 }
 
 const WORKOUT_TYPE_COPY: Record<string, WorkoutTypeCopy> = {
-  rest:        { label: 'Rest',        phrase: 'a day off the bike',            chip: 'REST' },
-  recovery:    { label: 'Recovery',    phrase: 'easy spinning',                 chip: 'EASY' },
-  endurance:   { label: 'Endurance',   phrase: 'steady riding',                 chip: 'STEADY' },
-  tempo:       { label: 'Tempo',       phrase: 'brisk, controlled effort',      chip: 'BRISK' },
-  sweet_spot:  { label: 'Sweet Spot',  phrase: 'hard-but-sustainable effort',   chip: 'HARD' },
-  threshold:   { label: 'Threshold',   phrase: 'hard, steady effort',           chip: 'HARD' },
-  vo2max:      { label: 'VO2 Max',     phrase: 'very hard, punchy efforts',     chip: 'V.HARD' },
-  anaerobic:   { label: 'Anaerobic',   phrase: 'all-out short efforts',         chip: 'MAX' },
-  race:        { label: 'Race',        phrase: 'race effort',                   chip: 'RACE' },
+  rest:           { label: 'Rest',           phrase: 'a day off the bike',            chip: 'REST' },
+  recovery:       { label: 'Recovery',       phrase: 'easy spinning',                 chip: 'EASY' },
+  endurance:      { label: 'Endurance',      phrase: 'steady riding',                 chip: 'STEADY' },
+  tempo:          { label: 'Tempo',          phrase: 'brisk, controlled effort',      chip: 'BRISK' },
+  sweet_spot:     { label: 'Sweet Spot',     phrase: 'hard-but-sustainable effort',   chip: 'HARD' },
+  threshold:      { label: 'Threshold',      phrase: 'hard, steady effort',           chip: 'HARD' },
+  vo2max:         { label: 'VO2 Max',        phrase: 'very hard, punchy efforts',     chip: 'V.HARD' },
+  anaerobic:      { label: 'Anaerobic',      phrase: 'all-out short efforts',         chip: 'MAX' },
+  race:           { label: 'Race',           phrase: 'race effort',                   chip: 'RACE' },
+  strength:       { label: 'Strength',       phrase: 'strength training',             chip: 'STRENGTH' },
+  core:           { label: 'Core',           phrase: 'core work',                     chip: 'CORE' },
+  mobility:       { label: 'Mobility',       phrase: 'mobility work',                 chip: 'MOBILITY' },
+  yoga:           { label: 'Yoga',           phrase: 'yoga',                          chip: 'YOGA' },
+  cross_training: { label: 'Cross-Training', phrase: 'cross-training',                chip: 'CROSS' },
 };
 
 function prettifyType(type: string): string {
@@ -207,6 +212,13 @@ const RUN_PHRASE: Record<string, string> = {
   endurance: 'steady running',
 };
 
+/** Neutral phrasing for non-cycling/non-running sessions (strength, yoga, swim, etc.). */
+const NEUTRAL_PHRASE: Record<string, string> = {
+  rest: 'a rest day',
+  recovery: 'easy recovery work',
+  endurance: 'steady aerobic work',
+};
+
 export function workoutTypeCopy(
   type: string | null | undefined,
   sport: string | null = 'cycling',
@@ -215,10 +227,12 @@ export function workoutTypeCopy(
   const hit = WORKOUT_TYPE_COPY[key];
   if (hit) {
     if (sport === 'running' && RUN_PHRASE[key]) return { ...hit, phrase: RUN_PHRASE[key] };
+    if ((sport === 'other' || sport === null) && NEUTRAL_PHRASE[key]) return { ...hit, phrase: NEUTRAL_PHRASE[key] };
     return hit;
   }
   const label = key ? prettifyType(key) : 'Workout';
-  return { label, phrase: `a ${label.toLowerCase()} session`, chip: sport === 'running' ? 'RUN' : 'RIDE' };
+  const chip = sport === 'running' ? 'RUN' : sport === 'cycling' ? 'RIDE' : 'SESSION';
+  return { label, phrase: `a ${label.toLowerCase()} session`, chip };
 }
 
 // ────────────────────────────────────────────────────────────────────────────

@@ -187,7 +187,7 @@ export default function TodaySpine() {
           <PageHeader data={data} />
           <GetStartedGuide />
           <SpineEmptyState sport={data.primarySport} />
-          <CoachPanel data={data} onScheduleChanged={retry} />
+          <CoachPanel data={data} />
         </Stack>
       );
     }
@@ -217,9 +217,7 @@ export default function TodaySpine() {
             ftp={data.athleteFtp}
           />
         </Suspense>
-        {/* A successful coach schedule adjustment refetches the spine so the
-            projected bars reflect the new calendar without a reload. */}
-        <CoachPanel data={data} onScheduleChanged={retry} />
+        <CoachPanel data={data} />
       </Box>
     );
 
@@ -228,10 +226,9 @@ export default function TodaySpine() {
     );
 
     if (isMobile) {
-      // The four-beat page (docs/today-mobile-beats-spec.md). The instrument
-      // view — node, spine, map — moves behind the numbers door; the coach
-      // stays in the open, because burying a working chat behind a link
-      // labelled "see the numbers" would lose it.
+      // The four-beat page (docs/today-mobile-beats-spec.md). Beat 3 already
+      // carries Today's call and the bottom tab bar gives direct access to
+      // Coach, so we don't duplicate CoachPanel here.
       return (
         <Stack gap={16}>
           <PageHeader data={data} compact />
@@ -271,7 +268,6 @@ export default function TodaySpine() {
               </>
             }
           />
-          <CoachPanel data={data} onScheduleChanged={retry} />
         </Stack>
       );
     }

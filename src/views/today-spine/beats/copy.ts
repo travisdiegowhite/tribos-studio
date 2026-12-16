@@ -19,8 +19,8 @@ import type { Beat1State, Beat3DayType, Beat4State, EffortTier, Feel } from './t
 
 // ── Sport words (multisport phase 4) ────────────────────────────────────────
 
-/** 'cycling' | 'running', or null when nothing says which — then the words are neutral. */
-export type CopySport = 'cycling' | 'running' | null | undefined;
+/** 'cycling' | 'running' | 'other', or null when nothing says which — 'other'/null use neutral words. */
+export type CopySport = 'cycling' | 'running' | 'other' | null | undefined;
 
 interface SportWords {
   /** "ride" / "run" / "session". */
@@ -71,9 +71,23 @@ export const RUN_OPENERS: Record<EffortTier, readonly string[]> = {
   hard: ['Big day', 'Proper effort', 'That was a hard one'],
 };
 
+/** Neutral openers for non-cycling/non-running activities (strength, yoga, swim, hike, etc.). */
+export const NEUTRAL_OPENERS: Record<EffortTier, readonly string[]> = {
+  easy: ['Nice easy session', 'Easy does it', 'Good to get it in'],
+  steady: ['Solid work', 'Nice one', 'Good session'],
+  brisk: ['Strong work', 'That was a good one', 'Nice bit of work'],
+  hard: ['Big day', 'Proper effort', 'That was a hard one'],
+};
+
 /** Deterministic pick — same date in, same opener out. */
 export function pickOpener(tier: EffortTier, dateKey: string, sport: CopySport = 'cycling'): string {
-  const pool = (sport === 'running' ? RUN_OPENERS : OPENERS)[tier];
+  const pool = (
+    sport === 'running'
+      ? RUN_OPENERS
+      : sport === 'cycling'
+        ? OPENERS
+        : NEUTRAL_OPENERS
+  )[tier];
   let h = 0;
   for (let i = 0; i < dateKey.length; i++) h = (h * 31 + dateKey.charCodeAt(i)) | 0;
   return pool[Math.abs(h) % pool.length];
@@ -169,7 +183,7 @@ export function renderBeat3(s: Beat3Slots): string {
     case 'planned-hard':
       if (flat)
         return `You said the legs are flat, so let's trade ${s.plannedPlain} for ${s.easierPlain}. It still counts.`;
-      if (strong) return `Legs are good? Then ${s.plainName} as planned — green light.`;
+      if (strong) return `Feeling strong? Then ${s.plainName} as planned — green light.`;
       return `Today's a good day for ${s.plainName} — ${s.why}.`;
 
     case 'planned-moderate':

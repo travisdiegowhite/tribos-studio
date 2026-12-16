@@ -238,7 +238,7 @@ export function RidesMap({
         {latestRide ? (
           <Group gap={14} align="center">
             <ViewTab active={view === 'last'} onClick={() => setView('last')}>
-              {latestIsRun ? 'Last run' : 'Last ride'}
+              {latestIsRun ? 'Last run' : latestRide.sport === 'other' ? 'Last activity' : 'Last ride'}
             </ViewTab>
             <ViewTab active={view === 'week'} onClick={() => setView('week')}>
               This week

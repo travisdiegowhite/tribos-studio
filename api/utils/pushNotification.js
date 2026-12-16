@@ -126,11 +126,17 @@ export async function sendPushToUser(userId, { title, body, url, notificationTyp
  * @param {number} load.form_score - Form Score (spec §3.6, aka FS)
  * @returns {{ title: string, body: string }}
  */
-export function buildPostRideMessage(load) {
+export function buildPostRideMessage(load, activity = null) {
+  const sport = activity ? String(activity.sport_type || activity.type || '').toLowerCase() : '';
+  const isRun = sport.includes('run');
+  const isCycling = !sport || sport.includes('ride') || sport.includes('cycl') || sport.includes('bik');
+  const noun = isRun ? 'run' : isCycling ? 'ride' : 'session';
+  const titleNoun = isRun ? 'Run' : isCycling ? 'Ride' : 'Activity';
+
   if (!load) {
     return {
-      title: 'Ride processed',
-      body: 'Your latest ride has been synced and analyzed.',
+      title: `${titleNoun} processed`,
+      body: `Your latest ${noun} has been synced and analyzed.`,
     };
   }
 
@@ -149,7 +155,7 @@ export function buildPostRideMessage(load) {
   }
 
   return {
-    title: 'Ride processed',
+    title: `${titleNoun} processed`,
     body: `${fatigue} (FS: ${fs}). Check your updated training load.`,
   };
 }
@@ -159,6 +165,7 @@ export function buildPostRideMessage(load) {
  *
  * @param {Object} workout - Workout data from scheduled_workouts or planned_workouts
  * @param {string} workout.workout_type - e.g. 'endurance', 'tempo', 'threshold'
+ * @param {string} [workout.sport] - e.g. 'cycling', 'running', 'other'
  * @param {string} [workout.name] - Workout name (from planned_workouts)
  * @param {number} [workout.target_duration_mins] - Duration in minutes (scheduled_workouts)
  * @param {number} [workout.duration_minutes] - Duration in minutes (planned_workouts)
@@ -178,10 +185,27 @@ const WORKOUT_TYPE_PHRASES = {
   vo2max: 'very hard, punchy efforts',
   anaerobic: 'all-out short efforts',
   race: 'race effort',
+  strength: 'strength training',
+  core: 'core work',
+  mobility: 'mobility work',
+  yoga: 'yoga',
+  cross_training: 'cross-training',
 };
 
-export function workoutTypePhrase(type) {
+const RUN_WORKOUT_PHRASES = {
+  recovery: 'easy running',
+  endurance: 'steady running',
+};
+
+const NEUTRAL_WORKOUT_PHRASES = {
+  recovery: 'easy recovery work',
+  endurance: 'steady aerobic work',
+};
+
+export function workoutTypePhrase(type, sport = 'cycling') {
   const key = String(type || '').toLowerCase().trim();
+  if (sport === 'running' && RUN_WORKOUT_PHRASES[key]) return RUN_WORKOUT_PHRASES[key];
+  if ((sport === 'other' || sport === null) && NEUTRAL_WORKOUT_PHRASES[key]) return NEUTRAL_WORKOUT_PHRASES[key];
   return WORKOUT_TYPE_PHRASES[key] || key.replace(/_/g, ' ') || 'workout';
 }
 
@@ -197,7 +221,7 @@ export function buildWorkoutPreviewMessage(workout) {
     const mins = duration % 60;
     bodyParts.push(hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`);
   }
-  bodyParts.push(workoutTypePhrase(type));
+  bodyParts.push(workoutTypePhrase(type, workout.sport ?? 'cycling'));
   if (tss) {
     bodyParts.push(`~${tss} RSS`);
   }

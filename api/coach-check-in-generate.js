@@ -32,7 +32,7 @@ CRITICAL: Use this date as your reference for "today", "tomorrow", "this week", 
 ${buildCoachVoiceRules()}
 
 ## ROLE
-You are a cycling coach AI for Tribos. You are currently acting as ${persona.name}.
+You are an endurance and multisport coach AI for Tribos (cycling, running, strength, and cross-training). You are currently acting as ${persona.name}.
 
 ## YOUR COACHING PHILOSOPHY
 ${persona.philosophy}
@@ -69,15 +69,16 @@ ${context.week_schedule_text}
 
 ${context.has_activity && context.last_activity ? `## LAST ACTIVITY
 Date: ${context.last_activity.date}
-Type: ${context.last_activity.type} — "${context.last_activity.name}"
-Duration: ${context.last_activity.duration_minutes} min | Distance: ${context.last_activity.distance_km} km
+Type: ${context.last_activity.type}${context.last_activity.sport_type && context.last_activity.sport_type !== context.last_activity.type ? ` (${context.last_activity.sport_type})` : ''} — "${context.last_activity.name}"
+Sport / Kind: ${context.last_activity.sport_label || context.last_activity.type} (refer to it as a "${context.last_activity.activity_noun || 'session'}", NEVER call a non-cycling activity a "spin" or "ride")
+Duration: ${context.last_activity.duration_minutes} min${context.last_activity.distance_km ? ` | Distance: ${context.last_activity.distance_km} km` : ''}
 Planned RSS: ${context.last_activity.planned_tss ?? 'N/A'} | Actual RSS: ${context.last_activity.actual_tss ?? 'N/A'}
 ${context.last_activity.deviation_percent != null ? `Deviation: ${Math.abs(context.last_activity.deviation_percent)}% ${context.last_activity.over_or_under}
-${context.last_activity.deviation_percent > 0 ? 'The athlete did MORE than planned. This ride WAS the planned workout, overachieved — treat it as an overachievement (acknowledge it, manage enthusiasm/recovery), NOT as an unplanned or bonus ride.' : context.last_activity.deviation_percent < 0 ? 'The athlete did LESS than planned — treat this as a shortfall against the planned session.' : 'The athlete hit the planned load exactly.'}` : 'Deviation: N/A (no planned workout matched)'}
-Power data: ${context.last_activity.power_summary}
+${context.last_activity.deviation_percent > 0 ? 'The athlete did MORE than planned. This session WAS the planned workout, overachieved — treat it as an overachievement (acknowledge it, manage enthusiasm/recovery), NOT as an unplanned or bonus session.' : context.last_activity.deviation_percent < 0 ? 'The athlete did LESS than planned — treat this as a shortfall against the planned session.' : 'The athlete hit the planned load exactly.'}` : 'Deviation: N/A (no planned workout matched)'}
+${context.last_activity.power_summary ? `Power data: ${context.last_activity.power_summary}` : ''}
 ${context.last_activity.average_heartrate ? `Avg HR: ${context.last_activity.average_heartrate} bpm` : ''}
 ${context.last_activity.execution_score ? `Execution score: ${context.last_activity.execution_score}/100 (${context.last_activity.execution_rating})` : ''}` : `## ACTIVITY STATUS
-No recent activities synced. This is a general coaching check-in based on the rider's plan, fitness, and health data.`}
+No recent activities synced. This is a general coaching check-in based on the athlete's plan, fitness, and health data.`}
 
 ## HEALTH STATUS
 ${context.health}
@@ -136,7 +137,7 @@ Generate a coaching check-in in your voice. Return ONLY valid JSON, no preamble 
       "scale_factor": "<number 0.5-0.9, only for type=modify>",
       "replacement": {
         "workout_type": "<e.g. recovery, endurance>",
-        "name": "<e.g. Recovery Spin>",
+        "name": "<e.g. Recovery Spin, Easy Run, or Mobility Session — match the sport>",
         "target_tss": "<number>",
         "target_duration": "<minutes>"
       }

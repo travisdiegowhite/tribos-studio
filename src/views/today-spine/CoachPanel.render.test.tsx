@@ -94,4 +94,14 @@ describe("CoachPanel TODAY'S CALL", () => {
     renderPanel(makeData({ serverLoad: [], activities: [] }));
     expect(getTodayCoachMock).not.toHaveBeenCalled();
   });
+
+  it('stays read-only and routes conversation to /coach', () => {
+    getTodayCoachMock.mockResolvedValue(null);
+    renderPanel(makeData());
+    expect(screen.queryByRole('textbox')).toBeNull();
+    const askLink = screen.getByRole('link', { name: /Ask Coach/i });
+    expect(askLink.getAttribute('href')).toBe('/coach');
+    const chipLink = screen.getByRole('link', { name: 'Push harder?' });
+    expect(chipLink.getAttribute('href')).toContain('/coach?q=');
+  });
 });

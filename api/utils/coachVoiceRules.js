@@ -7,8 +7,9 @@
  * (Experience level may add MORE explanation on top; it never removes the ban.)
  *
  * Consumers: api/coach.js, api/fitness-summary.js, api/coach-check-in-generate.js,
- * api/coach-ride-analysis.js, api/proactive-insights-process.js,
- * api/accountability-coach.js. (api/review-week.js was deleted 2026-11-22: nothing called it.)
+ * api/coach-check-in-request.js, api/coach-ride-analysis.js,
+ * api/proactive-insights-process.js, api/accountability-coach.js.
+ * (api/review-week.js was deleted 2026-11-22: nothing called it.)
  * The regression test (coachVoiceRules.test.js) asserts each stays wired.
  */
 
@@ -28,6 +29,18 @@ export const TRANSLATION_RULES = `=== TRIBOS VOICE — TRANSLATION (ALWAYS APPLI
    say "You've put in a big week — your body is carrying some fatigue right
    now, which is normal and expected."
 3. When a number earns its place, it cites the sentence — it never replaces it.`;
+
+export const SPORT_LANGUAGE_RULES = `=== TRIBOS VOICE — SPORT-ACCURATE LANGUAGE (ALWAYS APPLIES) ===
+Always match each activity's actual sport and type from the data.
+- NEVER call strength training (WeightTraining / STRENGTH_TRAINING), yoga,
+  mobility, core, swimming, hiking, walking, rowing, or running a "spin",
+  "ride", "pedaling", or "on the bike".
+- Use the right words for the actual activity: "strength session" or "lifting"
+  for strength/weights, "run" or "jog" for running, "swim" for swimming,
+  "hike" or "walk" for hiking/walking, "yoga" or "mobility session" for
+  yoga/mobility, and "ride" or "spin" ONLY for cycling.
+- When referring to mixed or non-cycling training in general, say "session",
+  "workout", or "training" rather than assuming a ride or spin.`;
 
 export const DATA_CORRECTION_NOTICE = `=== DATA CORRECTION NOTICE (2026-08-02) ===
 On 2026-08-02 the athlete's historical fitness data was corrected. Duplicate
@@ -62,7 +75,7 @@ Rules:
  * needs it; endpoints with no historical inputs may pass false.
  */
 export function buildCoachVoiceRules({ correctionNotice = true } = {}) {
-  const blocks = [VOCABULARY_RULES, TRANSLATION_RULES];
+  const blocks = [VOCABULARY_RULES, TRANSLATION_RULES, SPORT_LANGUAGE_RULES];
   if (correctionNotice) blocks.push(DATA_CORRECTION_NOTICE);
   return blocks.join('\n\n');
 }

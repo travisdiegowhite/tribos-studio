@@ -202,7 +202,7 @@ export function useCoachChat(userId: string | null | undefined) {
   );
 
   const send = useCallback(
-    async (raw: string, focus?: CoachFocus | null) => {
+    async (raw: string, focus?: CoachFocus | null, checkInId?: string | null) => {
       const message = raw.trim();
       if (!message || sending || !userId || consent !== true) return false;
       setError(null);
@@ -227,6 +227,7 @@ export function useCoachChat(userId: string | null | undefined) {
           trainingContext: null,
           userId,
           maxTokens: 1600,
+          checkInId: checkInId || null,
           focus: focus ? focusRef : null,
           canShowVisuals: true,
         });
