@@ -1015,6 +1015,7 @@ export interface ResolvedAvailability {
   date: string;
   status: AvailabilityStatus;
   isOverride: boolean;
+  weeklyStatus?: AvailabilityStatus;
   maxDurationMinutes: number | null;
   notes: string | null;
 }

@@ -24,6 +24,7 @@ import { entrySport, isStrengthSession } from './entrySport.js';
 import { buildDayIndex, placeSession, OCCUPANCY_COLUMNS } from './calendarOccupancy.js';
 import { selectWithSportFallback, writeWithSportFallback } from './calendarSportColumn.js';
 import { plannedLoadFor } from './plannedLoad.js';
+import { isDateBlocked } from './availability.js';
 
 /** Fields an op may write onto an entry. Anything else the model sends is dropped. */
 const WRITABLE = [
@@ -237,7 +238,7 @@ export function snapshot(entry) {
  * @param {string|null} defaultSport  Sport for a session that names none.
  * @returns {{entries: Array, skipped: Array}}  Entries carry `slot` and `sport`.
  */
-export function expandBlock(op, occupied = new Map(), design = null, defaultSport = null) {
+export function expandBlock(op, occupied = new Map(), design = null, defaultSport = null, availability = null) {
   const index = occupied instanceof Map ? occupied : blockedDates(occupied);
   const entries = [];
   const skipped = [];
@@ -262,6 +263,11 @@ export function expandBlock(op, occupied = new Map(), design = null, defaultSpor
     const dow = WEEKDAYS[(date.getUTCDay() + 6) % 7];
     const sessions = byDay.get(dow);
     if (!sessions) continue;
+
+    if (availability && isDateBlocked(dateKey, availability)) {
+      skipped.push({ date: dateKey, reason: 'day is blocked' });
+      continue;
+    }
 
     const weekIndex = Math.floor(dayIndex / 7);
     for (const session of sessions) {
@@ -393,6 +399,7 @@ export async function applyCalendarOps(userId, resolved, opts = {}) {
   const pin = opts.pin === true;
   const design = typeof opts.design === 'function' ? opts.design : null;
   const defaultSport = opts.defaultSport ?? null;
+  const availability = opts.availability ?? null;
   const results = [];
   const undo = [];
 
@@ -400,7 +407,7 @@ export async function applyCalendarOps(userId, resolved, opts = {}) {
     try {
       if (op.op === 'generate_block') {
         const occupied = await dayIndexIn(supabase, userId, op.from, op.to);
-        const { entries, skipped } = expandBlock(op, occupied, design, defaultSport);
+        const { entries, skipped } = expandBlock(op, occupied, design, defaultSport, availability);
 
         if (entries.length === 0) {
           results.push({

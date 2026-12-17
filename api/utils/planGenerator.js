@@ -1,5 +1,6 @@
 // Plan Generator Utility
 // Generates periodized training plans based on methodology, goal, and target events
+import { normalizeDateOverrides, resolveDateAvailability } from './availability.js';
 
 // Workout library with planned load and duration values. The `tss` values are
 // the app library's `targetTSS` (src/data/workoutLibrary.ts), which is derived
@@ -549,11 +550,14 @@ function getPhase(weekNum, totalWeeks, hasTargetEvent) {
 // Redistribute workouts away from blocked days within each week.
 // Swaps workout content between slots so dates/day_of_week stay consistent.
 function redistributeForAvailability(workouts, availability) {
-  if (!availability?.weeklyAvailability) return { workouts, redistributedCount: 0 };
+  if (!availability) return { workouts, redistributedCount: 0 };
+
+  const weeklyList = availability.weeklyAvailability || [];
+  const overrideMap = normalizeDateOverrides(availability.dateOverrides);
 
   // Build a lookup: dayOfWeek -> status
   const dayStatus = {};
-  for (const d of availability.weeklyAvailability) {
+  for (const d of weeklyList) {
     dayStatus[d.dayOfWeek] = d.status;
   }
 
@@ -563,13 +567,22 @@ function redistributeForAvailability(workouts, availability) {
       .map(([day]) => Number(day))
   );
 
-  if (blockedDays.size === 0) return { workouts, redistributedCount: 0 };
+  if (blockedDays.size === 0 && overrideMap.size === 0) {
+    return { workouts, redistributedCount: 0 };
+  }
 
   const preferredDays = new Set(
     Object.entries(dayStatus)
       .filter(([, status]) => status === 'preferred')
       .map(([day]) => Number(day))
   );
+
+  const statusFor = (w) => {
+    if (w.scheduled_date) {
+      return resolveDateAvailability(w.scheduled_date, weeklyList, overrideMap).status;
+    }
+    return dayStatus[w.day_of_week] || 'available';
+  };
 
   const preferWeekendLong = availability.preferences?.preferWeekendLongRides
     ?? availability.preferences?.preferWeekendLongRuns
@@ -585,9 +598,9 @@ function redistributeForAvailability(workouts, availability) {
   let redistributedCount = 0;
 
   for (const [, weekWorkouts] of weekMap) {
-    // Find real workouts on blocked days
+    // Find real workouts on blocked days (honoring per-date overrides)
     const onBlockedDays = weekWorkouts.filter(
-      (w) => blockedDays.has(w.day_of_week) && w.workout_id && w.workout_type !== 'rest'
+      (w) => statusFor(w) === 'blocked' && w.workout_id && w.workout_type !== 'rest'
     );
 
     for (const blocked of onBlockedDays) {
@@ -597,7 +610,8 @@ function redistributeForAvailability(workouts, availability) {
 
       for (const candidate of weekWorkouts) {
         if (candidate === blocked) continue;
-        if (blockedDays.has(candidate.day_of_week)) continue;
+        const candidateStatus = statusFor(candidate);
+        if (candidateStatus === 'blocked') continue;
 
         // Only swap with rest days or lighter workouts
         const candidateHasWorkout = candidate.workout_id && candidate.workout_type !== 'rest';
@@ -609,7 +623,7 @@ function redistributeForAvailability(workouts, availability) {
         else score -= 20; // Avoid doubling up
 
         // Bonus for preferred days
-        if (preferredDays.has(candidate.day_of_week)) score += 15;
+        if (candidateStatus === 'preferred' || preferredDays.has(candidate.day_of_week)) score += 15;
 
         // Weekend bonus for long rides
         if (preferWeekendLong && (candidate.day_of_week === 0 || candidate.day_of_week === 6)) {

@@ -842,3 +842,38 @@ describe('expandBlock — strength beside rides and runs, with timing', () => {
     expect(design).not.toHaveBeenCalled();
   });
 });
+
+describe('expandBlock — weekly availability and date overrides', () => {
+  // Mon 2026-09-07 .. Sun 2026-09-13 (Thu = 2026-09-10, Fri = 2026-09-11)
+  const WEEK = { op: 'generate_block', from: '2026-09-07', to: '2026-09-13' };
+
+  it('skips blocked dates (weekly and override) and allows dates freed by an override', () => {
+    const availability = {
+      weeklyAvailability: [
+        { dayOfWeek: 5, status: 'blocked' }, // Fridays usually blocked
+      ],
+      dateOverrides: [
+        { specific_date: '2026-09-10', is_blocked: true, notes: 'Work travel' },  // Block Thu override
+        { specific_date: '2026-09-11', is_blocked: false, notes: 'Day off' },     // Free up Fri override
+      ],
+    };
+
+    const { entries, skipped } = expandBlock(
+      {
+        ...WEEK,
+        weekly_pattern: [
+          { day: 'tue', title: 'Threshold', workout_type: 'threshold' },
+          { day: 'thu', title: 'Sweet Spot', workout_type: 'sweet_spot' },
+          { day: 'fri', title: 'Endurance', workout_type: 'endurance' },
+        ],
+      },
+      new Map(),
+      null,
+      'cycling',
+      availability,
+    );
+
+    expect(entries.map((e) => e.date)).toEqual(['2026-09-08', '2026-09-11']);
+    expect(skipped).toEqual([{ date: '2026-09-10', reason: 'day is blocked' }]);
+  });
+});

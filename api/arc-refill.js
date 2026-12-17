@@ -46,11 +46,19 @@ function addDaysIso(dateStr, days) {
 // Build the resolved availability shape the arc helpers expect, from the DB.
 // Mirrors coach.js's server-side resolution.
 async function fetchAvailability(userId) {
-  const [dayRes, prefRes] = await Promise.all([
+  const since = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const [dayRes, overrideRes, prefRes] = await Promise.all([
     supabase
       .from('user_day_availability')
-      .select('day_of_week, is_blocked, is_preferred')
+      .select('day_of_week, is_blocked, is_preferred, max_duration_minutes, notes')
       .eq('user_id', userId),
+    supabase
+      .from('user_date_overrides')
+      .select('specific_date, is_blocked, is_preferred, max_duration_minutes, notes')
+      .eq('user_id', userId)
+      .gte('specific_date', since)
+      .order('specific_date', { ascending: true })
+      .limit(60),
     supabase
       .from('user_training_preferences')
       .select('prefer_weekend_long_rides, prefer_weekend_long_runs, max_workouts_per_week')
@@ -58,18 +66,22 @@ async function fetchAvailability(userId) {
       .maybeSingle(),
   ]);
   const dayRows = dayRes?.data || [];
+  const dateOverrides = overrideRes?.data || [];
   const prefs = prefRes?.data || null;
-  if (dayRows.length === 0 && !prefs) return null;
+  if (dayRows.length === 0 && dateOverrides.length === 0 && !prefs) return null;
   const weeklyAvailability = [];
   for (let d = 0; d < 7; d++) {
     const row = dayRows.find((r) => r.day_of_week === d);
     weeklyAvailability.push({
       dayOfWeek: d,
       status: row ? (row.is_blocked ? 'blocked' : row.is_preferred ? 'preferred' : 'available') : 'available',
+      maxDurationMinutes: row?.max_duration_minutes ?? null,
+      notes: row?.notes ?? null,
     });
   }
   return {
     weeklyAvailability,
+    dateOverrides,
     preferences: prefs
       ? {
           preferWeekendLongRides: prefs.prefer_weekend_long_rides,

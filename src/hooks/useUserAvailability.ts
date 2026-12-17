@@ -11,6 +11,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
+import { formatLocalDate } from '../utils/dateUtils';
 import type {
   AvailabilityStatus,
   UserDayAvailabilityDB,
@@ -54,7 +55,9 @@ interface UseUserAvailabilityReturn {
   loadAvailability: () => Promise<void>;
   setDayAvailability: (input: SetDayAvailabilityInput) => Promise<boolean>;
   setDateOverride: (input: SetDateOverrideInput) => Promise<boolean>;
+  setDateOverrideRange: (dates: string[], input: Omit<SetDateOverrideInput, 'date'>) => Promise<boolean>;
   removeDateOverride: (date: string) => Promise<boolean>;
+  removeDateOverrideRange: (dates: string[]) => Promise<boolean>;
   updatePreferences: (input: UpdateTrainingPreferencesInput) => Promise<boolean>;
 
   // Query operations
@@ -289,6 +292,55 @@ export function useUserAvailability({
   );
 
   // ============================================================
+  // SET DATE OVERRIDE RANGE (e.g. multi-day travel block)
+  // ============================================================
+  const setDateOverrideRange = useCallback(
+    async (dates: string[], input: Omit<SetDateOverrideInput, 'date'>): Promise<boolean> => {
+      if (!userId || dates.length === 0) return false;
+
+      try {
+        setError(null);
+        const { status, maxDurationMinutes, notes } = input;
+        const rows = dates.map((date) => ({
+          user_id: userId,
+          specific_date: date,
+          is_blocked: status === 'blocked' ? true : status === 'available' ? false : null,
+          is_preferred: status === 'preferred' ? true : null,
+          max_duration_minutes: maxDurationMinutes ?? null,
+          notes: notes ?? null,
+        }));
+
+        const { error: upsertError } = await supabase.from('user_date_overrides').upsert(rows, {
+          onConflict: 'user_id,specific_date',
+        });
+
+        if (upsertError) throw upsertError;
+
+        setDateOverrides((prev) => {
+          const newMap = new Map(prev);
+          for (const date of dates) {
+            newMap.set(date, {
+              date,
+              status,
+              isOverride: true,
+              maxDurationMinutes: maxDurationMinutes ?? null,
+              notes: notes ?? null,
+            });
+          }
+          return newMap;
+        });
+
+        return true;
+      } catch (err: any) {
+        console.error('Error setting date override range:', err);
+        setError(err.message || 'Failed to set date overrides');
+        return false;
+      }
+    },
+    [userId]
+  );
+
+  // ============================================================
   // REMOVE DATE OVERRIDE
   // ============================================================
   const removeDateOverride = useCallback(
@@ -317,6 +369,37 @@ export function useUserAvailability({
       } catch (err: any) {
         console.error('Error removing date override:', err);
         setError(err.message || 'Failed to remove date override');
+        return false;
+      }
+    },
+    [userId]
+  );
+
+  const removeDateOverrideRange = useCallback(
+    async (dates: string[]): Promise<boolean> => {
+      if (!userId || dates.length === 0) return false;
+
+      try {
+        setError(null);
+
+        const { error: deleteError } = await supabase
+          .from('user_date_overrides')
+          .delete()
+          .eq('user_id', userId)
+          .in('specific_date', dates);
+
+        if (deleteError) throw deleteError;
+
+        setDateOverrides((prev) => {
+          const newMap = new Map(prev);
+          for (const date of dates) newMap.delete(date);
+          return newMap;
+        });
+
+        return true;
+      } catch (err: any) {
+        console.error('Error removing date override range:', err);
+        setError(err.message || 'Failed to remove date overrides');
         return false;
       }
     },
@@ -394,7 +477,11 @@ export function useUserAvailability({
   // ============================================================
   const getAvailabilityForDate = useCallback(
     (date: string | Date): ResolvedAvailability => {
-      const dateStr = typeof date === 'string' ? date : date.toISOString().split('T')[0];
+      const dateStr = typeof date === 'string' ? date : formatLocalDate(date);
+      const dateObj = typeof date === 'string' ? new Date(date + 'T12:00:00') : date;
+      const dayOfWeek = dateObj.getDay();
+      const dayAvail = weeklyAvailability.find((d) => d.dayOfWeek === dayOfWeek);
+      const weeklyStatus = dayAvail?.status || 'available';
 
       // Check for date override first
       const override = dateOverrides.get(dateStr);
@@ -403,20 +490,17 @@ export function useUserAvailability({
           date: dateStr,
           status: override.status,
           isOverride: true,
+          weeklyStatus,
           maxDurationMinutes: override.maxDurationMinutes,
           notes: override.notes,
         };
       }
 
-      // Fall back to weekly availability
-      const dateObj = typeof date === 'string' ? new Date(date + 'T12:00:00') : date;
-      const dayOfWeek = dateObj.getDay();
-      const dayAvail = weeklyAvailability.find((d) => d.dayOfWeek === dayOfWeek);
-
       return {
         date: dateStr,
-        status: dayAvail?.status || 'available',
+        status: weeklyStatus,
         isOverride: false,
+        weeklyStatus,
         maxDurationMinutes: dayAvail?.maxDurationMinutes || null,
         notes: dayAvail?.notes || null,
       };
@@ -573,7 +657,9 @@ export function useUserAvailability({
     loadAvailability,
     setDayAvailability,
     setDateOverride,
+    setDateOverrideRange,
     removeDateOverride,
+    removeDateOverrideRange,
     updatePreferences,
 
     // Query operations

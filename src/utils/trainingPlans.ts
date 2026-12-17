@@ -952,8 +952,13 @@ export interface WorkoutForRedistribution {
 export function getAvailabilityForDate(
   date: string,
   weeklyAvailability: DayAvailability[],
-  dateOverrides: Map<string, { status: 'available' | 'blocked' | 'preferred' }>
+  dateOverrides: Map<string, { status: 'available' | 'blocked' | 'preferred'; maxDurationMinutes?: number | null; notes?: string | null }>
 ): ResolvedAvailability {
+  const dateObj = new Date(date + 'T12:00:00');
+  const dayOfWeek = dateObj.getDay();
+  const dayAvail = weeklyAvailability.find((d) => d.dayOfWeek === dayOfWeek);
+  const weeklyStatus = dayAvail?.status || 'available';
+
   // Check override first
   const override = dateOverrides.get(date);
   if (override) {
@@ -961,20 +966,17 @@ export function getAvailabilityForDate(
       date,
       status: override.status,
       isOverride: true,
-      maxDurationMinutes: null,
-      notes: null,
+      weeklyStatus,
+      maxDurationMinutes: override.maxDurationMinutes ?? null,
+      notes: override.notes ?? null,
     };
   }
 
-  // Fall back to weekly availability
-  const dateObj = new Date(date + 'T12:00:00');
-  const dayOfWeek = dateObj.getDay();
-  const dayAvail = weeklyAvailability.find((d) => d.dayOfWeek === dayOfWeek);
-
   return {
     date,
-    status: dayAvail?.status || 'available',
+    status: weeklyStatus,
     isOverride: false,
+    weeklyStatus,
     maxDurationMinutes: dayAvail?.maxDurationMinutes || null,
     notes: dayAvail?.notes || null,
   };

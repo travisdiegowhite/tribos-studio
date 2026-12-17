@@ -26,8 +26,8 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Box, Group, Stack, Text, ActionIcon, UnstyledButton } from '@mantine/core';
-import { ArrowsDownUp, Barbell, Bicycle, CaretDown, CaretRight, Check, Circle, PersonSimpleRun, Plus, SkipForward, Pulse } from '@phosphor-icons/react';
+import { Box, Group, Stack, Text, ActionIcon, Badge, UnstyledButton } from '@mantine/core';
+import { ArrowsDownUp, Barbell, Bicycle, CalendarCheck, CalendarX, CaretDown, CaretRight, Check, Circle, Clock, PersonSimpleRun, Plus, SkipForward, Pulse } from '@phosphor-icons/react';
 import { resolveSession, COMPLIANCE_STYLE, formatMinutes } from '../../lib/training/session';
 import { SessionProfile } from '../training/session';
 import { sessionTone, sessionToneStyle, sessionRuleBorder } from '../../utils/calendarSessionTone';
@@ -204,6 +204,7 @@ function SessionCard({ workout, today, thresholdPaceSec, isPast, isToday, held, 
  */
 export default function MobileCalendarAgenda({
   days,
+  getAvailabilityForDate,
   getWorkoutsForDate,
   getRidesForDate,
   getRaceGoalForDate,
@@ -216,6 +217,7 @@ export default function MobileCalendarAgenda({
   thresholdPaceSec,
   heldEntryId,
   placing,
+  onOpenDayAvailability,
   onOpenSession,
   onDayTap,
   onToggleDone,
@@ -284,6 +286,15 @@ export default function MobileCalendarAgenda({
                 const unplanned = getRidesForDate(date).filter((r) => !linked.has(r.id));
                 const weather = !isPast ? weatherForecast?.[key] : null;
                 const empty = sessions.length === 0 && !race && unplanned.length === 0;
+                const dayAvail = !isPast && getAvailabilityForDate ? getAvailabilityForDate(key) : null;
+                const isBlocked = dayAvail?.status === 'blocked';
+                const isFreedOverride = Boolean(
+                  dayAvail?.isOverride &&
+                  dayAvail.status !== 'blocked' &&
+                  dayAvail.weeklyStatus === 'blocked',
+                );
+                const maxDurationMin = !isBlocked ? (dayAvail?.maxDurationMinutes ?? null) : null;
+                const isTimeCapped = Boolean(dayAvail?.isOverride && maxDurationMin != null);
 
                 return (
                   <Box
@@ -305,7 +316,11 @@ export default function MobileCalendarAgenda({
                       gap: 12,
                       padding: '12px 0',
                       borderBottom: '1px solid var(--color-border)',
-                      background: placing ? 'var(--color-ink-subtle)' : undefined,
+                      background: placing
+                        ? 'var(--color-ink-subtle)'
+                        : isBlocked
+                          ? 'var(--color-bg-secondary)'
+                          : undefined,
                       width: '100%',
                       alignItems: 'flex-start',
                     }}
@@ -335,6 +350,58 @@ export default function MobileCalendarAgenda({
 
                     {/* The day */}
                     <Stack gap={8} style={{ flex: 1, minWidth: 0 }}>
+                      {!isPast && onOpenDayAvailability && (isBlocked || isTimeCapped || isFreedOverride) && (
+                        <Group justify="space-between" gap={6} wrap="nowrap">
+                          {isBlocked ? (
+                            <Badge
+                              size="xs"
+                              variant={dayAvail.isOverride ? 'filled' : 'light'}
+                              color="red"
+                              radius="xs"
+                              leftSection={<CalendarX size={11} />}
+                              style={{ cursor: 'pointer' }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenDayAvailability(date);
+                              }}
+                            >
+                              {dayAvail.isOverride
+                                ? `Blocked${dayAvail.notes ? ` · ${dayAvail.notes}` : ''}`
+                                : 'Off (weekly) · Tap to free up'}
+                            </Badge>
+                          ) : isTimeCapped ? (
+                            <Badge
+                              size="xs"
+                              variant="light"
+                              color="orange"
+                              radius="xs"
+                              leftSection={<Clock size={11} />}
+                              style={{ cursor: 'pointer' }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenDayAvailability(date);
+                              }}
+                            >
+                              Max {maxDurationMin}m{dayAvail.notes ? ` · ${dayAvail.notes}` : ''}
+                            </Badge>
+                          ) : (
+                            <Badge
+                              size="xs"
+                              variant="light"
+                              color="teal"
+                              radius="xs"
+                              leftSection={<CalendarCheck size={11} />}
+                              style={{ cursor: 'pointer' }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenDayAvailability(date);
+                              }}
+                            >
+                              Freed up{dayAvail.notes ? ` · ${dayAvail.notes}` : ''}
+                            </Badge>
+                          )}
+                        </Group>
+                      )}
                       {race && (
                         <Box
                           onClick={(e) => {
@@ -379,11 +446,33 @@ export default function MobileCalendarAgenda({
                       {isRest && !race && <Text size="sm" c="dimmed">Rest day</Text>}
                       {empty && !isRest && (
                         <Group gap={6} style={{ color: 'var(--color-text-muted)', minHeight: 28 }}>
-                          {!isPast && <Plus size={14} />}
-                          <Text size="sm" c="dimmed">{placing ? 'Tap to place here' : isPast ? 'Nothing logged' : 'Add a workout'}</Text>
+                          {!isPast && !isBlocked && <Plus size={14} />}
+                          <Text size="sm" c="dimmed">
+                            {placing
+                              ? 'Tap to place here'
+                              : isPast
+                                ? 'Nothing logged'
+                                : isBlocked
+                                  ? 'Blocked'
+                                  : 'Add a workout'}
+                          </Text>
                         </Group>
                       )}
                     </Stack>
+                    {!isPast && onOpenDayAvailability && (
+                      <ActionIcon
+                        variant="subtle"
+                        color={isBlocked ? 'red' : isTimeCapped ? 'orange' : 'gray'}
+                        size="md"
+                        aria-label={`Set availability for ${key}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenDayAvailability(date);
+                        }}
+                      >
+                        {isTimeCapped ? <Clock size={16} /> : isFreedOverride ? <CalendarCheck size={16} /> : <CalendarX size={16} />}
+                      </ActionIcon>
+                    )}
                   </Box>
                 );
               })}

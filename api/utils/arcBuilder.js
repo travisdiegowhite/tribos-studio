@@ -18,6 +18,7 @@ import {
   generateSessionsForBlock,
   coefficientsForMode,
 } from './sequencerBlockOps.js';
+import { normalizeDateOverrides, resolveDateAvailability } from './availability.js';
 
 // session_type (sequencer) → workout_type (planned_workouts). Same mapping the
 // deleted eventAnchoredCalendarBridge used. workout_type has no DB CHECK, but we
@@ -339,25 +340,38 @@ function swapArcContent(a, b) {
  */
 export function applyAvailabilityToArcWorkouts(rows, availability) {
   const list = Array.isArray(rows) ? rows : [];
-  if (!availability?.weeklyAvailability || list.length === 0) {
+  if (!availability || list.length === 0) {
     return { workouts: list, redistributedCount: 0 };
   }
 
+  const weeklyList = availability.weeklyAvailability || [];
+  const overrideMap = normalizeDateOverrides(availability.dateOverrides);
+
   const dayStatus = {};
-  for (const d of availability.weeklyAvailability) dayStatus[d.dayOfWeek] = d.status;
+  for (const d of weeklyList) dayStatus[d.dayOfWeek] = d.status;
 
   const blockedDays = new Set(
     Object.entries(dayStatus)
       .filter(([, status]) => status === 'blocked')
       .map(([day]) => Number(day)),
   );
-  if (blockedDays.size === 0) return { workouts: list, redistributedCount: 0 };
+  if (blockedDays.size === 0 && overrideMap.size === 0) {
+    return { workouts: list, redistributedCount: 0 };
+  }
 
   const preferredDays = new Set(
     Object.entries(dayStatus)
       .filter(([, status]) => status === 'preferred')
       .map(([day]) => Number(day)),
   );
+
+  const statusFor = (w) => {
+    if (w.scheduled_date) {
+      return resolveDateAvailability(w.scheduled_date, weeklyList, overrideMap).status;
+    }
+    return dayStatus[w.day_of_week] || 'available';
+  };
+
   const preferWeekendLong =
     availability.preferences?.preferWeekendLongRides
     ?? availability.preferences?.preferWeekendLongRuns
@@ -376,7 +390,7 @@ export function applyAvailabilityToArcWorkouts(rows, availability) {
 
   for (const [, weekWorkouts] of weekMap) {
     const onBlockedDays = weekWorkouts.filter(
-      (w) => blockedDays.has(w.day_of_week) && isReal(w),
+      (w) => statusFor(w) === 'blocked' && isReal(w),
     );
 
     for (const blocked of onBlockedDays) {
@@ -385,14 +399,15 @@ export function applyAvailabilityToArcWorkouts(rows, availability) {
 
       for (const candidate of weekWorkouts) {
         if (candidate === blocked) continue;
-        if (blockedDays.has(candidate.day_of_week)) continue;
+        const candidateStatus = statusFor(candidate);
+        if (candidateStatus === 'blocked') continue;
 
         const candidateIsReal = isReal(candidate);
         let score = 50;
         // Prefer dropping the session onto a rest/easy slot, not doubling up.
         if (!candidateIsReal) score += 25;
         else score -= 20;
-        if (preferredDays.has(candidate.day_of_week)) score += 15;
+        if (candidateStatus === 'preferred' || preferredDays.has(candidate.day_of_week)) score += 15;
         // Weekend bonus for long rides.
         if (preferWeekendLong && (candidate.day_of_week === 0 || candidate.day_of_week === 6)) {
           const isLong = blocked.long_ride_flag || blocked.duration_minutes >= 120;

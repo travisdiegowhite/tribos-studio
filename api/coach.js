@@ -16,7 +16,8 @@ import { fetchAthleteDesignInputs, toAthleteDesign } from './utils/athleteDesign
 import { makeCalendarDesigner, formatPowerProfileBlock } from './utils/designForCalendar.js';
 import { FORMATS } from './utils/sessionDesigner.js';
 import { estimateGoalDurationMin } from './utils/raceDemand.js';
-import { buildCalendarContext, formatCalendarBlock } from './utils/calendarCoachContext.js';
+import { buildCalendarContext, formatCalendarBlock, todayInTimezone } from './utils/calendarCoachContext.js';
+import { formatAvailabilityForCoach } from './utils/availability.js';
 import {
   describeAppliedOps, recordCoachChange, fetchChangeMemory, formatChangeMemoryBlock, handleRevertOps,
 } from './utils/coachChangeLog.js';
@@ -279,7 +280,7 @@ const VALID_WORKOUT_TYPES = [
  *   map is built from THIS athlete's rows, so a handle for someone else's entry
  *   simply does not resolve.
  */
-export async function handleCalendarChange(userId, input, calendarContext, conversationId = null, designCtx = null, defaultSport = null) {
+export async function handleCalendarChange(userId, input, calendarContext, conversationId = null, designCtx = null, defaultSport = null, availability = null) {
   // Belt and braces. There is no gate any more, but the context can still be
   // missing or degraded (a failed calendar read), and a tool call can arrive
   // from replayed conversation history, so refuse here rather than trusting
@@ -360,7 +361,7 @@ export async function handleCalendarChange(userId, input, calendarContext, conve
   const design = designCtx?.athlete
     ? makeCalendarDesigner({ athlete: designCtx.athlete, todayStr: designCtx.todayStr, entries: calendarContext.entries || [] })
     : null;
-  const applyResult = await applyCalendarOps(userId, resolved, { source: 'coach', design, defaultSport });
+  const applyResult = await applyCalendarOps(userId, resolved, { source: 'coach', design, defaultSport, availability });
   // Journal what actually changed, with the before-state, so later turns can
   // see it and revert it. Conversation history alone never carries it.
   const logged = await recordCoachChange(userId, {
@@ -853,8 +854,16 @@ export default async function handler(req, res) {
       // server-side regardless of which client called the coach.
       supabase
         .from('user_day_availability')
-        .select('day_of_week, is_blocked, is_preferred')
+        .select('day_of_week, is_blocked, is_preferred, max_duration_minutes, notes')
         .eq('user_id', verifiedUserId),
+      // Fetch upcoming per-date overrides (blocked dates, freed-up days, time caps).
+      supabase
+        .from('user_date_overrides')
+        .select('specific_date, is_blocked, is_preferred, max_duration_minutes, notes')
+        .eq('user_id', verifiedUserId)
+        .gte('specific_date', new Date(Date.now() - 86400000).toISOString().slice(0, 10))
+        .order('specific_date', { ascending: true })
+        .limit(60),
       // Fetch training preferences (weekend long rides, max workouts/week, …)
       supabase
         .from('user_training_preferences')
@@ -898,7 +907,7 @@ export default async function handler(req, res) {
         .maybeSingle(),
     ];
 
-    const [coachSettingsResult, coachMemoryResult, recentCheckInsResult, calendarContextResult, checkInResult, deviationsResult, userProfileResult, allActivePlansResult, healthMetricsResult, dayAvailabilityResult, trainingPrefsResult, enrichmentData, evidenceResult, recentRidesResult, sportProfileResult] = await Promise.all(parallelFetches);
+    const [coachSettingsResult, coachMemoryResult, recentCheckInsResult, calendarContextResult, checkInResult, deviationsResult, userProfileResult, allActivePlansResult, healthMetricsResult, dayAvailabilityResult, dateOverridesResult, trainingPrefsResult, enrichmentData, evidenceResult, recentRidesResult, sportProfileResult] = await Promise.all(parallelFetches);
     if (sportProfileResult?.error) {
       console.warn('[coach] sport profile unavailable (is migration 132 applied?):', sportProfileResult.error.message);
     }
@@ -915,13 +924,14 @@ export default async function handler(req, res) {
     const healthMetrics = healthMetricsResult?.data || null;
 
     // Resolve training availability: prefer a client-supplied payload, else build it
-    // from the DB so the arc/static plan and the coaching prose honour blocked days +
-    // preferences no matter which surface called the coach.
+    // from the DB so the arc/static plan and the coaching prose honour blocked days,
+    // per-date overrides, and preferences no matter which surface called the coach.
+    const dbDateOverrides = dateOverridesResult?.data || [];
     let resolvedAvailability = userAvailability;
     if (!resolvedAvailability) {
       const dayRows = dayAvailabilityResult?.data || [];
       const prefs = trainingPrefsResult?.data || null;
-      if (dayRows.length > 0 || prefs) {
+      if (dayRows.length > 0 || dbDateOverrides.length > 0 || prefs) {
         const weeklyAvailability = [];
         for (let d = 0; d < 7; d++) {
           const row = dayRows.find((r) => r.day_of_week === d);
@@ -930,10 +940,13 @@ export default async function handler(req, res) {
             status: row
               ? (row.is_blocked ? 'blocked' : row.is_preferred ? 'preferred' : 'available')
               : 'available',
+            maxDurationMinutes: row?.max_duration_minutes ?? null,
+            notes: row?.notes ?? null,
           });
         }
         resolvedAvailability = {
           weeklyAvailability,
+          dateOverrides: dbDateOverrides,
           preferences: prefs
             ? {
                 preferWeekendLongRides: prefs.prefer_weekend_long_rides,
@@ -943,6 +956,11 @@ export default async function handler(req, res) {
             : {},
         };
       }
+    } else if (!resolvedAvailability.dateOverrides && dbDateOverrides.length > 0) {
+      resolvedAvailability = {
+        ...resolvedAvailability,
+        dateOverrides: dbDateOverrides,
+      };
     }
 
     // Fetch proprietary metrics (EFI/TWL/TCAS) — non-blocking
@@ -1244,37 +1262,13 @@ ${lines}
 These plans are FINISHED. Do not describe their phases, taper or countdown as current, and do not plan around their target event.${allActivePlans.length === 0 ? '\nThere is no active plan now — training is organised around the races and sessions on the calendar.' : ''}`;
     }
 
-    // Add schedule availability context if provided
-    if (resolvedAvailability?.weeklyAvailability) {
-      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      const availLines = resolvedAvailability.weeklyAvailability.map((d) => {
-        let line = `  ${days[d.dayOfWeek]}: ${d.status.toUpperCase()}`;
-        if (d.maxDurationMinutes) line += ` (max ${d.maxDurationMinutes} min)`;
-        return line;
-      });
-
-      const blockedDays = resolvedAvailability.weeklyAvailability
-        .filter((d) => d.status === 'blocked')
-        .map((d) => days[d.dayOfWeek]);
-
-      const preferredDays = resolvedAvailability.weeklyAvailability
-        .filter((d) => d.status === 'preferred')
-        .map((d) => days[d.dayOfWeek]);
-
-      systemPrompt += `\n\n=== ATHLETE'S TRAINING SCHEDULE / AVAILABILITY ===
-The athlete has configured which days they can and cannot train:
-
-${availLines.join('\n')}
-${blockedDays.length > 0 ? `\nBLOCKED DAYS (cannot train): ${blockedDays.join(', ')}` : ''}
-${preferredDays.length > 0 ? `\nPREFERRED DAYS (prioritize key workouts here): ${preferredDays.join(', ')}` : ''}
-${resolvedAvailability.preferences?.maxWorkoutsPerWeek ? `\nMax workouts per week: ${resolvedAvailability.preferences.maxWorkoutsPerWeek}` : ''}
-${resolvedAvailability.preferences?.preferWeekendLongRides ? `\nPrefers long rides on weekends: Yes` : ''}
-
-IMPORTANT: When creating training plans or recommending workouts:
-- NEVER schedule workouts on blocked days
-- Place key workouts (intervals, long rides) on preferred days when possible
-- Respect the athlete's weekly workout limits
-- generate_block skips days that are already occupied, but it does NOT know about blocked days — set its weekly pattern to avoid them yourself, and acknowledge the athlete's availability in your response`;
+    // Add schedule availability context (weekly defaults + per-date overrides)
+    const availabilityPromptBlock = formatAvailabilityForCoach(
+      resolvedAvailability,
+      todayInTimezone(resolvedTimezone),
+    );
+    if (availabilityPromptBlock) {
+      systemPrompt += `\n\n${availabilityPromptBlock}`;
     }
 
     // Add real-time calendar context if Google Calendar is connected
@@ -1756,6 +1750,7 @@ ${conversationSummary}
           result = await handleCalendarChange(
             verifiedUserId, tool.input, trainingCalendarContext, null, designCtx,
             sportProfileResult?.data?.primary_sport ?? null,
+            resolvedAvailability,
           );
         }
         console.log(`🗓️  calendar_change result:`, JSON.stringify(result));

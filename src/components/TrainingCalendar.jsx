@@ -26,6 +26,13 @@ import MobileCalendarAgenda from './calendar/MobileCalendarAgenda';
 import CalendarLegend from './calendar/CalendarLegend';
 import CalendarDayCell from './calendar/CalendarDayCell';
 import { CalendarHeader, ProposalStrip, HeldBar } from './calendar/CalendarBars';
+import { DayAvailabilityModal } from './calendar/DayAvailabilityModal';
+import {
+  computeWeeklyChangeRebalance,
+  executeRebalancePlan,
+  formatShortDate,
+} from '../lib/calendar/availabilityRebalance';
+import { resolveDateAvailability } from '../../api/utils/availability.js';
 import { useRunThresholds } from '../hooks/useRunThresholds';
 import { WorkoutLibrarySidebar } from './planner/WorkoutLibrarySidebar';
 import { Barbell, CalendarX, CaretDown, CaretRight, Cloud, CloudLightning, CloudRain, CloudSun, Heartbeat, Moon, PersonSimpleRun, PersonSimpleWalk, Snowflake, Sun, Trash, X } from '@phosphor-icons/react';
@@ -233,18 +240,146 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
     },
   });
 
-  // Availability + reshuffle (ported from the planner)
+  // Availability + reshuffle (calendar-first per-date overrides + weekly defaults)
   const [availabilitySettingsOpen, setAvailabilitySettingsOpen] = useState(false);
   const [reshufflePromptOpen, setReshufflePromptOpen] = useState(false);
   const [isReshuffling, setIsReshuffling] = useState(false);
+  const [availabilityModalDate, setAvailabilityModalDate] = useState(null);
   const {
     weeklyAvailability,
-    dateOverrides,
+    dateOverrides: rawDateOverrides,
     preferences: availabilityPreferences,
+    loadAvailability,
+    setDateOverride,
+    setDateOverrideRange,
+    removeDateOverride,
+    removeDateOverrideRange,
+    getAvailabilityForDate: hookGetAvailabilityForDate,
   } = useUserAvailability({ userId: user?.id, autoLoad: true });
-  // autoLoad so the hook holds its own active plan + workouts, which
-  // reshufflePlan reads from internally.
-  const { reshufflePlan } = useTrainingPlan({ userId: user?.id, autoLoad: true });
+
+  const dateOverrides = useMemo(
+    () => (rawDateOverrides instanceof Map ? rawDateOverrides : new Map()),
+    [rawDateOverrides],
+  );
+
+  const getAvailabilityForDate = useMemo(() => {
+    if (typeof hookGetAvailabilityForDate === 'function') {
+      return hookGetAvailabilityForDate;
+    }
+    return (date) => {
+      const key = typeof date === 'string' ? date : formatLocalDate(date);
+      return resolveDateAvailability(key, weeklyAvailability, dateOverrides);
+    };
+  }, [hookGetAvailabilityForDate, weeklyAvailability, dateOverrides]);
+
+  // Fallback helper for any legacy callers; calendar rebalancing now runs
+  // directly on calendar_entries via availabilityRebalance.ts.
+  useTrainingPlan({ userId: user?.id, autoLoad: false });
+
+  const openDayAvailabilityModal = (date) => {
+    if (!date) return;
+    const key = typeof date === 'string' ? date : formatLocalDate(date);
+    setAvailabilityModalDate(key);
+  };
+
+  const handleDayAvailabilitySubmit = async (payload) => {
+    if (!user?.id) return;
+    const { dates, mode, status, maxDurationMinutes, notes, applyRebalance, askCoach, plan } = payload;
+
+    // Snapshot previous overrides for these dates so Undo can restore them.
+    const previousOverrides = dates.map((d) => ({
+      date: d,
+      prev: dateOverrides.get(d) ?? null,
+    }));
+
+    let saved = false;
+    if (mode === 'reset') {
+      saved = dates.length === 1
+        ? await removeDateOverride(dates[0])
+        : await removeDateOverrideRange(dates);
+    } else if (dates.length === 1) {
+      saved = await setDateOverride({
+        date: dates[0],
+        status,
+        maxDurationMinutes,
+        notes,
+      });
+    } else {
+      saved = await setDateOverrideRange(dates, {
+        status,
+        maxDurationMinutes,
+        notes,
+      });
+    }
+
+    if (!saved) {
+      notifications.show({
+        title: 'Could not save availability',
+        message: 'Please try again.',
+        color: 'red',
+      });
+      return;
+    }
+
+    setAvailabilityModalDate(null);
+
+    let rebalanceResult = null;
+    if (applyRebalance && plan.actions.length > 0) {
+      rebalanceResult = await executeRebalancePlan(user.id, plan);
+      await loadPlannedWorkouts();
+      if (onPlanUpdated) onPlanUpdated();
+    }
+
+    const restoreAll = async () => {
+      if (rebalanceResult?.undo) {
+        await rebalanceResult.undo();
+      }
+      for (const { date, prev } of previousOverrides) {
+        if (prev) {
+          await setDateOverride({
+            date,
+            status: prev.status,
+            maxDurationMinutes: prev.maxDurationMinutes,
+            notes: prev.notes,
+          });
+        } else {
+          await removeDateOverride(date);
+        }
+      }
+      await loadPlannedWorkouts();
+      if (onPlanUpdated) onPlanUpdated();
+    };
+
+    const dateLabel = dates.length === 1
+      ? formatShortDate(dates[0])
+      : `${formatShortDate(dates[0])} – ${formatShortDate(dates[dates.length - 1])}`;
+
+    const actionVerb =
+      mode === 'reset'
+        ? `Restored ${dateLabel} to weekly default`
+        : mode === 'block'
+          ? `Blocked ${dateLabel}`
+          : mode === 'cap'
+            ? `Capped ${dateLabel} to ${maxDurationMinutes}m`
+            : `Freed up ${dateLabel}`;
+
+    const rebalanceNote =
+      rebalanceResult && rebalanceResult.applied > 0
+        ? ` · adjusted ${rebalanceResult.applied} session${rebalanceResult.applied === 1 ? '' : 's'}`
+        : '';
+
+    notifications.show({
+      title: `${actionVerb}${rebalanceNote}`,
+      message: 'Tap to undo',
+      color: 'teal',
+      autoClose: 7000,
+      onClick: restoreAll,
+    });
+
+    if (askCoach && plan?.coachPrompt) {
+      openCoach(plan.coachPrompt);
+    }
+  };
 
   // Adaptation insights + feedback (ported from the planner)
   const [adaptationsOpen, setAdaptationsOpen] = useState(false);
@@ -1180,6 +1315,7 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
             {isMobile ? (
               <MobileCalendarAgenda
                 days={days}
+                getAvailabilityForDate={getAvailabilityForDate}
                 getWorkoutsForDate={getWorkoutsForDate}
                 getRidesForDate={getRidesForDate}
                 getRaceGoalForDate={getRaceGoalForDate}
@@ -1192,6 +1328,7 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
                 thresholdPaceSec={runThresholds.thresholdPaceSec}
                 heldEntryId={heldEntryId}
                 placing={!!heldEntryId || !!selectedWorkoutId}
+                onOpenDayAvailability={openDayAvailabilityModal}
                 onOpenSession={(workout, date) => {
                   // While placing, the tap belongs to the day.
                   if (heldEntryId || selectedWorkoutId) {
@@ -1232,6 +1369,7 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
                   key={index}
                   date={date}
                   index={index}
+                  dayAvailability={date ? getAvailabilityForDate(date) : null}
                   dragOverDate={dragOverDate}
                   formatDistance={formatDistance}
                   ftp={ftp}
@@ -1250,6 +1388,7 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
                   handleDrop={handleDrop}
                   heldEntryId={heldEntryId}
                   isImperial={isImperial}
+                  onOpenDayAvailability={openDayAvailabilityModal}
                   openAddModal={openAddModal}
                   openCrossTrainingModal={openCrossTrainingModal}
                   openEditModal={openEditModal}
@@ -1286,6 +1425,20 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
         <Box style={{ height: '70vh' }}>{librarySidebar}</Box>
       </Drawer>
 
+      {/* Per-day availability modal (block / cap / free up / range + live rebalance preview) */}
+      <DayAvailabilityModal
+        opened={!!availabilityModalDate}
+        dateKey={availabilityModalDate}
+        todayKey={todayKey}
+        currentAvailability={availabilityModalDate ? getAvailabilityForDate(availabilityModalDate) : null}
+        weeklyAvailability={weeklyAvailability}
+        dateOverrides={dateOverrides}
+        preferences={availabilityPreferences}
+        entries={plannedWorkouts}
+        onClose={() => setAvailabilityModalDate(null)}
+        onSubmit={handleDayAvailabilitySubmit}
+      />
+
       {/* Availability Settings Drawer */}
       <Drawer
         opened={availabilitySettingsOpen}
@@ -1296,17 +1449,19 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
       >
         <AvailabilitySettings
           userId={user?.id}
-          onAvailabilityChange={() => {
-            // Prompt to reshuffle if there's an active plan
-            if (activePlan?.id) {
+          onAvailabilityChange={async () => {
+            if (typeof loadAvailability === 'function') {
+              await loadAvailability();
+            }
+            if (plannedWorkouts.some((w) => w.scheduled_date >= todayKey && w.workout_type !== 'rest' && !w.completed)) {
               setReshufflePromptOpen(true);
             }
           }}
         />
       </Drawer>
 
-      {/* Reshuffle prompt — appears when availability changes with an active plan */}
-      {reshufflePromptOpen && activePlan?.id && (
+      {/* Reshuffle prompt — appears when weekly availability changes with upcoming sessions */}
+      {reshufflePromptOpen && (
         <Box
           style={{
             position: 'fixed',
@@ -1322,11 +1477,10 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
             <Stack gap="xs">
               <Group gap="xs" wrap="nowrap">
                 <CalendarX size={18} color="var(--mantine-color-terracotta-5)" />
-                <Text size="sm" fw={500}>Your availability changed</Text>
+                <Text size="sm" fw={500}>Your weekly availability changed</Text>
               </Group>
               <Text size="xs" c="dimmed">
-                Would you like to reshuffle your active plan to fit your updated schedule?
-                Workouts on blocked days will be moved to available days.
+                Would you like to rebalance upcoming sessions off newly blocked days?
               </Text>
               <Group gap="xs" justify="flex-end">
                 <Button variant="subtle" size="xs" color="gray" onClick={() => setReshufflePromptOpen(false)}>
@@ -1338,46 +1492,48 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
                   color="teal"
                   loading={isReshuffling}
                   onClick={async () => {
+                    if (!user?.id) return;
                     setIsReshuffling(true);
                     try {
-                      const result = await reshufflePlan({
+                      const plan = computeWeeklyChangeRebalance({
+                        entries: plannedWorkouts,
                         weeklyAvailability,
                         dateOverrides,
-                        preferences: {
-                          maxWorkoutsPerWeek: availabilityPreferences?.maxWorkoutsPerWeek ?? null,
-                          preferWeekendLongRides: availabilityPreferences?.preferWeekendLongRides ?? true,
-                        },
+                        preferences: availabilityPreferences,
+                        todayKey,
                       });
-
                       setReshufflePromptOpen(false);
 
-                      if (result.success && result.redistributions.length > 0) {
-                        notifications.show({
-                          title: 'Plan Updated',
-                          message: `${result.redistributions.length} workout${result.redistributions.length > 1 ? 's' : ''} moved to fit your schedule`,
-                          color: 'terracotta',
-                        });
-                        await loadPlannedWorkouts();
-                        if (onPlanUpdated) onPlanUpdated();
-                      } else if (result.success) {
+                      if (plan.actions.length === 0) {
                         notifications.show({
                           title: 'No Changes Needed',
-                          message: 'All your workouts already fit your schedule',
+                          message: 'All upcoming sessions already fit your schedule',
                           color: 'blue',
                         });
-                      } else {
-                        notifications.show({
-                          title: 'Reshuffle Failed',
-                          message: 'Could not update your plan. Please try again.',
-                          color: 'red',
-                        });
+                        return;
                       }
+
+                      const result = await executeRebalancePlan(user.id, plan);
+                      await loadPlannedWorkouts();
+                      if (onPlanUpdated) onPlanUpdated();
+
+                      notifications.show({
+                        title: `Updated ${result.applied} session${result.applied === 1 ? '' : 's'}`,
+                        message: 'Tap to undo',
+                        color: result.failed > 0 ? 'yellow' : 'teal',
+                        autoClose: 7000,
+                        onClick: async () => {
+                          await result.undo();
+                          await loadPlannedWorkouts();
+                          if (onPlanUpdated) onPlanUpdated();
+                        },
+                      });
                     } finally {
                       setIsReshuffling(false);
                     }
                   }}
                 >
-                  Reshuffle Plan
+                  Rebalance Schedule
                 </Button>
               </Group>
             </Stack>

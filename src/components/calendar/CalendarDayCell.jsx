@@ -19,7 +19,7 @@ import { StravaLogo } from '../StravaBranding';
 import { FuelBadge } from '../fueling';
 import HandTick from '../ui/HandTick';
 import { ACTIVITY_CATEGORIES } from '../../hooks/useCrossTraining';
-import { Barbell, Bicycle, Check, Circle, Heartbeat, Path, PersonSimpleRun, SkipForward } from '@phosphor-icons/react';
+import { Barbell, Bicycle, CalendarCheck, CalendarX, Check, Circle, Clock, Heartbeat, Path, PersonSimpleRun, SkipForward } from '@phosphor-icons/react';
 import { getWeatherSeverity, formatTemperature } from '../../utils/weather';
 
 /**
@@ -44,6 +44,7 @@ export function formatOriginalDate(dateKey) {
 export default function CalendarDayCell({
   date,
   index,
+  dayAvailability,
   dragOverDate,
   formatDistance,
   ftp,
@@ -62,6 +63,7 @@ export default function CalendarDayCell({
   handleDrop,
   heldEntryId,
   isImperial,
+  onOpenDayAvailability,
   openAddModal,
   openCrossTrainingModal,
   openEditModal,
@@ -114,9 +116,22 @@ export default function CalendarDayCell({
   // signal rule (and a stamp below); ridden sessions carry the
   // moss hand tick and missed ones are struck through, so state
   // never rests on a fill colour alone.
+  const isBlocked = dayAvailability?.status === 'blocked';
+  const isFreedOverride = Boolean(
+    dayAvailability?.isOverride &&
+    dayAvailability.status !== 'blocked' &&
+    dayAvailability.weeklyStatus === 'blocked',
+  );
+  const maxDurationMin = !isBlocked ? (dayAvailability?.maxDurationMinutes ?? null) : null;
+  const isTimeCapped = Boolean(dayAvailability?.isOverride && maxDurationMin != null);
+
   let borderColor = isToday ? 'var(--color-ink)' : 'var(--color-border)';
   let borderWidth = isToday ? 2 : 1;
-  const backgroundColor = isPast && !isToday ? 'var(--color-bg-secondary)' : 'var(--color-card)';
+  const backgroundColor = isBlocked && !isPast
+    ? 'var(--color-bg-secondary)'
+    : isPast && !isToday
+      ? 'var(--color-bg-secondary)'
+      : 'var(--color-card)';
 
   if (raceGoal && raceGoal.priority !== 'C') {
     borderColor = 'var(--color-signal)';
@@ -137,6 +152,9 @@ export default function CalendarDayCell({
       style={{
         minHeight: 110,
         backgroundColor: isDropTarget ? 'var(--color-ink-subtle)' : backgroundColor,
+        backgroundImage: isBlocked && !isPast && !isDropTarget
+          ? 'repeating-linear-gradient(-45deg, transparent, transparent 8px, color-mix(in srgb, var(--color-border) 35%, transparent) 8px, color-mix(in srgb, var(--color-border) 35%, transparent) 10px)'
+          : undefined,
         border: isDropTarget ? '2px dashed var(--color-ink)' : `${borderWidth}px solid ${borderColor}`,
         opacity: isPast && !allDone && !dayRides.length ? 0.7 : 1,
         cursor: 'pointer',
@@ -181,15 +199,98 @@ export default function CalendarDayCell({
       }}
     >
       <Stack gap={4}>
-        {/* Date and completion checkbox */}
-        <Group justify="space-between" align="center">
-          <Text size="sm" fw={700} style={{ color: 'var(--color-text-primary)' }}>
+        {/* Date and day availability toggle */}
+        <Group justify="space-between" align="center" gap={4} wrap="nowrap">
+          <Text size="sm" fw={700} style={{ color: 'var(--color-text-primary)', whiteSpace: 'nowrap' }}>
             {date.getDate()}
             <Text span size="xs" fw={400} c="dimmed" ml={4}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()]}
             </Text>
           </Text>
+          {!isPast && onOpenDayAvailability && (
+            isBlocked ? (
+              <Tooltip
+                label={
+                  dayAvailability.isOverride
+                    ? `Blocked${dayAvailability.notes ? `: ${dayAvailability.notes}` : ''} — click to edit or free up`
+                    : 'Blocked in weekly schedule — click to free up this date'
+                }
+              >
+                <Badge
+                  size="xs"
+                  variant={dayAvailability.isOverride ? 'filled' : 'light'}
+                  color="red"
+                  radius="xs"
+                  leftSection={<CalendarX size={10} />}
+                  style={{ cursor: 'pointer', flexShrink: 0 }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenDayAvailability(date);
+                  }}
+                >
+                  {dayAvailability.isOverride ? 'Blocked' : 'Off'}
+                </Badge>
+              </Tooltip>
+            ) : isTimeCapped ? (
+              <Tooltip label={`Time cap: max ${maxDurationMin} min${dayAvailability.notes ? ` (${dayAvailability.notes})` : ''} — click to edit`}>
+                <Badge
+                  size="xs"
+                  variant="light"
+                  color="orange"
+                  radius="xs"
+                  leftSection={<Clock size={10} />}
+                  style={{ cursor: 'pointer', flexShrink: 0 }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenDayAvailability(date);
+                  }}
+                >
+                  ≤{maxDurationMin}m
+                </Badge>
+              </Tooltip>
+            ) : isFreedOverride ? (
+              <Tooltip label={`Freed up for this date${dayAvailability.notes ? ` (${dayAvailability.notes})` : ''} — click to edit`}>
+                <Badge
+                  size="xs"
+                  variant="light"
+                  color="teal"
+                  radius="xs"
+                  leftSection={<CalendarCheck size={10} />}
+                  style={{ cursor: 'pointer', flexShrink: 0 }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenDayAvailability(date);
+                  }}
+                >
+                  Open
+                </Badge>
+              </Tooltip>
+            ) : (
+              <Tooltip label="Block day or set time cap">
+                <ActionIcon
+                  size="xs"
+                  variant="subtle"
+                  color="gray"
+                  aria-label={`Set availability for ${formatLocalDate(date)}`}
+                  style={{ opacity: 0.45 }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenDayAvailability(date);
+                  }}
+                >
+                  <CalendarX size={12} />
+                </ActionIcon>
+              </Tooltip>
+            )
+          )}
         </Group>
+
+        {/* Blocked override note (if user gave a reason like Work / Travel) */}
+        {isBlocked && !isPast && dayAvailability?.isOverride && dayAvailability?.notes && (
+          <Text size="xs" c="dimmed" lineClamp={1} style={{ fontSize: 10 }}>
+            {dayAvailability.notes}
+          </Text>
+        )}
 
         {/* Weather forecast strip */}
         {dayWeather && weatherSev && (

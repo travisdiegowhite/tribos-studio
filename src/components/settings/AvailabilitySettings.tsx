@@ -27,7 +27,9 @@ import { notifications } from '@mantine/notifications';
 import { useUserAvailability } from '../../hooks/useUserAvailability';
 import { googleCalendarService } from '../../utils/googleCalendarService';
 import type { AvailabilityStatus, SetDayAvailabilityInput } from '../../types/training';
-import { ArrowsClockwise, CalendarBlank, CalendarX, Check, GoogleLogo, Info, Star, WarningCircle } from '@phosphor-icons/react';
+import { ArrowsClockwise, CalendarBlank, CalendarCheck, CalendarX, Check, Clock, GoogleLogo, Info, Star, Trash, WarningCircle } from '@phosphor-icons/react';
+import { getTodayString } from '../../utils/dateUtils';
+import { formatShortDate } from '../../lib/calendar/availabilityRebalance';
 
 interface AvailabilitySettingsProps {
   userId: string | null;
@@ -46,11 +48,13 @@ const STATUS_CONFIG: Record<AvailabilityStatus, { label: string; color: string; 
 export function AvailabilitySettings({ userId, onAvailabilityChange }: AvailabilitySettingsProps) {
   const {
     weeklyAvailability,
+    dateOverrides,
     preferences,
     loading,
     error,
     setDayAvailability,
     setDateOverride,
+    removeDateOverride,
     setMultipleDayAvailabilities,
     updatePreferences,
     loadAvailability,
@@ -197,6 +201,19 @@ export function AvailabilitySettings({ userId, onAvailabilityChange }: Availabil
 
   const blockedCount = weeklyAvailability.filter((d) => d.status === 'blocked').length;
   const preferredCount = weeklyAvailability.filter((d) => d.status === 'preferred').length;
+  const todayKey = getTodayString();
+  const upcomingOverrides = Array.from(dateOverrides.values())
+    .filter((o) => o.date >= todayKey)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const handleRemoveOverride = async (date: string) => {
+    setIsSaving(true);
+    const ok = await removeDateOverride(date);
+    setIsSaving(false);
+    if (ok) {
+      onAvailabilityChange?.();
+    }
+  };
 
   if (loading) {
     return (
@@ -298,9 +315,63 @@ export function AvailabilitySettings({ userId, onAvailabilityChange }: Availabil
         </Box>
 
         <Text size="xs" c="dimmed" mt="md">
-          Click on a day to cycle through: Available → Preferred → Blocked
+          Click on a day to cycle through: Available → Preferred → Blocked. These are your usual weekly defaults — you can block, time-cap, or free up individual dates right on the Calendar.
         </Text>
       </Paper>
+
+      {/* Upcoming Date Overrides */}
+      {upcomingOverrides.length > 0 && (
+        <Paper p="md" radius="md" withBorder>
+          <Group justify="space-between" mb="sm">
+            <Text fw={500}>Upcoming Calendar Overrides</Text>
+            <Badge size="xs" variant="light" color="gray">
+              {upcomingOverrides.length}
+            </Badge>
+          </Group>
+          <Stack gap="xs">
+            {upcomingOverrides.map((o) => {
+              const isBlocked = o.status === 'blocked';
+              const isCapped = !isBlocked && o.maxDurationMinutes != null;
+              return (
+                <Group key={o.date} justify="space-between" wrap="nowrap">
+                  <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+                    <Badge
+                      size="xs"
+                      variant="light"
+                      color={isBlocked ? 'red' : isCapped ? 'orange' : 'teal'}
+                      leftSection={
+                        isBlocked ? <CalendarX size={11} /> : isCapped ? <Clock size={11} /> : <CalendarCheck size={11} />
+                      }
+                    >
+                      {isBlocked ? 'Blocked' : isCapped ? `Max ${o.maxDurationMinutes}m` : 'Freed up'}
+                    </Badge>
+                    <Text size="sm" fw={500} style={{ whiteSpace: 'nowrap' }}>
+                      {formatShortDate(o.date)}
+                    </Text>
+                    {o.notes && (
+                      <Text size="xs" c="dimmed" truncate="end">
+                        {o.notes}
+                      </Text>
+                    )}
+                  </Group>
+                  <Tooltip label="Remove override (revert to weekly default)">
+                    <ActionIcon
+                      size="sm"
+                      variant="subtle"
+                      color="gray"
+                      aria-label={`Remove override for ${o.date}`}
+                      disabled={isSaving}
+                      onClick={() => handleRemoveOverride(o.date)}
+                    >
+                      <Trash size={14} />
+                    </ActionIcon>
+                  </Tooltip>
+                </Group>
+              );
+            })}
+          </Stack>
+        </Paper>
+      )}
 
       {/* Training Preferences */}
       <Paper p="md" radius="md" withBorder>
