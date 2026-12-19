@@ -17,7 +17,6 @@ import {
 import { entrySport } from '../../../api/utils/entrySport.js';
 import { isSkippedSession } from '../../../api/utils/sessionSkipped.js';
 import {
-  deleteEntry,
   moveEntry,
   setEntryStatus,
   swapEntries,
@@ -76,7 +75,12 @@ export type RebalanceAction =
       sport: string | null;
       fromDate: string;
       toDate: string;
-      clearRestEntryId?: string | null;
+      /**
+       * The rest entry on `toDate`, if any. It trades places with the moved
+       * session (it lands on `fromDate`), so nothing is deleted and undo can
+       * swap the two back. It used to be deleted outright and never restored.
+       */
+      restEntryId?: string | null;
       reason: string;
     }
   | {
@@ -135,6 +139,12 @@ export interface ComputeRebalanceOptions {
   dateOverrides: Map<string, DateOverride> | Record<string, DateOverride> | DateOverride[];
   preferences?: RebalancePreferences | null;
   todayKey: string;
+  /**
+   * The inclusive date range `entries` covers. A candidate day outside it is
+   * never chosen: its sessions weren't loaded, so it would look open even if
+   * it held a race or a session of the same sport.
+   */
+  knownRange?: { from: string; to: string } | null;
 }
 
 const HARD_TYPES = new Set([
@@ -156,11 +166,24 @@ const LONG_TYPES = new Set(['long_ride', 'long_run', 'century', 'gran_fondo']);
 
 const SUPPORT_TYPES = new Set(['strength', 'core', 'mobility', 'flexibility', 'yoga', 'cross_training']);
 
-const FATIGUE_REASON_RE = /\b(ill|sick|fever|cold|flu|fatigue|tired|exhaust|legs need rest|sore|injur|pain|burnout|overtrain)\b/i;
+// Stems take their endings (`injur\w*` matches injury, injured, injuries):
+// with a bare `\binjur\b` the word boundary needed the word to END there, so
+// "Injury", "Illness", "Exhausted" and "Overtrained" were never recognised and
+// those sessions were moved onto other days instead of skipped.
+const FATIGUE_REASON_RE =
+  /\b(ill|illness\w*|sick\w*|fever\w*|flu|fatigue\w*|tired\w*|exhaust\w*|legs need rest|sore\w*|injur\w*|pain|painful|burn[\s-]?out|over[\s-]?train\w*)\b/i;
+
+// "Cold" is an illness only when it isn't about the weather: the Weather chip
+// with a note of "too cold" used to skip every session instead of moving them.
+const COLD_RE = /\bcold\b/i;
+const ILLNESS_COLD_RE = /\b(a|head|chest|caught|got|have|having)\s+(a\s+)?cold\b/i;
+const WEATHER_RE = /\b(weather|snow\w*|rain\w*|ice|icy|wind\w*|storm\w*|freez\w*|temperature|degrees)\b/i;
 
 export function isFatigueOrIllnessReason(reason?: string | null): boolean {
   if (!reason) return false;
-  return FATIGUE_REASON_RE.test(reason);
+  if (FATIGUE_REASON_RE.test(reason)) return true;
+  if (!COLD_RE.test(reason)) return false;
+  return ILLNESS_COLD_RE.test(reason) || !WEATHER_RE.test(reason);
 }
 
 function classifyTier(raw: {
@@ -297,8 +320,30 @@ interface CandidateChoice {
   date: string;
   score: number;
   reasons: string[];
-  clearRestEntryId: string | null;
+  restEntryId: string | null;
   displacedEasy: NormalizedEntry | null;
+}
+
+type KnownRange = ComputeRebalanceOptions['knownRange'];
+
+function isInKnownRange(dateKey: string, knownRange: KnownRange): boolean {
+  if (!knownRange) return true;
+  return dateKey >= knownRange.from && dateKey <= knownRange.to;
+}
+
+/** Simulate a move: the session goes to `toDate`, a rest entry there comes back to `fromDate`. */
+function simulateMove(
+  sim: NormalizedEntry[],
+  entryId: string,
+  fromDate: string,
+  toDate: string,
+  restEntryId: string | null | undefined,
+): NormalizedEntry[] {
+  return sim.map((e) => {
+    if (e.id === entryId) return { ...e, date: toDate };
+    if (restEntryId && e.id === restEntryId) return { ...e, date: fromDate };
+    return e;
+  });
 }
 
 function findBestTargetDay(
@@ -308,9 +353,19 @@ function findBestTargetDay(
   dateOverrides: ComputeRebalanceOptions['dateOverrides'],
   preferences: RebalancePreferences,
   todayKey: string,
-  options: { allowDisplacement?: boolean; allowNextWeekCarryover?: boolean; excludeDates?: Set<string> } = {},
+  options: {
+    allowDisplacement?: boolean;
+    allowNextWeekCarryover?: boolean;
+    excludeDates?: Set<string>;
+    knownRange?: KnownRange;
+  } = {},
 ): CandidateChoice | null {
-  const { allowDisplacement = true, allowNextWeekCarryover = true, excludeDates = new Set() } = options;
+  const {
+    allowDisplacement = true,
+    allowNextWeekCarryover = true,
+    excludeDates = new Set(),
+    knownRange = null,
+  } = options;
   const weekMon = mondayOfWeek(workout.date);
   const weekSun = shiftDateKey(weekMon, 6);
   const workoutDow = dayOfWeekFromDateKey(workout.date) ?? 1;
@@ -336,6 +391,15 @@ function findBestTargetDay(
     if (candDate === workout.date) continue;
     if (candDate < todayKey) continue;
     if (excludeDates.has(candDate)) continue;
+    if (!isInKnownRange(candDate, knownRange)) continue;
+    // A hard session also needs its neighbours known, for the back-to-back check.
+    if (
+      workout.tier === 'hard' &&
+      (!isInKnownRange(shiftDateKey(candDate, -1), knownRange) ||
+        !isInKnownRange(shiftDateKey(candDate, 1), knownRange))
+    ) {
+      continue;
+    }
 
     const avail = resolveDateAvailability(candDate, weeklyAvailability, dateOverrides);
     if (avail.status === 'blocked') continue;
@@ -354,6 +418,8 @@ function findBestTargetDay(
 
     const realWorkouts = dayEntries.filter((e) => e.type === 'workout' && e.tier !== 'rest');
     const restRow = dayEntries.find((e) => e.type === 'rest' || e.tier === 'rest') || null;
+    // A pinned rest day is one the athlete chose. Don't put a session on it.
+    if (restRow?.pinned) continue;
     const sameSport = realWorkouts.filter((e) => (e.sport ?? 'cycling') === (workout.sport ?? 'cycling'));
 
     let displacedEasy: NormalizedEntry | null = null;
@@ -435,7 +501,7 @@ function findBestTargetDay(
         date: candDate,
         score,
         reasons,
-        clearRestEntryId: restRow?.id ?? null,
+        restEntryId: restRow?.id ?? null,
         displacedEasy,
       };
     }
@@ -488,6 +554,7 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
     dateOverrides,
     preferences = {},
     todayKey,
+    knownRange = null,
   } = options;
 
   const prefs: RebalancePreferences = preferences || {};
@@ -575,6 +642,7 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
         dateOverrides,
         prefs,
         todayKey,
+        { knownRange },
       );
 
       if (target && !target.displacedEasy) {
@@ -585,12 +653,10 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
           sport: workout.sport,
           fromDate: workout.date,
           toDate: target.date,
-          clearRestEntryId: target.clearRestEntryId,
+          restEntryId: target.restEntryId,
           reason: target.reasons.slice(0, 2).join(', '),
         });
-        simEntries = simEntries
-          .filter((e) => e.id !== target.clearRestEntryId)
-          .map((e) => (e.id === workout.id ? { ...e, date: target.date } : e));
+        simEntries = simulateMove(simEntries, workout.id, workout.date, target.date, target.restEntryId);
       } else if (target && target.displacedEasy) {
         const easy = target.displacedEasy;
         // First move key workout onto target.date, then try to shift easy to another open day.
@@ -604,7 +670,7 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
           dateOverrides,
           prefs,
           todayKey,
-          { allowDisplacement: false, excludeDates: new Set([target.date]) },
+          { allowDisplacement: false, excludeDates: new Set([target.date]), knownRange },
         );
 
         actions.push({
@@ -614,7 +680,7 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
           sport: workout.sport,
           fromDate: workout.date,
           toDate: target.date,
-          clearRestEntryId: null,
+          restEntryId: null,
           reason: `preserves key session (${target.reasons.filter((r) => !r.startsWith('swaps')).slice(0, 1).join(', ') || 'best fit'})`,
         });
 
@@ -626,12 +692,10 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
             sport: easy.sport,
             fromDate: easy.date,
             toDate: easyTarget.date,
-            clearRestEntryId: easyTarget.clearRestEntryId,
+            restEntryId: easyTarget.restEntryId,
             reason: `shifted to make room for ${workout.title}`,
           });
-          simEntries = nextSim
-            .filter((e) => e.id !== easyTarget.clearRestEntryId)
-            .map((e) => (e.id === easy.id ? { ...e, date: easyTarget.date } : e));
+          simEntries = simulateMove(nextSim, easy.id, easy.date, easyTarget.date, easyTarget.restEntryId);
         } else {
           actions.push({
             kind: 'skip',
@@ -772,7 +836,7 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
           dateOverrides,
           prefs,
           todayKey,
-          { allowDisplacement: false },
+          { allowDisplacement: false, knownRange },
         );
         if (openTarget) {
           actions.push({
@@ -782,12 +846,10 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
             sport: workout.sport,
             fromDate: workout.date,
             toDate: openTarget.date,
-            clearRestEntryId: openTarget.clearRestEntryId,
+            restEntryId: openTarget.restEntryId,
             reason: `moved to ${formatShortDate(openTarget.date)} so it fits full-length`,
           });
-          simEntries = simEntries
-            .filter((e) => e.id !== openTarget.clearRestEntryId)
-            .map((e) => (e.id === workout.id ? { ...e, date: openTarget.date } : e));
+          simEntries = simulateMove(simEntries, workout.id, workout.date, openTarget.date, openTarget.restEntryId);
           continue;
         }
 
@@ -831,6 +893,8 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
         continue;
       }
       const restOnFreed = onFreed.find((e) => e.type === 'rest' || e.tier === 'rest') || null;
+      // A pinned rest day is one the athlete chose; leave it alone.
+      if (restOnFreed?.pinned) continue;
 
       const weekMon = mondayOfWeek(freedDate);
       const weekSun = shiftDateKey(weekMon, 6);
@@ -872,12 +936,10 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
           sport: crampedHard.sport,
           fromDate: crampedHard.date,
           toDate: freedDate,
-          clearRestEntryId: restOnFreed?.id ?? null,
+          restEntryId: restOnFreed?.id ?? null,
           reason: 'uses newly freed day to eliminate back-to-back hard days',
         });
-        simEntries = simEntries
-          .filter((e) => e.id !== restOnFreed?.id)
-          .map((e) => (e.id === crampedHard.id ? { ...e, date: freedDate } : e));
+        simEntries = simulateMove(simEntries, crampedHard.id, crampedHard.date, freedDate, restOnFreed?.id);
         continue;
       }
 
@@ -899,12 +961,10 @@ export function computeAvailabilityRebalance(options: ComputeRebalanceOptions): 
           sport: overCapped.sport,
           fromDate: overCapped.date,
           toDate: freedDate,
-          clearRestEntryId: restOnFreed?.id ?? null,
+          restEntryId: restOnFreed?.id ?? null,
           reason: 'moves out of a time-capped day onto your newly open day',
         });
-        simEntries = simEntries
-          .filter((e) => e.id !== restOnFreed?.id)
-          .map((e) => (e.id === overCapped.id ? { ...e, date: freedDate } : e));
+        simEntries = simulateMove(simEntries, overCapped.id, overCapped.date, freedDate, restOnFreed?.id);
       }
     }
 
@@ -956,6 +1016,7 @@ export function computeWeeklyChangeRebalance(options: {
   dateOverrides: Map<string, DateOverride> | Record<string, DateOverride> | DateOverride[];
   preferences?: RebalancePreferences | null;
   todayKey: string;
+  knownRange?: KnownRange;
 }): RebalancePlan {
   const blockedDatesWithWorkouts = Array.from(
     new Set(
@@ -994,6 +1055,7 @@ export function computeWeeklyChangeRebalance(options: {
     dateOverrides: options.dateOverrides,
     preferences: options.preferences,
     todayKey: options.todayKey,
+    knownRange: options.knownRange,
   });
 }
 
@@ -1016,8 +1078,20 @@ export async function executeRebalancePlan(
 
   for (const action of plan.actions) {
     if (action.kind === 'move') {
-      if (action.clearRestEntryId) {
-        await deleteEntry(userId, action.clearRestEntryId);
+      if (action.restEntryId) {
+        // The session and the rest entry trade places: one write pair, nothing
+        // deleted, and swapping again undoes it. This used to delete the rest
+        // entry first, unchecked, with no undo, so undo (or a failed move)
+        // lost the rest day for good.
+        const restEntryId = action.restEntryId;
+        const res = await swapEntries(userId, action.entryId, restEntryId);
+        if (res.success) {
+          applied++;
+          undoStack.push(() => swapEntries(userId, action.entryId, restEntryId));
+        } else {
+          failed++;
+        }
+        continue;
       }
       const res = await moveEntry(userId, action.entryId, action.toDate);
       if (res.success) {

@@ -355,6 +355,10 @@ export async function assembleCheckInContext(supabase, userId, activityId) {
     console.warn('Failed to fetch structured deviations:', devError.message);
   }
 
+  // Flag whether this is an activity-based or general check-in. Declared here,
+  // before its first use: it used to sit below lastActivityKind, so every call
+  // threw a ReferenceError (temporal dead zone) before any context was built.
+  const hasActivity = !!activity;
   const lastActivityKind = hasActivity ? describeActivityKind(activity) : null;
 
   // Build power summary (cycling or activities with actual wattage)
@@ -395,9 +399,6 @@ export async function assembleCheckInContext(supabase, userId, activityId) {
   // Build coach-adjustment annotations from recent decisions
   const coachAnnotations = buildCoachAnnotations(decisions);
   const weekScheduleText = weekScheduleToText(weekSchedule, coachAnnotations);
-
-  // Flag whether this is an activity-based or general check-in
-  const hasActivity = !!activity;
 
   // Fetch proprietary metrics (EFI/TWL/TCAS) — non-blocking
   const proprietaryMetrics = await fetchProprietaryMetrics(supabase, userId);

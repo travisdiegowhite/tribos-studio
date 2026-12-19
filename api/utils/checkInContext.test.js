@@ -23,7 +23,13 @@ vi.mock('./calendarRead.js', () => ({
   fetchPlannedSessions: (...a) => sessions(...a),
 }));
 
-const { resolvePlannedWorkoutForActivity } = await import('./checkInContext.js');
+// The race lookup reads through the service-role singleton; keep it offline.
+vi.mock('./raceAnchor.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchRaceAnchorRaces: async () => ({ upcoming: [], recent: [] }),
+}));
+
+const { resolvePlannedWorkoutForActivity, assembleCheckInContext } = await import('./checkInContext.js');
 
 const TZ = 'America/Denver';
 
@@ -116,5 +122,42 @@ describe('resolvePlannedWorkoutForActivity', () => {
     expect(await resolvePlannedWorkoutForActivity(null, 'u1', null, TZ)).toBeNull();
     const activity = { id: 'a1', matched_planned_workout_id: null, start_date_local: '2026-07-23T10:00:00Z' };
     expect(await resolvePlannedWorkoutForActivity(null, 'u1', activity, TZ)).toBeNull();
+  });
+});
+
+/**
+ * A Supabase stand-in where every query chain resolves to `rows[table]`.
+ * Any method (select, eq, order, maybeSingle, ...) returns the chain again.
+ */
+function stubSupabase(rows = {}) {
+  const chainFor = (table) => {
+    const chain = new Proxy(function () {}, {
+      get: (_t, key) => (key === 'then'
+        ? (resolve) => resolve({ data: rows[table] ?? null, error: null })
+        : chain),
+      apply: () => chain,
+    });
+    return chain;
+  };
+  return { from: (table) => chainFor(table), rpc: () => chainFor('__rpc') };
+}
+
+describe('assembleCheckInContext', () => {
+  // `hasActivity` was once read ~40 lines before its `const`, so every call
+  // threw "Cannot access 'hasActivity' before initialization" and every
+  // check-in (and the proactive-insights cron) failed. Run the whole builder.
+  it('builds a context when there is no activity', async () => {
+    const ctx = await assembleCheckInContext(stubSupabase(), 'u1', null);
+    expect(ctx).toBeTruthy();
+  });
+
+  it('builds a context for a run', async () => {
+    const run = {
+      id: 'a1', user_id: 'u1', type: 'Run', sport_type: 'Run', name: 'Easy run',
+      start_date: '2026-07-24T01:30:00Z', moving_time: 2400, distance: 8000,
+      matched_planned_workout_id: null,
+    };
+    const ctx = await assembleCheckInContext(stubSupabase({ activities: run }), 'u1', 'a1');
+    expect(ctx).toBeTruthy();
   });
 });

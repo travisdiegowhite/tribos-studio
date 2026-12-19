@@ -1,5 +1,20 @@
-import { describe, it, expect } from 'vitest';
-import { computeAvailabilityRebalance, computeWeeklyChangeRebalance } from './availabilityRebalance';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const mutations = vi.hoisted(() => ({
+  moveEntry: vi.fn(),
+  swapEntries: vi.fn(),
+  setEntryStatus: vi.fn(),
+  updateEntry: vi.fn(),
+}));
+vi.mock('./calendarMutations', () => mutations);
+
+import {
+  computeAvailabilityRebalance,
+  computeWeeklyChangeRebalance,
+  executeRebalancePlan,
+  isFatigueOrIllnessReason,
+  type RebalancePlan,
+} from './availabilityRebalance';
 import type { DayAvailability, DateOverride } from '../../types/training';
 
 // Week of Mon 2026-12-14 .. Sun 2026-12-20
@@ -229,5 +244,103 @@ describe('computeAvailabilityRebalance', () => {
 
     expect(plan.actions).toHaveLength(1);
     expect(plan.actions[0]).toMatchObject({ kind: 'move', entryId: 'thu-thr', fromDate: '2026-12-17' });
+  });
+});
+
+describe('isFatigueOrIllnessReason', () => {
+  it('recognises illness and injury words in any form', () => {
+    for (const reason of ['Feeling ill', 'Illness', 'Injury', 'Injured knee', 'Exhausted', 'Overtrained', 'Legs need rest', 'Fatigued', 'have a cold']) {
+      expect([reason, isFatigueOrIllnessReason(reason)]).toEqual([reason, true]);
+    }
+  });
+
+  it('does not read cold weather as a cold', () => {
+    for (const reason of ['Weather — too cold', 'Weather', 'cold and rainy', 'Work / Busy', 'Painting the house']) {
+      expect([reason, isFatigueOrIllnessReason(reason)]).toEqual([reason, false]);
+    }
+  });
+});
+
+describe('rebalance target days', () => {
+  const hard = (id: string, date: string) => ({
+    id, date, title: `Threshold ${id}`, workout_type: 'threshold', sport: 'cycling', target_duration_min: 60, target_load: 80, status: 'planned',
+  });
+
+  it('never picks a day outside the range the calendar loaded', () => {
+    // Sun is blocked. Wed–Sat are taken, so without a range the session goes
+    // to Mon or Tue of next week. Those weren't loaded here, so they might
+    // hold a race: with the range, they are not candidates.
+    const entries = [hard('wed', '2026-12-16'), hard('thu', '2026-12-17'), hard('fri', '2026-12-18'), hard('sat', '2026-12-19'), hard('sun', '2026-12-20')];
+    const block = (knownRange?: { from: string; to: string }) =>
+      computeAvailabilityRebalance({
+        entries,
+        changedDates: ['2026-12-20'],
+        changeKind: 'block',
+        reason: 'Travel',
+        weeklyAvailability: ALL_AVAILABLE,
+        dateOverrides: new Map(),
+        todayKey: TODAY,
+        knownRange,
+      });
+
+    const unbounded = block();
+    expect(unbounded.actions[0]).toMatchObject({ kind: 'move', entryId: 'sun' });
+    expect((unbounded.actions[0] as { toDate: string }).toDate > '2026-12-20').toBe(true);
+
+    const bounded = block({ from: '2026-12-14', to: '2026-12-20' });
+    expect(bounded.actions.some((a) => a.kind === 'move' && a.toDate > '2026-12-20')).toBe(false);
+  });
+
+  it('trades places with an open rest day, and never takes a pinned one', () => {
+    // Thu is blocked; every other upcoming day this week holds a hard session
+    // except Fri, which holds a rest entry.
+    const rest = (pinned: boolean) => ({ id: 'fri-rest', date: '2026-12-18', title: 'Rest', type: 'rest', status: 'planned', pinned });
+    const block = (pinned: boolean) =>
+      computeAvailabilityRebalance({
+        entries: [hard('wed', '2026-12-16'), hard('thu', '2026-12-17'), rest(pinned), hard('sat', '2026-12-19'), hard('sun', '2026-12-20')],
+        changedDates: ['2026-12-17'],
+        changeKind: 'block',
+        reason: 'Work / Busy',
+        weeklyAvailability: ALL_AVAILABLE,
+        dateOverrides: new Map(),
+        todayKey: TODAY,
+      });
+
+    expect(block(false).actions[0]).toMatchObject({
+      kind: 'move', entryId: 'thu', fromDate: '2026-12-17', toDate: '2026-12-18', restEntryId: 'fri-rest',
+    });
+    expect(block(true).actions.some((a) => a.kind === 'move' && a.toDate === '2026-12-18')).toBe(false);
+  });
+});
+
+describe('executeRebalancePlan', () => {
+  beforeEach(() => {
+    for (const fn of Object.values(mutations)) fn.mockReset().mockResolvedValue({ success: true });
+  });
+
+  const plan = (actions: RebalancePlan['actions']): RebalancePlan => ({
+    actions, summary: '', recommendCoach: false, coachReason: null, coachPrompt: '', affectedCount: actions.length,
+  });
+
+  it('swaps a session with the rest entry it lands on, and undo swaps them back', async () => {
+    const result = await executeRebalancePlan('u1', plan([
+      { kind: 'move', entryId: 'thu', entryTitle: 'Threshold', sport: 'cycling', fromDate: '2026-12-17', toDate: '2026-12-18', restEntryId: 'fri-rest', reason: '' },
+    ]));
+
+    expect(result).toMatchObject({ success: true, applied: 1, failed: 0 });
+    expect(mutations.swapEntries).toHaveBeenCalledWith('u1', 'thu', 'fri-rest');
+    expect(mutations.moveEntry).not.toHaveBeenCalled();
+
+    await result.undo();
+    expect(mutations.swapEntries).toHaveBeenCalledTimes(2);
+    expect(mutations.swapEntries).toHaveBeenLastCalledWith('u1', 'thu', 'fri-rest');
+  });
+
+  it('counts a failed write as failed', async () => {
+    mutations.moveEntry.mockResolvedValue({ success: false, error: 'network' });
+    const result = await executeRebalancePlan('u1', plan([
+      { kind: 'move', entryId: 'thu', entryTitle: 'Threshold', sport: 'cycling', fromDate: '2026-12-17', toDate: '2026-12-18', reason: '' },
+    ]));
+    expect(result).toMatchObject({ success: false, applied: 0, failed: 1 });
   });
 });
