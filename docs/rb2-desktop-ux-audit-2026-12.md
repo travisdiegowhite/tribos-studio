@@ -13,6 +13,10 @@ three phases have shipped. It covers the desktop branch of
 
 ## Status (2026-12-09): phases 1, 2 and 3 shipped
 
+(Later, 2026-12-19: the edit bar's ⋯ menu became a Shape menu and a
+Start over button, and the empty-map card became a hand note. See
+`docs/rb2-colour-and-tools-2026-12.md`.)
+
 Measured the same way after the change (same seeded loop, same windows):
 
 | Window | Map box before | Map box after | Route hidden before | after |

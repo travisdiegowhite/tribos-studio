@@ -66,6 +66,9 @@ import {
   mobileBarBottom,
   peekHasProfile,
   EmptyState,
+  FirstPointHint,
+  UnitsToggle,
+  RouteClearedToast,
   LoadingState,
   RouteBuildingOverlay,
   ErrorState,
@@ -613,6 +616,9 @@ export default function RouteBuilder2() {
   const basemapStyle =
     BASEMAP_STYLES.find((s: { id: string }) => s.id === basemapId)?.style ??
     BASEMAP_STYLES[0].style;
+  // Ink chrome over a dark or satellite map gets a white edge, and the hand
+  // note turns light, so neither melts into the map.
+  const onDarkMap = basemapId === 'dark' || basemapId === 'satellite';
   // Desktop cold-start: the GenerateBar (chips folded into the chat dock).
   // Auto-expand when seeded from a workout so the prefilled goal/duration
   // show, or when "build something new" was chosen just before a remount.
@@ -966,7 +972,17 @@ export default function RouteBuilder2() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
+  // Start over is one click on the edit bar, so it offers Undo for a few
+  // seconds. The history stack brings back the line, the waypoints and the
+  // name; this snapshot brings back what it doesn't track (cues, the
+  // multi-day split, the target, the attached workout and race).
+  const [clearedRoute, setClearedRoute] = useState<ClearedRouteSnapshot | null>(null);
   const handleClearRoute = () => {
+    const before = useRouteBuilderStore.getState() as Record<string, unknown>;
+    setClearedRoute({
+      extras: Object.fromEntries(CLEAR_RESTORE_KEYS.map((k) => [k, before[k]])),
+      savedGeometry: savedGeometryRef.current,
+    });
     clearRouteInStore();
     generation.clearSuggestions();
     lastAppliedRef.current = null;
@@ -981,10 +997,32 @@ export default function RouteBuilder2() {
     trackRb2('route_cleared', {});
   };
 
+  const handleUndoClear = () => {
+    const snap = clearedRoute;
+    setClearedRoute(null);
+    if (!snap) return;
+    history.undo();
+    useRouteBuilderStore.setState(snap.extras);
+    savedGeometryRef.current = snap.savedGeometry;
+    trackRb2('route_clear_undone', {});
+  };
+  useEffect(() => {
+    if (!clearedRoute) return undefined;
+    const t = window.setTimeout(() => setClearedRoute(null), CLEARED_TOAST_MS);
+    return () => window.clearTimeout(t);
+  }, [clearedRoute]);
+
   // Anything on the map worth clearing? Drives the always-visible Clear button.
   const canClearMap =
     (Array.isArray(waypoints) && waypoints.length > 0) ||
     !!(routeGeometry as { coordinates?: unknown[] } | null)?.coordinates?.length;
+
+  // A new point (or a generated route) after Start over is a new route:
+  // Undo would now throw it away, so the offer ends.
+  useEffect(() => {
+    if (clearedRoute && canClearMap) setClearedRoute(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canClearMap]);
 
   const handleSetSnap = (snap: boolean) => {
     if (snap === snapToRoads) return;
@@ -2506,13 +2544,23 @@ export default function RouteBuilder2() {
       <LoadingState message={chatPhaseMessage} />
     ) : null;
 
+  // The empty map's hand note goes at the first waypoint (it used to wait
+  // for a line, and sat in the way of the second click); one point down, a
+  // hint says what the next click does.
+  const waypointCount = Array.isArray(waypoints) ? waypoints.length : 0;
+  const quietMap = !hasRoute && !isLoading && !chatPhase && !arrivalCardNode && !clipMode;
+  const mapPromptNode = !quietMap ? null : waypointCount === 0 ? (
+    <EmptyState isGuest={!user} onDarkMap={onDarkMap} />
+  ) : waypointCount === 1 ? (
+    <FirstPointHint onDarkMap={onDarkMap} />
+  ) : null;
+
   const mapStates = (
     <>
       {loadingNode}
       {error && <ErrorState message={error} onDismiss={dismissError} />}
       {arrivalCardNode}
       {arrivalPillNode}
-      {!hasRoute && !isLoading && !chatPhase && !arrivalCardNode && <EmptyState isGuest={!user} />}
     </>
   );
 
@@ -2601,6 +2649,13 @@ export default function RouteBuilder2() {
                 <BikeInfrastructureLegend visible />
               </Box>
             )}
+            {/* Units moved here from the edit bar's ⋯ menu (2026-12). */}
+            <Box style={{ marginTop: 14, paddingTop: 10, borderTop: `1px solid ${RB2.border}` }}>
+              <UnitsToggle
+                imperial={isImperial}
+                onChange={(imperial) => void updateUnitsPreference(imperial ? 'imperial' : 'metric')}
+              />
+            </Box>
           </>
         ),
       },
@@ -2824,6 +2879,7 @@ export default function RouteBuilder2() {
                           onToggleComfort={() => showRouteCard(setComfortOpen, comfortOpen)}
                           onSave={() => void handleQuickSave()}
                           saveState={saveState}
+                          onDarkMap={onDarkMap}
                         />
                       ) : null
                     }
@@ -2844,6 +2900,7 @@ export default function RouteBuilder2() {
                       overflowY: 'auto',
                     }}
                   >
+                    {clearedRoute && <RouteClearedToast onUndo={handleUndoClear} onDarkMap={onDarkMap} />}
                     {limitsMissNode && (
                       <Box style={{ width: 360, maxWidth: '100%', pointerEvents: 'auto' }}>{limitsMissNode}</Box>
                     )}
@@ -2884,6 +2941,16 @@ export default function RouteBuilder2() {
                         <ClickToPlaceHint snapEnabled={snapToRoads} hasRoute={hasRoute} />
                       )}
                   </Box>
+                  {mapPromptNode && (
+                    // Centred in the space the two card columns leave, in
+                    // flow, so it can't land on a card.
+                    <Box
+                      data-testid="rb2-map-prompt"
+                      style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center', paddingTop: 14 }}
+                    >
+                      {mapPromptNode}
+                    </Box>
+                  )}
                   <Box
                     data-testid="rb2-desktop-cards-right"
                     style={{
@@ -3339,6 +3406,11 @@ export default function RouteBuilder2() {
             onClear={handleClearRoute}
             canClear={canClearMap}
           />
+          {clearedRoute && (
+            <Box style={{ alignSelf: 'flex-start' }}>
+              <RouteClearedToast onUndo={handleUndoClear} onDarkMap={onDarkMap} />
+            </Box>
+          )}
           {clipMode && pendingClip && (
             <Box style={{ pointerEvents: 'auto', alignSelf: 'flex-start' }}>
               <ClipConfirmCard
@@ -3521,6 +3593,33 @@ function ClickToPlaceHint({ snapEnabled, hasRoute }: { snapEnabled: boolean; has
 }
 
 const SIGNAL_FILL = 'var(--color-signal, #FF3DB8)';
+/** How long Start over offers Undo. */
+export const CLEARED_TOAST_MS = 8000;
+/**
+ * What Start over wipes that the history stack doesn't bring back (it
+ * restores geometry, waypoints, stats and name). Keys of the store's
+ * CLEARED_ROUTE; AI suggestions stay gone, as the generation cards do.
+ */
+const CLEAR_RESTORE_KEYS = [
+  'routeDescription',
+  'routeCues',
+  'aiLimitCheck',
+  'stagePlan',
+  'routingSource',
+  'routeOrigin',
+  'explicitDistanceKm',
+  'routeTarget',
+  'selectedWorkoutId',
+  'raceType',
+  'raceDate',
+  'targetFinishMinutes',
+  'builderMode',
+  'snapToRoads',
+] as const;
+interface ClearedRouteSnapshot {
+  extras: Record<string, unknown>;
+  savedGeometry: unknown;
+}
 /** Set after the rider's first edit to a route on desktop; the hint stays hidden. */
 export const DESKTOP_EDIT_HINT_KEY = 'rb2.desktopEditHintSeen.v1';
 /** Below this window width the desktop chat starts closed and rail panels float. */

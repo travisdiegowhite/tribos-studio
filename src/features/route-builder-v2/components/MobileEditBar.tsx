@@ -12,9 +12,15 @@
  * profile to snap to roads with it, or Freehand for straight lines.
  *
  * Desktop uses the same bar (`variant="desktop"`, 2026-12): 36px controls
- * with shortcut tooltips, the ⋯ menu beside the chip, and the route's
- * summary (`trailing`) on the right. It replaced a column of an icon
- * toolbar, a hint and the stats card that covered the top-left of the map.
+ * with shortcut tooltips and the route's summary (`trailing`) on the right.
+ * It replaced a column of an icon toolbar, a hint and the stats card that
+ * covered the top-left of the map.
+ *
+ * On desktop the ⋯ menu is gone (2026-12): riders couldn't find Clear route
+ * at the bottom of it. The shape tools have their own labelled Shape menu,
+ * and Start over is a button. Colour by traffic was a copy of the Layers
+ * panel's Traffic switch, and miles/km moved to the Layers panel. Phones
+ * keep the ⋯ menu, where there's no room for more buttons.
  */
 
 import type { ReactNode } from 'react';
@@ -28,6 +34,7 @@ import {
   CaretDown,
   Check,
   DotsThree,
+  Path,
   Pencil,
   RoadHorizon,
   Ruler,
@@ -35,7 +42,7 @@ import {
   TrafficSignal,
   Trash,
 } from '@phosphor-icons/react';
-import { RB2, RB2_FONT } from './brand';
+import { RB2, RB2_FONT, RB2_ROLE } from './brand';
 import { ROUTE_PROFILE_OPTIONS, RUN_ROUTE_PROFILE_OPTIONS } from './routeProfileOptions';
 import { isRunProfile } from '../../../utils/runProfiles';
 
@@ -68,7 +75,7 @@ export interface MobileEditBarProps {
   onToggleUnits: () => void;
   onClear: () => void;
   canClear: boolean;
-  /** 'desktop': smaller controls, shortcut tooltips, ⋯ beside the chip. */
+  /** 'desktop': smaller controls, shortcut tooltips, and the Shape menu and Start over in place of ⋯. */
   variant?: 'phone' | 'desktop';
   /** Desktop: shown at the bar's right end (the route's stats and Save). */
   trailing?: ReactNode;
@@ -76,10 +83,21 @@ export interface MobileEditBarProps {
 
 const cardStyle: React.CSSProperties = {
   backgroundColor: RB2.cardBg,
-  border: `1px solid ${RB2.border}`,
-  boxShadow: RB2.shadowCard,
+  // Flat with an ink edge: the design system has no shadows, and the edge
+  // holds the controls apart from any basemap.
+  border: RB2_ROLE.edge,
   // The bar spans the map; only its controls take taps.
   pointerEvents: 'auto',
+};
+
+const chipText: React.CSSProperties = {
+  fontFamily: RB2_FONT.mono,
+  fontSize: 12,
+  fontWeight: 700,
+  letterSpacing: '0.06em',
+  textTransform: 'uppercase',
+  whiteSpace: 'nowrap',
+  color: 'inherit',
 };
 
 export function MobileEditBar({
@@ -203,10 +221,110 @@ export function MobileEditBar({
           onClick={onClear}
           style={{ color: canClear ? RB2.coral : undefined }}
         >
-          Clear route
+          Start over
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>
+  );
+
+  // Desktop: the shape tools under a labelled menu…
+  const shapeAvailable = canReverse || canCloseLoop || canOutAndBack || !!onToggleClipMode;
+  const shapeMenu = (
+    <Menu position="bottom-start" withinPortal radius={0} width={240}>
+      <Menu.Target>
+        <UnstyledButton
+          data-testid="rb2-shape-menu"
+          aria-label="Shape the route"
+          disabled={!shapeAvailable}
+          style={{
+            ...cardStyle,
+            height: size,
+            padding: '0 8px',
+            flexShrink: 0,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 4,
+            color: shapeAvailable ? RB2.textPrimary : RB2.textDisabled,
+            cursor: shapeAvailable ? 'pointer' : 'not-allowed',
+          }}
+        >
+          <Path size={16} />
+          <Text component="span" style={chipText}>
+            Shape
+          </Text>
+          <CaretDown size={10} style={{ flexShrink: 0 }} />
+        </UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown style={{ border: RB2_ROLE.edge }}>
+        <Menu.Label>Shape the route</Menu.Label>
+        <Menu.Item
+          data-testid="rb2-shape-reverse"
+          leftSection={<ArrowsLeftRight size={16} />}
+          disabled={!canReverse}
+          onClick={onReverse}
+        >
+          Reverse direction
+        </Menu.Item>
+        <Menu.Item
+          data-testid="rb2-shape-close-loop"
+          leftSection={<ArrowUDownLeft size={16} />}
+          disabled={!canCloseLoop}
+          onClick={onCloseLoop}
+        >
+          Back to start
+        </Menu.Item>
+        <Menu.Item
+          data-testid="rb2-shape-out-and-back"
+          leftSection={<ArrowsInLineHorizontal size={16} />}
+          disabled={!canOutAndBack}
+          onClick={onOutAndBack}
+        >
+          Out and back
+        </Menu.Item>
+        {onToggleClipMode && (
+          <>
+            <Menu.Divider />
+            <Menu.Item
+              data-testid="rb2-shape-clip"
+              leftSection={<Scissors size={16} />}
+              rightSection={clipMode ? <Check size={14} /> : null}
+              onClick={onToggleClipMode}
+            >
+              Clip a spur
+            </Menu.Item>
+          </>
+        )}
+      </Menu.Dropdown>
+    </Menu>
+  );
+
+  // …and Start over, always in view. Clearing is one undo step
+  // (useRouteHistory watches the store), and the page offers that undo.
+  const startOver = (
+    <Tooltip label="Clear the route and start again — you can undo it" position="bottom" withinPortal disabled={!canClear}>
+      <UnstyledButton
+        data-testid="rb2-start-over"
+        aria-label="Start over: clear the route"
+        disabled={!canClear}
+        onClick={onClear}
+        style={{
+          ...cardStyle,
+          height: size,
+          padding: '0 8px',
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 4,
+          color: canClear ? RB2.textPrimary : RB2.textDisabled,
+          cursor: canClear ? 'pointer' : 'not-allowed',
+        }}
+      >
+        <Trash size={16} />
+        <Text component="span" style={chipText}>
+          Start over
+        </Text>
+      </UnstyledButton>
+    </Tooltip>
   );
 
   return (
@@ -273,17 +391,7 @@ export function MobileEditBar({
             {freehand ? <Pencil size={16} weight="bold" /> : <RoadHorizon size={16} />}
             <Text
               component="span"
-              style={{
-                fontFamily: RB2_FONT.mono,
-                fontSize: 12,
-                fontWeight: 700,
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                color: 'inherit',
-              }}
+              style={{ ...chipText, overflow: 'hidden', textOverflow: 'ellipsis' }}
             >
               {freehand ? 'Freehand' : profileLabel}
             </Text>
@@ -317,8 +425,12 @@ export function MobileEditBar({
         </Menu.Dropdown>
       </Menu>
 
-      {desktop && moreMenu}
-      <Box style={{ flex: 1, minWidth: 0 }} />
+      {desktop && shapeMenu}
+      {desktop && startOver}
+      {/* Pushes the last item right. Its negative margin takes back the
+          extra gap an empty spacer adds, so the desktop bar stays on one
+          row at 1280 px with the chat open. */}
+      <Box style={{ flex: 1, minWidth: 0, marginLeft: -6 }} />
       {desktop ? trailing : moreMenu}
     </Box>
   );

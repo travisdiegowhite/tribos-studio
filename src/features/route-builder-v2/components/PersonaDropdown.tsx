@@ -69,9 +69,8 @@ export function PersonaDropdown({ persona, onChange, compact = false }: PersonaD
               gap: 8,
               padding: compact ? '6px 10px' : '8px 12px',
               backgroundColor: RB2.cardBg,
-              border: `1px solid ${RB2.border}`,
+              border: `1px solid ${RB2.textPrimary}`,
               borderRadius: 0,
-              boxShadow: RB2.shadowCard,
               cursor: saving ? 'wait' : 'pointer',
             }}
             aria-label="Change coaching persona"

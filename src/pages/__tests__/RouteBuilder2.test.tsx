@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { MantineProvider } from '@mantine/core';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -47,7 +47,7 @@ vi.mock('../../data/workoutLibrary', () => {
   };
 });
 
-import RouteBuilder2 from '../RouteBuilder2';
+import RouteBuilder2, { CLEARED_TOAST_MS } from '../RouteBuilder2';
 import { useRouteBuilderStore } from '../../stores/routeBuilderStore';
 import { UserPreferencesProvider } from '../../contexts/UserPreferencesContext.jsx';
 
@@ -153,6 +153,111 @@ describe('RouteBuilder2 (P1.3)', () => {
   it('renders the empty state when there is no route', () => {
     renderPage();
     expect(screen.getByTestId('rb2-empty-state')).toBeInTheDocument();
+  });
+
+  describe('empty map, Start over and Undo (2026-12)', () => {
+    const LINE: Array<[number, number]> = [
+      [-105.27, 40.01],
+      [-105.26, 40.02],
+      [-105.25, 40.03],
+    ];
+    const seedRoute = () =>
+      useRouteBuilderStore.setState({
+        sport: 'cycling',
+        routeProfile: 'road',
+        routeName: 'Lefthand loop',
+        waypoints: [
+          { id: 'a', position: LINE[0], type: 'start', name: '' },
+          { id: 'b', position: LINE[2], type: 'end', name: '' },
+        ],
+        routeGeometry: { type: 'LineString', coordinates: LINE },
+        routeStats: { distance_km: 5, elevation_gain_m: 40, elevation_loss_m: 40, duration_s: 900 },
+        routeCues: [{ km: 1, text: 'Left on Lefthand' }],
+      } as never);
+
+    afterEach(() => {
+      act(() => useRouteBuilderStore.getState().clearRoute());
+    });
+
+    it('the hand note leaves at the first point, and the next-point hint takes over', () => {
+      renderPage();
+      expect(screen.getByTestId('rb2-empty-state')).toBeInTheDocument();
+      expect(screen.queryByTestId('rb2-first-point-hint')).toBeNull();
+
+      act(() => {
+        useRouteBuilderStore.setState({
+          waypoints: [{ id: 'a', position: LINE[0], type: 'start', name: '' }],
+        } as never);
+      });
+      expect(screen.queryByTestId('rb2-empty-state')).toBeNull();
+      expect(screen.getByTestId('rb2-first-point-hint')).toBeInTheDocument();
+
+      act(() => {
+        useRouteBuilderStore.setState({
+          waypoints: [
+            { id: 'a', position: LINE[0], type: 'start', name: '' },
+            { id: 'b', position: LINE[2], type: 'end', name: '' },
+          ],
+        } as never);
+      });
+      expect(screen.queryByTestId('rb2-empty-state')).toBeNull();
+      expect(screen.queryByTestId('rb2-first-point-hint')).toBeNull();
+    });
+
+    it('Start over clears the route, and Undo brings all of it back', () => {
+      seedRoute();
+      renderPage();
+      expect(screen.queryByTestId('rb2-route-cleared-toast')).toBeNull();
+
+      fireEvent.click(screen.getByTestId('rb2-start-over'));
+      expect(useRouteBuilderStore.getState().routeGeometry).toBeNull();
+      expect(useRouteBuilderStore.getState().waypoints).toHaveLength(0);
+      expect(screen.getByTestId('rb2-route-cleared-toast')).toHaveTextContent('Route cleared');
+
+      fireEvent.click(screen.getByTestId('rb2-route-cleared-undo'));
+      const st = useRouteBuilderStore.getState();
+      expect(st.routeGeometry?.coordinates).toEqual(LINE);
+      expect(st.waypoints).toHaveLength(2);
+      expect(st.routeName).toBe('Lefthand loop');
+      // The history stack doesn't track cues; the toast's snapshot does.
+      expect(st.routeCues).toEqual([{ km: 1, text: 'Left on Lefthand' }]);
+      expect(screen.queryByTestId('rb2-route-cleared-toast')).toBeNull();
+    });
+
+    it('the Undo offer ends when the rider starts a new route', () => {
+      seedRoute();
+      renderPage();
+      fireEvent.click(screen.getByTestId('rb2-start-over'));
+      expect(screen.getByTestId('rb2-route-cleared-toast')).toBeInTheDocument();
+      act(() => {
+        useRouteBuilderStore.setState({
+          waypoints: [{ id: 'n', position: LINE[1], type: 'start', name: '' }],
+        } as never);
+      });
+      expect(screen.queryByTestId('rb2-route-cleared-toast')).toBeNull();
+    });
+
+    it('the Undo offer times out', () => {
+      vi.useFakeTimers();
+      try {
+        seedRoute();
+        renderPage();
+        fireEvent.click(screen.getByTestId('rb2-start-over'));
+        expect(screen.getByTestId('rb2-route-cleared-toast')).toBeInTheDocument();
+        act(() => {
+          vi.advanceTimersByTime(CLEARED_TOAST_MS + 10);
+        });
+        expect(screen.queryByTestId('rb2-route-cleared-toast')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('distance units are switched from the Layers panel', () => {
+      renderPage();
+      fireEvent.click(screen.getByTestId('rb2-rail-layers'));
+      expect(screen.getByTestId('rb2-units-toggle')).toBeInTheDocument();
+    });
   });
 
   it('sets the document title', () => {

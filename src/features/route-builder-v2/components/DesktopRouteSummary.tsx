@@ -10,7 +10,7 @@
 
 import { Box, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { CaretDown, Check, FloppyDisk, Warning } from '@phosphor-icons/react';
-import { RB2, RB2_FONT } from './brand';
+import { RB2, RB2_FONT, RB2_ROLE } from './brand';
 import {
   formatDistanceCompact,
   formatDuration,
@@ -23,7 +23,6 @@ import { COMFORT_TONE_COLORS } from '../../../utils/mapPalette';
 import type { ComfortValidation } from '../../../utils/comfortValidator';
 import { flaggedSummary, withinLine } from '../../../components/comfort/comfortStripCopy';
 
-const ON_INK = 'var(--tribos-on-ink, #FFFFFF)';
 const HEIGHT = 36;
 
 export interface DesktopRouteSummaryProps {
@@ -42,6 +41,8 @@ export interface DesktopRouteSummaryProps {
   onToggleComfort?: () => void;
   onSave: () => void;
   saveState: 'saved' | 'unsaved' | 'saving';
+  /** The basemap is dark (Dark, Satellite): the ink edge would vanish into it. */
+  onDarkMap?: boolean;
 }
 
 /** "82% · 2 above" — the comfort check in a chip's width. */
@@ -72,7 +73,7 @@ const label: React.CSSProperties = {
 };
 
 function Rule() {
-  return <Box aria-hidden style={{ width: 1, alignSelf: 'stretch', backgroundColor: RB2.border, flexShrink: 0 }} />;
+  return <Box aria-hidden style={{ width: 1, alignSelf: 'stretch', backgroundColor: RB2_ROLE.ink, flexShrink: 0 }} />;
 }
 
 export function DesktopRouteSummary({
@@ -88,6 +89,7 @@ export function DesktopRouteSummary({
   onToggleComfort,
   onSave,
   saveState,
+  onDarkMap = false,
 }: DesktopRouteSummaryProps) {
   const parts = [
     formatDistanceCompact(stats.distance_km, isImperial),
@@ -108,8 +110,7 @@ export function DesktopRouteSummary({
         maxWidth: '100%',
         height: HEIGHT,
         backgroundColor: RB2.cardBg,
-        border: `1px solid ${RB2.border}`,
-        boxShadow: RB2.shadowCard,
+        border: onDarkMap ? '1px solid #FFFFFF' : RB2_ROLE.edge,
         pointerEvents: 'auto',
       }}
     >
@@ -124,8 +125,9 @@ export function DesktopRouteSummary({
           gap: 6,
           padding: '0 10px',
           minWidth: 0,
-          color: RB2.textPrimary,
-          backgroundColor: detailsOpen ? RB2.bgSecondary : undefined,
+          // The route in numbers: an ink block, so it stands out on any map.
+          color: RB2_ROLE.onInk,
+          backgroundColor: detailsOpen ? RB2.tealHover : RB2_ROLE.ink,
         }}
       >
         <Text component="span" style={{ ...label, overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -209,8 +211,9 @@ export function DesktopRouteSummary({
           gap: 5,
           padding: '0 12px',
           flexShrink: 0,
-          backgroundColor: saveState === 'unsaved' ? RB2.textPrimary : undefined,
-          color: saveState === 'unsaved' ? ON_INK : RB2.textTertiary,
+          // Save is the call to action: magenta while there's something to save.
+          backgroundColor: saveState === 'unsaved' ? RB2_ROLE.signal : undefined,
+          color: saveState === 'unsaved' ? RB2_ROLE.onSignal : RB2.textTertiary,
           cursor: saveState === 'saving' ? 'default' : 'pointer',
         }}
       >

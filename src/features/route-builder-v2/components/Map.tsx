@@ -47,11 +47,14 @@ import type { MapController, UseMapInteractionReturn } from '../../../hooks/rout
 import { nearestInsertIndex } from './lineInsert';
 import { MapControls } from './MapControls';
 import { followMapContainer, type ResizableMap } from './mapResize';
+import { tuneLightBasemap, type PaintableMap } from '../../../utils/tuneLightBasemap';
 
 const DEFAULT_STYLE = BASEMAP_STYLES[0].style;
 
 /** Transparent, wide overlay of the route used as the grab target for line-drag. */
 const ROUTE_HIT_LAYER_ID = 'rb2-route-hit';
+/** Around every waypoint marker, so ink markers show on dark and satellite maps. */
+const MARKER_RING = '2px solid #FFFFFF';
 /** Movement (px) past which a touch-hold is treated as a drag, not a long-press. */
 const LONG_PRESS_MOVE_TOLERANCE = 10;
 /**
@@ -229,12 +232,38 @@ export function Map({
   const routeCoordsRef = useRef<Coordinate[] | null>(null);
   routeCoordsRef.current = routeGeometry?.coordinates ?? null;
   const stopFollowRef = useRef<(() => void) | null>(null);
-  useEffect(() => () => stopFollowRef.current?.(), []);
+  const stopTuneRef = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      stopFollowRef.current?.();
+      stopTuneRef.current?.();
+    },
+    [],
+  );
   const handleLoad = useCallback(() => {
     map.registerMap(mapRef.current as unknown as MapController);
     const m = mapRef.current?.getMap?.() as unknown as ResizableMap | undefined;
     stopFollowRef.current?.();
     stopFollowRef.current = m ? followMapContainer(m, () => routeCoordsRef.current) : null;
+    // Light, tuned so the roads read. Re-applied at every style load (a
+    // basemap switch rebuilds the style); other basemaps are left alone.
+    stopTuneRef.current?.();
+    stopTuneRef.current = null;
+    const styled = mapRef.current?.getMap?.() as unknown as
+      | (Partial<PaintableMap> & {
+          on?: (type: string, fn: () => void) => unknown;
+          off?: (type: string, fn: () => void) => unknown;
+        })
+      | undefined;
+    if (styled?.getStyle && styled.setPaintProperty) {
+      const paintable = styled as PaintableMap;
+      const tune = () => {
+        tuneLightBasemap(paintable);
+      };
+      tune();
+      styled.on?.('style.load', tune);
+      stopTuneRef.current = () => styled.off?.('style.load', tune);
+    }
   }, [map]);
 
   const interactiveIds = useMemo(() => {
@@ -737,6 +766,9 @@ export function Map({
                     height: size,
                     backgroundColor: '#141410',
                     border: `2.5px solid ${fill}`,
+                    // A white ring keeps an ink marker visible on a dark or
+                    // satellite map (it was black on black there).
+                    outline: MARKER_RING,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -754,6 +786,7 @@ export function Map({
                     borderRadius: '50%',
                     backgroundColor: fill,
                     border: '2px solid #141410',
+                    outline: MARKER_RING,
                     boxShadow: '0 1px 4px rgba(0,0,0,0.4)',
                   }}
                   data-testid={`rb2-waypoint-marker-${index}`}
@@ -778,7 +811,8 @@ export function Map({
                     width: 16,
                     height: 16,
                     backgroundColor: '#141410',
-                    border: `1.5px solid ${WAYPOINT_COLORS.end}`,
+                    // White on the dark button: the ✕ was ink on ink.
+                    border: '1.5px solid #FFFFFF',
                     borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
@@ -786,7 +820,7 @@ export function Map({
                     cursor: 'pointer',
                   }}
                 >
-                  <X size={9} color={WAYPOINT_COLORS.end} weight="bold" />
+                  <X size={9} color="#FFFFFF" weight="bold" />
                 </div>
               )}
             </div>

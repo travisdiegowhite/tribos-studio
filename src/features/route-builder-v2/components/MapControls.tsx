@@ -20,7 +20,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Box, Loader, Menu, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { Compass, Crosshair, MapTrifold, Minus, Path, Plus } from '@phosphor-icons/react';
 import type { MapRef } from 'react-map-gl';
-import { RB2, RB2_FONT } from './brand';
+import { RB2, RB2_FONT, RB2_ROLE } from './brand';
 import { mobileBarBottom } from './MobileControlSheet';
 import { BASEMAP_STYLES } from '../../../components/RouteBuilder';
 import { calculateScale } from './mapScale';
@@ -156,8 +156,7 @@ export function MapControls({
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: RB2.cardBg,
-          border: `1px solid ${RB2.border}`,
-          boxShadow: RB2.shadowCard,
+          border: RB2_ROLE.edge,
         }}
       >
         {/* Phones pinch to zoom, so the stack there is only what a gesture
@@ -244,7 +243,7 @@ export function MapControls({
           data-testid="rb2-scale-bar"
           style={{
             backgroundColor: RB2.cardBg,
-            border: `1px solid ${RB2.border}`,
+            border: RB2_ROLE.edge,
             padding: '3px 8px',
             display: 'flex',
             flexDirection: 'column',
@@ -262,7 +261,7 @@ export function MapControls({
           >
             {scale.value} {scale.unit}
           </Text>
-          <Box style={{ width: scale.width, height: 3, backgroundColor: RB2.textSecondary }} />
+          <Box style={{ width: scale.width, height: 3, backgroundColor: RB2.textPrimary }} />
         </Box>
       )}
     </Box>
@@ -276,7 +275,7 @@ function ctrlButtonStyle(disabled: boolean): React.CSSProperties {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    color: disabled ? RB2.textDisabled : RB2.textSecondary,
+    color: disabled ? RB2.textDisabled : RB2.textPrimary,
     cursor: disabled ? 'default' : 'pointer',
   };
 }

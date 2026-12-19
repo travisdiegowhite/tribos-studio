@@ -126,14 +126,19 @@ export async function openBuilder(browser, devices, baseUrl, { phone }) {
  * on it at 30%, 50% and 70% of its length, away from the end markers.
  * The search skips the UI above and below the map (the mobile edit bar,
  * hints, the desktop edit bar and the cards under it, the mobile peek, the
- * desktop elevation dock), some of which use the same magenta. The
- * screenshot is decoded in the page, so this needs no image library.
+ * desktop elevation dock), and beside it (the rail, the chat dock), some of
+ * which use the same magenta: the chat's Send button is magenta since
+ * 2026-12, and a line search that reached it aimed every check at the chat.
+ * The screenshot is decoded in the page, so this needs no image library.
  */
 export async function findLine(page) {
-  const { top, bottom } = await page.evaluate(() => {
+  const { top, bottom, left, right } = await page.evaluate(() => {
     const bottomOf = (s) => document.querySelector(s)?.getBoundingClientRect().bottom ?? 0;
     const topOf = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? window.innerHeight;
+    const canvas = document.querySelector('.mapboxgl-canvas')?.getBoundingClientRect();
     return {
+      left: Math.max(0, canvas?.left ?? 0),
+      right: Math.min(window.innerWidth, canvas?.right ?? window.innerWidth),
       top:
         Math.max(
           bottomOf('[data-testid="rb2-mobile-edit-bar"]'),
@@ -153,7 +158,7 @@ export async function findLine(page) {
   });
   const png = await page.screenshot({ scale: 'css' });
   const found = await page.evaluate(
-    async ({ b64, top, bottom }) => {
+    async ({ b64, top, bottom, left, right }) => {
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -162,7 +167,7 @@ export async function findLine(page) {
       const { data, width, height } = g.getImageData(0, 0, bitmap.width, bitmap.height);
       const pts = [];
       for (let y = Math.max(0, Math.round(top)); y < Math.min(height, Math.round(bottom)); y++) {
-        for (let x = 0; x < width; x++) {
+        for (let x = Math.max(0, Math.round(left)); x < Math.min(width, Math.round(right)); x++) {
           const i = (y * width + x) * 4;
           const r = data[i], gr = data[i + 1], b = data[i + 2];
           if (r > 220 && gr > 30 && gr < 110 && b > 150 && b < 220) pts.push([x, y]);
@@ -185,7 +190,7 @@ export async function findLine(page) {
       };
       return { bbox: [xmin, ymin, xmax, ymax], q1: at(0.3), mid: at(0.5), q3: at(0.7) };
     },
-    { b64: png.toString('base64'), top, bottom },
+    { b64: png.toString('base64'), top, bottom, left, right },
   );
   if (!found) throw new Error('Route line not found on screen');
   return found;

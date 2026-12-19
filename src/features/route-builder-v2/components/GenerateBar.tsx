@@ -24,7 +24,7 @@ import {
   SegmentedControl,
 } from '@mantine/core';
 import { CaretDown, CaretRight, X, Sparkle } from '@phosphor-icons/react';
-import { RB2, RB2_FONT } from './brand';
+import { RB2, RB2_FONT, RB2_ROLE } from './brand';
 import type { UseAIGenerationReturn, UserLocationStatus } from '../../../hooks/route-builder';
 import type { Coordinate } from '../../../types/geo';
 import {
@@ -122,8 +122,8 @@ export function GenerateBar({
     <Box
       data-testid="rb2-generate-bar"
       style={{
-        borderBottom: `1px solid ${RB2.border}`,
-        backgroundColor: RB2.bgSecondary,
+        borderBottom: RB2_ROLE.edge,
+        backgroundColor: RB2.cardBg,
         flexShrink: 0,
         maxHeight: expanded ? '60vh' : undefined,
         overflowY: expanded ? 'auto' : undefined,
@@ -144,7 +144,7 @@ export function GenerateBar({
         }}
       >
         <Box style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <Sparkle size={14} color={RB2.teal} weight="duotone" />
+          <Sparkle size={14} color={RB2.textPrimary} weight="duotone" />
           {/* Named, so the empty map's "open NEW ROUTE" points at something
               that says so: the summary alone read as a setting. */}
           {!expanded && (
@@ -157,7 +157,10 @@ export function GenerateBar({
                 fontWeight: 700,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
-                color: RB2.textPrimary,
+                // A magenta tag: starting a route is an action, not a setting.
+                backgroundColor: RB2_ROLE.signal,
+                color: RB2_ROLE.onSignal,
+                padding: '3px 7px',
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
               }}
@@ -171,7 +174,7 @@ export function GenerateBar({
               fontSize: 13,
               fontWeight: 600,
               letterSpacing: '0.04em',
-              color: expanded ? RB2.textPrimary : RB2.textSecondary,
+              color: RB2.textPrimary,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -382,7 +385,8 @@ export function GenerateBar({
               styles={{
                 root: {
                   borderRadius: 0,
-                  backgroundColor: RB2.teal,
+                  backgroundColor: RB2_ROLE.signal,
+                  color: RB2_ROLE.onSignal,
                   flex: 1,
                   fontFamily: RB2_FONT.heading,
                   letterSpacing: '0.08em',
@@ -391,7 +395,7 @@ export function GenerateBar({
               }}
             >
               {generation.isGenerating || f.isResolving ? (
-                <Loader size="xs" color="white" />
+                <Loader size="xs" color={RB2_ROLE.onSignal} />
               ) : (
                 'Generate'
               )}
@@ -403,8 +407,8 @@ export function GenerateBar({
               styles={{
                 root: {
                   borderRadius: 0,
-                  borderColor: RB2.border,
-                  color: RB2.textSecondary,
+                  borderColor: RB2.textPrimary,
+                  color: RB2.textPrimary,
                   fontFamily: RB2_FONT.heading,
                   letterSpacing: '0.08em',
                   textTransform: 'uppercase',

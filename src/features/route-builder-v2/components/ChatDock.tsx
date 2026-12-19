@@ -14,7 +14,7 @@
 import { type ReactNode } from 'react';
 import { Box, Text, UnstyledButton } from '@mantine/core';
 import { ChatCircle, CaretRight } from '@phosphor-icons/react';
-import { RB2, RB2_FONT } from './brand';
+import { RB2, RB2_FONT, RB2_ROLE } from './brand';
 import { ChatBody } from './ChatBody';
 import { trackRb2 } from '../telemetry/trackRb2';
 import type { ChatMessage } from '../chat/types';
@@ -140,27 +140,29 @@ export function ChatDock({
         width,
         height: '100%',
         backgroundColor: RB2.cardBg,
-        borderLeft: `1px solid ${RB2.border}`,
+        borderLeft: RB2_ROLE.rule,
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
       }}
     >
-      {/* Header */}
+      {/* Header: the coach is the lime block (the design system's
+          "coach block"), so the right side reads as the coach at a glance. */}
       <Box
+        data-testid="rb2-chat-dock-header"
         style={{
           padding: '10px 12px',
-          backgroundColor: RB2.navDark,
-          color: RB2.textInverse,
+          backgroundColor: RB2_ROLE.highlight,
+          color: RB2_ROLE.onHighlight,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          borderBottom: `2px solid ${RB2.teal}`,
+          borderBottom: RB2_ROLE.rule,
           flexShrink: 0,
         }}
       >
         <Box style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <ChatCircle size={14} color={RB2.teal} weight="duotone" />
+          <ChatCircle size={14} color="currentColor" weight="duotone" />
           <Text
             style={{
               fontFamily: RB2_FONT.heading,
@@ -182,9 +184,9 @@ export function ChatDock({
               trackRb2('chat_minimized', {});
             }}
             aria-label="Collapse coach chat"
-            style={{ padding: 4 }}
+            style={{ padding: 4, color: 'inherit' }}
           >
-            <CaretRight size={16} color={RB2.textInverse} />
+            <CaretRight size={16} color="currentColor" />
           </UnstyledButton>
         </Box>
       </Box>
