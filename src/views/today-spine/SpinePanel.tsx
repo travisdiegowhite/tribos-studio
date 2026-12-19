@@ -6,7 +6,7 @@
  * body swallows the event so clicking it flips instead.
  */
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Box, Group, Text } from '@mantine/core';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -50,6 +50,9 @@ function LegendKey({ swatch, label }: { swatch: React.ReactNode; label: string }
     </span>
   );
 }
+
+/** How far a touch must slide sideways before it scrubs instead of scrolling. */
+const TOUCH_SLOP_PX = 8;
 
 export function SpinePanel({
   data,
@@ -123,17 +126,61 @@ export function SpinePanel({
     [onSelect, todayIndex, futureDays, vbW],
   );
 
+  // The window listeners of the scrub in progress, so a new press, a cancel
+  // or an unmount can always take them off.
+  const endScrubRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => endScrubRef.current?.(), []);
+
+  // With touchAction 'pan-y' the page can scroll from the chart, so on touch
+  // a press only scrubs once it slides sideways (or lifts as a tap). A
+  // vertical swipe belongs to the browser, which fires pointercancel. Before,
+  // the press scrubbed at once and only pointerup removed the listeners, so a
+  // scroll that started on the chart changed the day and left them attached.
   const onScrubDown = useCallback(
     (e: React.PointerEvent) => {
       if (!interactive) return;
-      scrub(e.clientX);
-      const mv = (ev: PointerEvent) => scrub(ev.clientX);
-      const up = () => {
+      endScrubRef.current?.();
+      const pointerId = e.pointerId;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      let scrubbing = e.pointerType !== 'touch';
+      if (scrubbing) scrub(startX);
+
+      const mv = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointerId) return;
+        if (!scrubbing) {
+          const dx = Math.abs(ev.clientX - startX);
+          const dy = Math.abs(ev.clientY - startY);
+          if (dx < TOUCH_SLOP_PX || dx <= dy) return;
+          scrubbing = true;
+        }
+        scrub(ev.clientX);
+      };
+      const end = () => {
         window.removeEventListener('pointermove', mv);
         window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', cancel);
+        if (endScrubRef.current === end) endScrubRef.current = null;
+      };
+      const up = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointerId) return;
+        // A touch tap that never slid still picks the day under the finger.
+        if (
+          !scrubbing &&
+          Math.abs(ev.clientX - startX) < TOUCH_SLOP_PX &&
+          Math.abs(ev.clientY - startY) < TOUCH_SLOP_PX
+        ) {
+          scrub(startX);
+        }
+        end();
+      };
+      const cancel = (ev: PointerEvent) => {
+        if (ev.pointerId === pointerId) end();
       };
       window.addEventListener('pointermove', mv);
       window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', cancel);
+      endScrubRef.current = end;
     },
     [scrub, interactive],
   );

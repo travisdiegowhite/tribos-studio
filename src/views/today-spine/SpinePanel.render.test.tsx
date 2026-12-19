@@ -88,6 +88,45 @@ describe('SpinePanel render', () => {
     expect(onSelect).toHaveBeenLastCalledWith(data.days.length - 1);
   });
 
+  it('lets a vertical swipe scroll the page without scrubbing or leaking listeners', () => {
+    const data = assembleSpine(input());
+    const onSelect = vi.fn();
+    renderPanel(data, onSelect, 10);
+    const slider = screen.getByRole('slider');
+    slider.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 300, height: 100, right: 300, bottom: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+
+    // Touch press, then the browser takes the vertical scroll and cancels.
+    fireEvent.pointerDown(slider, { pointerId: 1, pointerType: 'touch', clientX: 150, clientY: 50 });
+    fireEvent.pointerMove(window, { pointerId: 1, pointerType: 'touch', clientX: 152, clientY: 20 });
+    fireEvent.pointerCancel(window, { pointerId: 1, pointerType: 'touch' });
+    expect(onSelect).not.toHaveBeenCalled();
+
+    // Nothing is still listening once the gesture is over.
+    fireEvent.pointerMove(window, { pointerId: 1, pointerType: 'mouse', clientX: 40, clientY: 50 });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('scrubs on touch once the finger slides sideways, and on a tap', () => {
+    const data = assembleSpine(input());
+    const onSelect = vi.fn();
+    renderPanel(data, onSelect, 10);
+    const slider = screen.getByRole('slider');
+    slider.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 300, height: 100, right: 300, bottom: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+
+    fireEvent.pointerDown(slider, { pointerId: 2, pointerType: 'touch', clientX: 150, clientY: 50 });
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.pointerMove(window, { pointerId: 2, pointerType: 'touch', clientX: 120, clientY: 52 });
+    expect(onSelect).toHaveBeenCalled();
+    fireEvent.pointerUp(window, { pointerId: 2, pointerType: 'touch', clientX: 120, clientY: 52 });
+
+    onSelect.mockClear();
+    fireEvent.pointerDown(slider, { pointerId: 3, pointerType: 'touch', clientX: 60, clientY: 50 });
+    fireEvent.pointerUp(window, { pointerId: 3, pointerType: 'touch', clientX: 61, clientY: 50 });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
   it('renders a future selection as a planned day', () => {
     const data = assembleSpine(input());
     renderPanel(data, () => {}, data.todayIndex + 5);

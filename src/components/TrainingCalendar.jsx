@@ -94,6 +94,10 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
     return lastMonday;
   });
   const [plannedWorkouts, setPlannedWorkouts] = useState([]);
+  // The inclusive date range plannedWorkouts was loaded for. The availability
+  // rebalancer only places sessions inside it: a day outside was never read,
+  // so it would look open even if it held a race.
+  const [plannedRange, setPlannedRange] = useState(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedWorkout, setSelectedWorkout] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
@@ -367,11 +371,19 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
       rebalanceResult && rebalanceResult.applied > 0
         ? ` · adjusted ${rebalanceResult.applied} session${rebalanceResult.applied === 1 ? '' : 's'}`
         : '';
+    // Every write reports, failures included: a partly applied rebalance used
+    // to show the same teal success toast as a complete one.
+    const failedCount = rebalanceResult?.failed ?? 0;
+    const failedNote = failedCount > 0
+      ? ` · ${failedCount} change${failedCount === 1 ? '' : 's'} failed`
+      : '';
 
     notifications.show({
-      title: `${actionVerb}${rebalanceNote}`,
-      message: 'Tap to undo',
-      color: 'teal',
+      title: `${actionVerb}${rebalanceNote}${failedNote}`,
+      message: failedCount > 0
+        ? 'Some sessions were not adjusted, so check those days. Tap to undo the rest.'
+        : 'Tap to undo',
+      color: failedCount > 0 ? 'yellow' : 'teal',
       autoClose: 7000,
       onClick: restoreAll,
     });
@@ -479,6 +491,7 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
       // succeeding invisibly in a table this surface never read.
       const range = await getCalendarRange(user.id, startDateStr, endDateStr);
       setPlannedWorkouts(toPlannedWorkoutShapes(range.entries, getPlanStartDate(activePlan)));
+      setPlannedRange({ from: startDateStr, to: endDateStr });
     } catch (error) {
       console.error('Failed to load planned workouts:', error);
     }
@@ -1435,6 +1448,7 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
         dateOverrides={dateOverrides}
         preferences={availabilityPreferences}
         entries={plannedWorkouts}
+        knownRange={plannedRange}
         onClose={() => setAvailabilityModalDate(null)}
         onSubmit={handleDayAvailabilitySubmit}
       />
@@ -1501,6 +1515,7 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
                         dateOverrides,
                         preferences: availabilityPreferences,
                         todayKey,
+                        knownRange: plannedRange,
                       });
                       setReshufflePromptOpen(false);
 
@@ -1518,8 +1533,11 @@ const TrainingCalendar = ({ activePlan, rides = [], formatDistance: formatDistan
                       if (onPlanUpdated) onPlanUpdated();
 
                       notifications.show({
-                        title: `Updated ${result.applied} session${result.applied === 1 ? '' : 's'}`,
-                        message: 'Tap to undo',
+                        title: `Updated ${result.applied} session${result.applied === 1 ? '' : 's'}`
+                          + (result.failed > 0 ? ` · ${result.failed} couldn't be changed` : ''),
+                        message: result.failed > 0
+                          ? 'Some sessions are still on blocked days. Tap to undo the rest.'
+                          : 'Tap to undo',
                         color: result.failed > 0 ? 'yellow' : 'teal',
                         autoClose: 7000,
                         onClick: async () => {

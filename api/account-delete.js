@@ -6,6 +6,7 @@ import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { setupCors } from './utils/cors.js';
 import { ensureValidAccessToken } from './utils/garmin/tokenManager.js';
 import { deregisterGarminUser } from './utils/garmin/garminApiClient.js';
+import { removeStoragePrefix } from './utils/storageCleanup.js';
 
 // Initialize Supabase with service role (server-side only)
 const supabase = getSupabaseAdmin();
@@ -225,26 +226,12 @@ export default async function handler(req, res) {
     }
 
     // Step 1c: Remove the user's retained FIT files from the private garmin-fit
-    // storage bucket. Storage objects do not cascade with the auth row. Best-effort.
-    try {
-      const { data: fitObjects } = await supabase.storage.from('garmin-fit').list(userId, { limit: 1000 });
-      const fitKeys = [];
-      for (const entry of fitObjects || []) {
-        if (entry.id) {
-          fitKeys.push(`${userId}/${entry.name}`);
-        } else {
-          const { data: subFiles } = await supabase.storage.from('garmin-fit').list(`${userId}/${entry.name}`, { limit: 1000 });
-          for (const f of subFiles || []) fitKeys.push(`${userId}/${entry.name}/${f.name}`);
-        }
-      }
-      if (fitKeys.length > 0) {
-        const { error: fitRmError } = await supabase.storage.from('garmin-fit').remove(fitKeys);
-        if (fitRmError) console.error('garmin-fit cleanup failed:', fitRmError.message);
-        else console.log(`Removed ${fitKeys.length} retained FIT file(s)`);
-      }
-    } catch (fitErr) {
-      console.error('garmin-fit cleanup threw (non-fatal):', fitErr.message);
-    }
+    // storage bucket. Storage objects do not cascade with the auth row.
+    // fitParser.js stores them at `garmin/<userId>/<activityId>.fit`, so the
+    // user's folder is `garmin/<userId>`, not `<userId>`. Best-effort.
+    const fitCleanup = await removeStoragePrefix(supabase, 'garmin-fit', `garmin/${userId}`);
+    if (fitCleanup.error) console.error('garmin-fit cleanup failed (non-fatal):', fitCleanup.error);
+    else if (fitCleanup.removed > 0) console.log(`Removed ${fitCleanup.removed} retained FIT file(s)`);
 
     // Step 2: Delete the user via Supabase auth admin
     // This cascades deletes on all tables with ON DELETE CASCADE

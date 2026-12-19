@@ -158,6 +158,33 @@ describe('api/arc-refill', () => {
     }
   });
 
+  it('leaves a one-off blocked date to the calendar, not the arc', async () => {
+    // The calendar rebalancer moves (and pins) a blocked date's sessions. The
+    // refill used to swap arc content off the date as well, which changed the
+    // calendar's workout type and load without its title, and undid itself
+    // once the date fell out of the override window.
+    handlers = {
+      training_plans: {
+        single: { id: 'plan-1', start_date: TODAY, target_event_date: RACE, tier: 'A', blocks: arc.blocks, last_refill_at: null },
+      },
+      training_load_daily: { rows: [] },
+      activities: { rows: [] },
+      user_profiles: { single: { recovery_mode: 'standard', ftp: 250 } },
+      user_day_availability: { rows: [] },
+      user_date_overrides: { rows: [{ specific_date: WINDOW_START, is_blocked: true, is_preferred: false }] },
+      user_training_preferences: { single: null },
+      planned_workouts: { rows: windowRows },
+    };
+
+    const res = makeRes();
+    await handler(makeReq({ userLocalDate: WINDOW_START }), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.changes ?? []).toEqual([]);
+    expect(updateCalls.filter((u) => u.table === 'planned_workouts')).toEqual([]);
+    expect(updateCalls.filter((u) => u.table === 'calendar_entries')).toEqual([]);
+  });
+
   it('honours the recent-refill guard unless forced', async () => {
     handlers = {
       training_plans: {

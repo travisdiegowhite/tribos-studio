@@ -135,7 +135,7 @@ describe('formVerdict', () => {
     expect(formVerdict(15)).toBe('fresh — cleared for hard work');
     expect(formVerdict(0)).toBe('coasting — cleared for hard work');
     expect(formVerdict(0, { recoveryWeek: true })).toBe('recovery week — this is the plan working');
-    expect(formVerdict(-15)).toBe('productive load — steady endurance riding');
+    expect(formVerdict(-15)).toBe('productive load — steady endurance work');
     expect(formVerdict(-31)).toBe('deep in a heavy block — absorbing a lot of load');
   });
 });

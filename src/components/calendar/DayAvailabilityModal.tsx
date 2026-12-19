@@ -4,7 +4,7 @@
  * preview of how the training week adjusts.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Badge,
@@ -82,6 +82,8 @@ export interface DayAvailabilityModalProps {
   dateOverrides: Map<string, DateOverride>;
   preferences?: RebalancePreferences | null;
   entries: RebalanceInputEntry[];
+  /** Inclusive date range `entries` was loaded for; the rebalancer stays inside it. */
+  knownRange?: { from: string; to: string } | null;
   onClose: () => void;
   onSubmit: (payload: DayAvailabilitySubmitPayload) => Promise<void> | void;
 }
@@ -101,6 +103,11 @@ function ActionRow({ action }: { action: RebalanceAction }) {
           <Text size="xs" fw={600}>
             Move {action.entryTitle}: {formatShortDate(action.fromDate)} → {formatShortDate(action.toDate)}
           </Text>
+          {action.restEntryId && (
+            <Text size="xs" c="dimmed">
+              The rest day on {formatShortDate(action.toDate)} moves to {formatShortDate(action.fromDate)}
+            </Text>
+          )}
           <Text size="xs" c="dimmed">{action.reason}</Text>
         </Box>
       </Group>
@@ -157,6 +164,7 @@ export function DayAvailabilityModal({
   dateOverrides,
   preferences,
   entries,
+  knownRange = null,
   onClose,
   onSubmit,
 }: DayAvailabilityModalProps) {
@@ -173,9 +181,17 @@ export function DayAvailabilityModal({
   const [endDate, setEndDate] = useState<string>('');
   const [busy, setBusy] = useState(false);
 
+  // Read through a ref so the reset below runs only when the modal opens or
+  // its date changes. TrainingCalendar builds `currentAvailability` afresh on
+  // every render, so with it in the deps any calendar re-render (a reload, a
+  // rotation, a coach change) wiped what the athlete was typing.
+  const currentAvailabilityRef = useRef(currentAvailability);
+  currentAvailabilityRef.current = currentAvailability;
+
   // Reset form state each time the modal opens for a date.
   useEffect(() => {
     if (!opened || !dateKey) return;
+    const currentAvailability = currentAvailabilityRef.current;
     const blockedNow = currentAvailability?.status === 'blocked';
     const cappedNow =
       currentAvailability?.isOverride &&
@@ -199,7 +215,7 @@ export function DayAvailabilityModal({
     setUseRange(false);
     setEndDate(dateKey);
     setBusy(false);
-  }, [opened, dateKey, currentAvailability]);
+  }, [opened, dateKey]);
 
   const targetDates = useMemo(() => {
     if (!dateKey) return [];
@@ -238,6 +254,7 @@ export function DayAvailabilityModal({
       dateOverrides: nextOverrides,
       preferences,
       todayKey,
+      knownRange,
     });
   }, [
     dateKey,
@@ -251,6 +268,7 @@ export function DayAvailabilityModal({
     weeklyAvailability,
     preferences,
     todayKey,
+    knownRange,
   ]);
 
   if (!dateKey) return null;
@@ -292,6 +310,7 @@ export function DayAvailabilityModal({
         dateOverrides: nextOverrides,
         preferences,
         todayKey,
+        knownRange,
       });
       await onSubmit({
         dates: targetDates,

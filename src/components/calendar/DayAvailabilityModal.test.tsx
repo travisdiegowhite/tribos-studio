@@ -103,4 +103,41 @@ describe('DayAvailabilityModal', () => {
       status: 'available',
     });
   });
+
+  it('keeps what the athlete typed when the calendar re-renders', () => {
+    // TrainingCalendar builds currentAvailability afresh on every render. The
+    // form used to reset on each one, wiping the reason and note mid-entry.
+    const baseProps = {
+      opened: true,
+      dateKey: '2026-12-17',
+      todayKey: '2026-12-16',
+      weeklyAvailability: ALL_AVAILABLE,
+      dateOverrides: new Map<string, DateOverride>(),
+      entries: [],
+      onClose: vi.fn(),
+      onSubmit: vi.fn(),
+    };
+    const availability = () => ({
+      date: '2026-12-17',
+      status: 'available' as const,
+      isOverride: false,
+      weeklyStatus: 'available' as const,
+      maxDurationMinutes: null,
+      notes: null,
+    });
+    const { rerender } = render(
+      <MantineProvider>
+        <DayAvailabilityModal {...baseProps} currentAvailability={availability()} />
+      </MantineProvider>,
+    );
+    const note = screen.getByPlaceholderText(/late work meeting/i);
+    fireEvent.change(note, { target: { value: 'dentist at 4' } });
+
+    rerender(
+      <MantineProvider>
+        <DayAvailabilityModal {...baseProps} currentAvailability={availability()} />
+      </MantineProvider>,
+    );
+    expect(screen.getByPlaceholderText(/late work meeting/i)).toHaveValue('dentist at 4');
+  });
 });
