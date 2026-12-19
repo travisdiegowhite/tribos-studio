@@ -26,7 +26,7 @@
 import { useRef, type ReactNode } from 'react';
 import { Box, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { X } from '@phosphor-icons/react';
-import { RB2, RB2_FONT } from './brand';
+import { RB2, RB2_FONT, RB2_ROLE } from './brand';
 
 export interface RailItem {
   id: string;
@@ -128,8 +128,8 @@ export function ControlRail({
         style={{
           width: railWidth,
           flexShrink: 0,
-          backgroundColor: RB2.bgSecondary,
-          borderRight: `1px solid ${RB2.border}`,
+          backgroundColor: RB2.bgBase,
+          borderRight: RB2_ROLE.rule,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'stretch',
@@ -163,9 +163,11 @@ export function ControlRail({
                 justifyContent: 'center',
                 gap: 3,
                 borderRadius: 0,
-                borderLeft: `3px solid ${isActive ? RB2.teal : 'transparent'}`,
-                backgroundColor: isActive ? RB2.cardBg : 'transparent',
-                color: disabled ? RB2.textDisabled : isActive ? RB2.teal : RB2.textSecondary,
+                // The open item is a filled accent block, like the active
+                // tab in the app header.
+                borderLeft: `3px solid ${isActive ? RB2_ROLE.accent : 'transparent'}`,
+                backgroundColor: isActive ? RB2_ROLE.accent : 'transparent',
+                color: disabled ? RB2.textDisabled : isActive ? RB2_ROLE.onAccent : RB2.textPrimary,
                 cursor: disabled ? 'not-allowed' : 'pointer',
               }}
             >
@@ -178,7 +180,7 @@ export function ControlRail({
                 style={{
                   fontFamily: RB2_FONT.body,
                   fontSize: 11,
-                  fontWeight: isActive ? 700 : 500,
+                  fontWeight: isActive ? 700 : 600,
                   lineHeight: 1.15,
                   textAlign: 'center',
                   color: 'inherit',
@@ -205,10 +207,9 @@ export function ControlRail({
             height: '100%',
             ...(floating ? { position: 'absolute', top: 0, left: railWidth } : null),
             backgroundColor: RB2.bgBase,
-            borderRight: `1px solid ${RB2.border}`,
+            borderRight: RB2_ROLE.rule,
             display: 'flex',
             flexDirection: 'column',
-            boxShadow: RB2.shadowOverlay,
           }}
         >
           <Box
@@ -338,7 +339,7 @@ function Badge({ count, corner = false }: { count: number; corner?: boolean }) {
         height: 14,
         padding: '0 3px',
         backgroundColor: RB2.teal,
-        color: 'var(--tribos-on-ink, #FFFFFF)',
+        color: RB2_ROLE.onInk,
         borderRadius: 0,
         fontFamily: RB2_FONT.mono,
         fontSize: 9,

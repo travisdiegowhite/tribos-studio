@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Text, UnstyledButton } from '@mantine/core';
 import { useViewportSize } from '@mantine/hooks';
 import { CaretDown, CaretUp, Path } from '@phosphor-icons/react';
-import { RB2, RB2_FONT } from './brand';
+import { RB2, RB2_FONT, RB2_ROLE } from './brand';
 import { ElevationPanel, profileGainM } from './ElevationPanel';
 import { ElevationSparkline } from './ElevationSparkline';
 import { convertDistance } from '../../../utils/units.jsx';
@@ -90,7 +90,7 @@ export function ElevationDock({
         ref={boxRef}
         data-testid="rb2-elevation-dock"
         data-collapsed
-        style={{ backgroundColor: RB2.cardBg, borderTop: `1px solid ${RB2.border}` }}
+        style={{ backgroundColor: RB2.cardBg, borderTop: RB2_ROLE.rule }}
       >
         <UnstyledButton
           data-testid="rb2-elevation-dock-toggle"
@@ -140,7 +140,7 @@ export function ElevationDock({
     <Box
       ref={boxRef}
       data-testid="rb2-elevation-dock"
-      style={{ backgroundColor: RB2.cardBg, borderTop: `1px solid ${RB2.border}` }}
+      style={{ backgroundColor: RB2.cardBg, borderTop: RB2_ROLE.rule }}
     >
       <Box style={{ padding: '8px 12px' }}>
         <ElevationPanel

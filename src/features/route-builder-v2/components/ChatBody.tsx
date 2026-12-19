@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Text, Textarea, UnstyledButton } from '@mantine/core';
 import { PaperPlaneRight } from '@phosphor-icons/react';
-import { RB2, RB2_FONT } from './brand';
+import { RB2, RB2_FONT, RB2_ROLE } from './brand';
 import { LimitsChecklist } from './LimitsChecklist';
 import { CoachMarkdown } from '../../../components/coach/CoachMarkdown';
 import { formatDistance, formatElevation } from '../../../utils/units';
@@ -187,7 +187,8 @@ export function ChatBody({
                       fontSize: 9,
                       letterSpacing: '0.08em',
                       textTransform: 'uppercase',
-                      color: RB2.textTertiary,
+                      fontWeight: 700,
+                      color: RB2.textPrimary,
                       marginBottom: 3,
                     }}
                   >
@@ -284,9 +285,9 @@ export function ChatBody({
                   minHeight: CHIP_MIN_PX,
                   display: 'inline-flex',
                   alignItems: 'center',
-                  backgroundColor: RB2.bgSecondary,
-                  color: RB2.textSecondary,
-                  border: `1px solid ${RB2.border}`,
+                  backgroundColor: RB2.cardBg,
+                  color: RB2.textPrimary,
+                  border: RB2_ROLE.edge,
                   borderRadius: 0,
                   fontFamily: RB2_FONT.mono,
                   fontSize: 10,
@@ -340,13 +341,15 @@ export function ChatBody({
             aria-label="Send message"
             style={{
               padding: 8,
-              backgroundColor: RB2.bgSecondary,
-              border: `1px solid ${RB2.border}`,
+              // Send is the chat's call to action: a magenta fill.
+              backgroundColor: RB2_ROLE.signal,
+              border: `1px solid ${RB2_ROLE.signal}`,
+              color: RB2_ROLE.onSignal,
               opacity: isProcessing ? 0.6 : 1,
               cursor: isProcessing ? 'not-allowed' : 'pointer',
             }}
           >
-            <PaperPlaneRight size={14} color={RB2.textTertiary} />
+            <PaperPlaneRight size={14} color="currentColor" />
           </UnstyledButton>
         </Box>
         {/* One row of chips: once there's a route the edit chips above say
@@ -560,9 +563,9 @@ function PlanModeToggle({ planAware, disabled, onChange }: PlanModeToggleProps) 
               minHeight: CHIP_MIN_PX,
               display: 'inline-flex',
               alignItems: 'center',
-              backgroundColor: active ? RB2.teal : RB2.bgSecondary,
-              color: active ? RB2.textInverse : RB2.textSecondary,
-              border: `1px solid ${active ? RB2.teal : RB2.border}`,
+              backgroundColor: active ? RB2.teal : RB2.cardBg,
+              color: active ? RB2.textInverse : RB2.textPrimary,
+              border: RB2_ROLE.edge,
               borderRadius: 0,
               fontFamily: RB2_FONT.mono,
               fontSize: 10,
@@ -610,7 +613,9 @@ function Bubble({ message, isProcessing, onRetry }: BubbleProps) {
           maxWidth: '80%',
           padding: '8px 12px',
           backgroundColor: isUser ? RB2.teal : RB2.cardBg,
-          border: isUser ? 'none' : `1px solid ${isError ? RB2.coral : RB2.border}`,
+          border: isUser ? 'none' : `1px solid ${isError ? RB2.coral : RB2_ROLE.ink}`,
+          // The coach's replies carry the coach's lime on their edge.
+          borderLeft: isUser ? 'none' : `5px solid ${isError ? RB2.coral : RB2_ROLE.highlight}`,
           color: isUser ? RB2.textInverse : RB2.textPrimary,
           borderRadius: 0,
         }}

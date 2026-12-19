@@ -576,6 +576,31 @@ public Mapillary client token) is set.
   started, so a re-render cancelled the measure for good and QUIET ROADS
   sat on "—". Read the geometry through a ref (see `useRouteStress`).
 
+**Colour, the edit bar and the empty map (2026-12-19).**
+`docs/rb2-colour-and-tools-2026-12.md`.
+
+- **Colour roles.** Use `RB2_ROLE` (`components/brand.ts`) for the chrome:
+  - ink rules between sections and ink edges on what sits over the map;
+  - ultramarine for where you are, magenta for the next action, lime for
+    the coach.
+  - Text on the builder's ink is a fixed white: its chrome stays light in
+    dark mode.
+- **The desktop bar has no ⋯ menu.** Its tools are a Shape ▾ menu and a
+  Start over button. Units are in Layers, and traffic colouring is only in
+  Layers. Phones keep ⋯. A new shape tool goes in the Shape menu, and the
+  phone ⋯.
+- **Start over offers Undo** for 8 s. Undo is `history.undo()` plus a
+  snapshot of what the history stack doesn't track (`CLEAR_RESTORE_KEYS`).
+  A field added to the store's `CLEARED_ROUTE` belongs in that list too.
+- **The empty map's hand note** leaves at the first waypoint, and
+  `FirstPointHint` covers one point. Both sit in the top bar's flow, not
+  absolutely over the map.
+- **Light is tuned in code** (`tuneLightBasemap`, at each `style.load`,
+  only on Mapbox Light). Markers carry a white ring, and ink chrome gets a
+  white edge on dark or satellite maps (`onDarkMap`).
+- **The gesture checks find the route by its magenta.** Keep magenta UI
+  outside the map canvas, or `findLine` will think it's the route.
+
 ### Race meetups (2026-12)
 
 `docs/race-meetups.md`. Migrations 145 (tables, RLS, functions) and 146

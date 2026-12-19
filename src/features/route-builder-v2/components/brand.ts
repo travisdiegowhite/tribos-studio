@@ -39,6 +39,35 @@ export const RB2 = {
   shadowOverlay: '0 4px 12px rgba(20, 20, 16, 0.12), 0 8px 24px rgba(20, 20, 16, 0.08)',
 } as const;
 
+/**
+ * Colour roles for the builder's chrome (2026-12, "Measured"). Each fill
+ * has one job, so a section reads at a glance:
+ *
+ * - `rule`: 2px ink lines between the rail, the map, the chat and the
+ *   elevation dock, and 1px ink edges on everything over the map (no
+ *   shadows — the design system's surfaces are flat).
+ * - `accent` (ultramarine): where you are — the open rail item.
+ * - `signal` (magenta): the next action — Save, Send, NEW ROUTE.
+ * - `highlight` (lime): the coach — the chat header and its replies.
+ *
+ * Fills read the site's CSS variables, and text on a fill comes from the
+ * matching `--tribos-on-*` variable. Ink is the exception: the builder's
+ * chrome is light in either colour scheme, so its ink doesn't flip, and the
+ * text on it can't either (`--tribos-on-ink` turns near-black in dark mode).
+ */
+export const RB2_ROLE = {
+  ink: '#0A0A14',
+  rule: '2px solid #0A0A14',
+  edge: '1px solid #0A0A14',
+  accent: 'var(--color-accent, #2B2BFF)',
+  onAccent: 'var(--tribos-on-accent, #FFFFFF)',
+  signal: 'var(--color-signal, #FF3DB8)',
+  onSignal: 'var(--tribos-on-signal, #0A0A14)',
+  highlight: 'var(--color-highlight, #B6F500)',
+  onHighlight: 'var(--tribos-on-highlight, #0A0A14)',
+  onInk: RB2.textInverse,
+} as const;
+
 export const RB2_FONT = {
   heading: "'Archivo', sans-serif",
   body: "'Archivo', sans-serif",

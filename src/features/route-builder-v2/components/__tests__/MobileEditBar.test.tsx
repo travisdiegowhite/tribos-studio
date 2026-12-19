@@ -101,7 +101,60 @@ describe('MobileEditBar', () => {
     expect(screen.getByTestId('rb2-more-traffic')).toBeInTheDocument();
     // No route → no clip item.
     expect(screen.queryByTestId('rb2-more-clip')).not.toBeInTheDocument();
+    expect(screen.getByTestId('rb2-more-clear')).toHaveTextContent('Start over');
     fireEvent.click(screen.getByTestId('rb2-more-clear'));
     expect(p.onClear).toHaveBeenCalled();
+  });
+
+  describe('desktop', () => {
+    it('has no ⋯ menu: Shape and Start over are on the bar, and the trailing slot follows', () => {
+      renderBar({ variant: 'desktop', trailing: <div data-testid="trailing-slot" /> });
+      expect(screen.queryByTestId('rb2-more-menu')).not.toBeInTheDocument();
+      expect(screen.getByTestId('rb2-shape-menu')).toHaveTextContent('Shape');
+      expect(screen.getByTestId('rb2-start-over')).toHaveTextContent('Start over');
+      expect(screen.getByTestId('trailing-slot')).toBeInTheDocument();
+    });
+
+    it('Start over clears in one click', () => {
+      const p = renderBar({ variant: 'desktop' });
+      fireEvent.click(screen.getByRole('button', { name: /start over/i }));
+      expect(p.onClear).toHaveBeenCalledTimes(1);
+    });
+
+    it('Start over is disabled with nothing on the map', () => {
+      const p = renderBar({ variant: 'desktop', canClear: false });
+      const button = screen.getByTestId('rb2-start-over');
+      expect(button).toBeDisabled();
+      fireEvent.click(button);
+      expect(p.onClear).not.toHaveBeenCalled();
+    });
+
+    it('the Shape menu holds reverse, back to start, out and back and clip', async () => {
+      const onToggleClipMode = vi.fn();
+      const p = renderBar({ variant: 'desktop', onToggleClipMode });
+      fireEvent.click(screen.getByTestId('rb2-shape-menu'));
+      fireEvent.click(await screen.findByTestId('rb2-shape-reverse'));
+      expect(p.onReverse).toHaveBeenCalled();
+
+      fireEvent.click(screen.getByTestId('rb2-shape-menu'));
+      expect(await screen.findByTestId('rb2-shape-close-loop')).toBeDisabled();
+      fireEvent.click(screen.getByTestId('rb2-shape-out-and-back'));
+      expect(p.onOutAndBack).toHaveBeenCalled();
+
+      fireEvent.click(screen.getByTestId('rb2-shape-menu'));
+      fireEvent.click(await screen.findByTestId('rb2-shape-clip'));
+      expect(onToggleClipMode).toHaveBeenCalled();
+    });
+
+    it('the Shape menu is off when no shape tool applies', () => {
+      renderBar({ variant: 'desktop', canReverse: false, canCloseLoop: false, canOutAndBack: false });
+      expect(screen.getByTestId('rb2-shape-menu')).toBeDisabled();
+    });
+
+    it('units and traffic colouring are not on the desktop bar (they live in Layers)', () => {
+      renderBar({ variant: 'desktop', onToggleStress: vi.fn() });
+      expect(screen.queryByTestId('rb2-more-units')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('rb2-more-traffic')).not.toBeInTheDocument();
+    });
   });
 });
