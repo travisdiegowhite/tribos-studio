@@ -684,8 +684,11 @@ out-of-the-city ride:
 - Use shift_direction with road_preference 'quiet' instead. You know the
   geography around the start coordinates — pick the compass direction that
   leads toward open country (farmland, foothills, plains) and say why.
-- The start point and target distance are kept, but the loop's shape will
+- The start point and current distance are kept, but the loop's shape will
   change substantially — tell the rider that before applying.
+- If the rider also names a distance ("make it 70 miles and more rural"), put
+  that distance on the shift_direction call itself as target_distance_km (in
+  km) so the relocated loop is built at that length.
 - You may chain a follow-up intent (surface_gravel, scenic) in the same turn
   for road character once the route is relocated.`);
 

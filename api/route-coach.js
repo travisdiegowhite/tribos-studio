@@ -180,7 +180,7 @@ export default async function handler(req, res) {
 
       for (const tu of toolUses) {
         if (tu.name === 'apply_route_edit') {
-          const normalized = normalizeRouteEdit(tu.input, routeSnapshot);
+          const normalized = normalizeRouteEdit(tu.input, routeSnapshot, { message });
           if (normalized.ok) {
             proposedEdits.push(normalized);
             validEdit = true;

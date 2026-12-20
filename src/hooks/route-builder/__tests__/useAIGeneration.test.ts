@@ -402,25 +402,30 @@ describe('hard limits', () => {
     expect(check.offLimits).toBe(false);
   });
 
-  it('offers nothing when no route meets the limits, then shows the closest on request', async () => {
+  it('shows the closest when no route meets the limits, then asks about it', async () => {
     mockGenerate.mockResolvedValue([routeOf(60), routeOf(43)]);
     const { result } = renderHook(() => useAIGeneration({ gateDeps: { fetchCorridorWays: busy } }));
     await act(async () => {
       await result.current.generate(ask);
     });
-    expect(result.current.suggestions).toEqual([]);
+    // Built and shown: the closest is the one suggestion, labelled off-limits.
+    expect(result.current.suggestions).toHaveLength(1);
+    expect(result.current.suggestions[0].stats.distance_km).toBe(43);
+    expect(result.current.limitMiss?.shown).toBe(true);
+    expect(result.current.limitMiss?.comfortLevel).toBe(2);
     expect(result.current.limitMiss?.closest.stats.distance_km).toBe(43);
     expect(result.current.limitMiss?.summary).toMatch(/Comfort 2/);
     expect(result.current.limitMiss?.comfortLoopEligible).toBe(true);
     act(() => {
-      result.current.showClosest();
-    });
-    expect(result.current.suggestions).toHaveLength(1);
-    expect(result.current.limitMiss).toBeNull();
-    act(() => {
       result.current.selectSuggestion(0);
     });
     expect((useRouteBuilderStore.getState().aiLimitCheck as { offLimits: boolean }).offLimits).toBe(true);
+    // "Keep this route" settles the ask and leaves the route.
+    act(() => {
+      result.current.dismissLimitMiss();
+    });
+    expect(result.current.limitMiss).toBeNull();
+    expect(result.current.suggestions).toHaveLength(1);
   });
 
   it('never offers a stand-in route', async () => {
@@ -431,6 +436,8 @@ describe('hard limits', () => {
     });
     expect(result.current.suggestions).toEqual([]);
     expect(result.current.limitMiss?.summary).toMatch(/stand-in/);
+    // Held back, so the card offers it rather than asking about it.
+    expect(result.current.limitMiss?.shown).toBe(false);
   });
 
   it('tries a non-AI comfort loop when nothing met the limits', async () => {
@@ -468,10 +475,14 @@ describe('hard limits', () => {
     await act(async () => {
       await result.current.generate(ask);
     });
+    let outcome: Awaited<ReturnType<typeof result.current.tryComfortLoop>> | null = null;
     await act(async () => {
-      await result.current.tryComfortLoop();
+      outcome = await result.current.tryComfortLoop();
     });
+    expect(outcome).toEqual({ ok: false });
     expect(result.current.comfortLoopStatus).toBe('none');
-    expect(result.current.suggestions).toEqual([]);
+    // The shown route stays on the map.
+    expect(result.current.suggestions).toHaveLength(1);
+    expect(result.current.suggestions[0].nonAi).toBeFalsy();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { submitChatMessage } from '../submitChatMessage';
+import { isAffirmativeReply, submitChatMessage } from '../submitChatMessage';
 
 function makeArgs(overrides: Partial<Parameters<typeof submitChatMessage>[0]> = {}) {
   const append = vi.fn();
@@ -631,5 +631,98 @@ describe('submitChatMessage — hard limits', () => {
 
   it('notes that the route met the limits', async () => {
     expect(await run({ ok: true, distance_km: 60, elevation_gain_m: 500, limits_checked: true })).toMatch(/It met your limits\./);
+  });
+});
+
+describe('submitChatMessage — a route that missed a limit is shown, then asked about', () => {
+  const shown = {
+    ok: true,
+    distance_km: 67.6,
+    elevation_gain_m: 400,
+    limits_missed: {
+      misses: ['42 mi (asked 50 mi)', 'Uses roads well above Comfort 1'],
+      comfort_level: 1,
+      comfort_fix: true,
+    },
+  };
+
+  it('reports the route on the map and offers to fit it to the comfort level', async () => {
+    const onGenerateFromPrompt = vi.fn().mockResolvedValue(shown);
+    const { args, append, persistTurn } = makeArgs({
+      input: 'I need a long 4 hour ride on rural quiet roads',
+      hasRoute: false,
+      isImperial: true,
+      onGenerateFromPrompt,
+    });
+    await submitChatMessage(args);
+    const last = append.mock.calls[append.mock.calls.length - 1][0];
+    expect(last.text).toMatch(/^Built you a 42\.0 mi route/);
+    expect(last.text).toContain("doesn't meet everything you asked for: 42 mi (asked 50 mi); uses roads well above Comfort 1.");
+    expect(last.text).toMatch(/Want me to fit it to Comfort 1\?$/);
+    expect(last.text).not.toMatch(/None of the routes/);
+    expect(last.actions).toEqual([
+      { id: 'comfort-fit', label: 'Fit to Comfort 1' },
+      { id: 'keep', label: 'Keep this route' },
+    ]);
+    expect(persistTurn).toHaveBeenCalledWith('I need a long 4 hour ride on rural quiet roads', last.text);
+  });
+
+  it('offers no chips when comfort was met or no comfort loop fits', async () => {
+    const onGenerateFromPrompt = vi.fn().mockResolvedValue({
+      ...shown,
+      limits_missed: { misses: ['42 mi (asked 50 mi)'], comfort_level: null, comfort_fix: false },
+    });
+    const { args, append } = makeArgs({ input: 'build me a 50 mile loop', hasRoute: false, onGenerateFromPrompt });
+    await submitChatMessage(args);
+    const last = append.mock.calls[append.mock.calls.length - 1][0];
+    expect(last.actions).toBeUndefined();
+    expect(last.text).toMatch(/Want me to tweak it\?$/);
+  });
+});
+
+describe('submitChatMessage — routes are rides unless the rider picked Run', () => {
+  it('a ride ask on Run switches to cycling and builds the ride instead of asking', async () => {
+    const onGenerateFromPrompt = vi.fn().mockResolvedValue({ ok: true, distance_km: 80, elevation_gain_m: 300 });
+    const { args, append, applyAIEditImpl } = makeArgs({
+      input: 'I need a long 4 hour ride on rural quiet roads',
+      hasRoute: true,
+      sport: 'running',
+      onGenerateFromPrompt,
+    });
+    await submitChatMessage(args);
+    expect(onGenerateFromPrompt).toHaveBeenCalledWith('I need a long 4 hour ride on rural quiet roads', { sport: 'cycling' });
+    expect(applyAIEditImpl).not.toHaveBeenCalled();
+    expect(append.mock.calls[append.mock.calls.length - 1][0].text).toMatch(/^Switched to a ride\. Built you a/);
+  });
+
+  it('a run edit on Run still goes to the coach', async () => {
+    const onGenerateFromPrompt = vi.fn();
+    const { args, applyAIEditImpl } = makeArgs({ input: 'make it flatter', sport: 'running', onGenerateFromPrompt });
+    applyAIEditImpl.mockResolvedValue({ ok: true, assistantText: 'ok', routeChanged: false });
+    await submitChatMessage(args);
+    expect(onGenerateFromPrompt).not.toHaveBeenCalled();
+    expect(applyAIEditImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('a ride ask on a ride with a route is still an edit', async () => {
+    const onGenerateFromPrompt = vi.fn();
+    const { args, applyAIEditImpl } = makeArgs({ input: 'a quieter ride please', sport: 'cycling', onGenerateFromPrompt });
+    applyAIEditImpl.mockResolvedValue({ ok: true, assistantText: 'ok', routeChanged: false });
+    await submitChatMessage(args);
+    expect(onGenerateFromPrompt).not.toHaveBeenCalled();
+  });
+});
+
+describe('isAffirmativeReply', () => {
+  it('takes a bare yes as answering the offer', () => {
+    for (const t of ['yes', 'Yes please', 'sure, go ahead', 'ok!', 'okay', 'do it', 'yep thanks', "let's do it"]) {
+      expect(isAffirmativeReply(t)).toBe(true);
+    }
+  });
+
+  it('treats a yes with a new ask as a new ask', () => {
+    for (const t of ['yes but make it 70 miles', 'no', 'make it longer', 'sure, and add gravel']) {
+      expect(isAffirmativeReply(t)).toBe(false);
+    }
   });
 });

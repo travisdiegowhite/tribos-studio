@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { ROUTE_EDIT_TOOLS, normalizeRouteEdit } from './routeEditTools.js';
+import {
+  ROUTE_EDIT_TOOLS,
+  normalizeRouteEdit,
+  correctUnconvertedMiles,
+  riderMileFigures,
+} from './routeEditTools.js';
 
 const SNAPSHOT = { stats: { distance_km: 28, elevation_gain_m: 320, duration_s: 3600 } };
 
@@ -234,3 +239,48 @@ describe('normalizeRouteEdit — add_waypoint', () => {
     }
   });
 });
+
+describe('normalizeRouteEdit — distances the rider gave in miles', () => {
+  const BOULDER = { stats: { distance_km: 65, elevation_gain_m: 270, duration_s: 9000 } };
+
+  it('finds mile figures, not minutes or km', () => {
+    expect(riderMileFigures('make it closer to 70 miles')).toEqual([70]);
+    expect(riderMileFigures('a 50mi loop, about 90 minutes')).toEqual([50]);
+    expect(riderMileFigures('80 km or 50 miles')).toEqual([50]);
+    expect(riderMileFigures('make it 40 km')).toEqual([]);
+  });
+
+  it('converts a mile figure passed as km (2026-12: "70 miles" built 40 mi)', () => {
+    const r = normalizeRouteEdit(
+      { intent: 'longer', target_distance_km: 70, reasoning: 'x' },
+      BOULDER,
+      { message: 'make it closer to 70 miles' },
+    );
+    expect(r.ok).toBe(true);
+    expect(r.editIntent.targetDistanceKm).toBe(112.7);
+    expect(r.editIntent.intent).toBe('longer');
+  });
+
+  it('leaves a converted target alone', () => {
+    expect(correctUnconvertedMiles(112.7, 'make it 70 miles')).toBe(112.7);
+    expect(correctUnconvertedMiles(70, 'make it 70 km')).toBe(70);
+    expect(correctUnconvertedMiles(70, undefined)).toBe(70);
+  });
+
+  it('lets shift_direction carry the new distance', () => {
+    const r = normalizeRouteEdit(
+      { intent: 'shift_direction', direction: 'east', road_preference: 'quiet', target_distance_km: 70, reasoning: 'x' },
+      BOULDER,
+      { message: 'more rural, and make it 70 miles' },
+    );
+    expect(r.ok).toBe(true);
+    expect(r.editIntent).toMatchObject({ intent: 'shift_direction', direction: 'east', targetDistanceKm: 112.7 });
+    expect(r.summary).toMatch(/~113 km/);
+  });
+
+  it('a shift without a distance keeps the current one', () => {
+    const r = normalizeRouteEdit({ intent: 'shift_direction', direction: 'east', reasoning: 'x' }, BOULDER);
+    expect(r.editIntent.targetDistanceKm).toBeUndefined();
+  });
+});
+

@@ -26,6 +26,7 @@ import {
   fetchElevationGain,
 } from '../../../utils/routeMutation';
 import { pushCheckpoint, popCheckpoint } from './editCheckpoints';
+import { formatDistance } from '../../../utils/units';
 import type { RouteCheckpoint } from './editCheckpoints';
 import type { EditResult } from './replicatedEditLogic';
 import type { ChatPhase } from './types';
@@ -196,6 +197,12 @@ export async function applyAIEditViaCoach(
     };
   }
 
+  // A distance the rider named travels with a relocation: shift_direction
+  // rebuilds the loop, so it is built at that length rather than at the old
+  // one and then stretched (2026-12: "more rural, 70 miles" came back at the
+  // old 40). A later shorter/longer is then usually already there.
+  const requestedKm = requestedTargetKm(edits);
+
   // Case 2: apply the edits in sequence — each one operates on the geometry
   // the previous produced, re-routing between, with one final write.
   // `restore_previous` is executed here (not in the geometry engine): it
@@ -234,6 +241,22 @@ export async function applyAIEditViaCoach(
       continue;
     }
 
+    const intent = edit.editIntent as { intent?: string; targetDistanceKm?: number };
+    // Already at the distance asked for (a relocation sized to it): done.
+    if (
+      (intentName === 'longer' || intentName === 'shorter') &&
+      typeof intent.targetDistanceKm === 'number' &&
+      geometryEditApplied &&
+      Math.abs(curDistance - intent.targetDistanceKm) / intent.targetDistanceKm <= TARGET_MISS_TOLERANCE
+    ) {
+      applied += 1;
+      continue;
+    }
+    const editIntent =
+      intentName === 'shift_direction' && intent.targetDistanceKm == null && requestedKm
+        ? { ...intent, targetDistanceKm: requestedKm }
+        : edit.editIntent;
+
     try {
       const editResult = (await applyRouteEdit({
         routeGeometry: { type: 'LineString', coordinates: curCoords },
@@ -244,7 +267,7 @@ export async function applyAIEditViaCoach(
           elevation_gain_m: curElevationM,
           duration_s: durationS,
         },
-        editIntent: edit.editIntent,
+        editIntent,
         mapboxToken: MAPBOX_TOKEN,
       })) as {
         success: boolean;
@@ -327,10 +350,9 @@ export async function applyAIEditViaCoach(
   // promise a number the roads wouldn't give ("shortened it to 40 km"). When
   // the delivered distance misses a distance the rider named, say so rather
   // than letting that claim stand next to a contradicting stat line.
-  const requestedKm = requestedTargetKm(edits);
   const shortfall =
     requestedKm && Math.abs(curDistance - requestedKm) / requestedKm > TARGET_MISS_TOLERANCE
-      ? ` The roads here wouldn't give exactly ${Math.round(requestedKm)} km — this is the closest it got.`
+      ? ` The roads here wouldn't give exactly ${formatDistance(requestedKm, isImperial, 0)} — this is the closest it got.`
       : '';
 
   return {

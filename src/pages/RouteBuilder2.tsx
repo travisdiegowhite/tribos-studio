@@ -87,6 +87,7 @@ import {
 import {
   useChatSession,
   submitChatMessage,
+  isAffirmativeReply,
   EXAMPLE_PHRASES,
   QUICK_EDIT_CHIPS,
   CHAT_HISTORY_WINDOW,
@@ -131,7 +132,7 @@ import {
 } from '../features/route-builder-v2/layers/MapillaryLayer';
 import { mapillaryEnabled } from '../utils/mapillary';
 import { useRoadInspector, type InspectSource } from '../hooks/route-builder/useRoadInspector';
-import type { AiLimitCheck } from '../hooks/route-builder/useAIGeneration';
+import { missedComfort, type AiLimitCheck } from '../hooks/route-builder/useAIGeneration';
 import { LimitsMissCard, LimitsResultCard } from '../features/route-builder-v2/components/LimitsCards';
 import { geometryKey } from '../utils/wayTags';
 import { MAP_INSET_ATTR } from '../utils/mapFitPadding';
@@ -168,7 +169,7 @@ import { calculatePersonalizedETA } from '../utils/personalizedETA';
 import { isCyclingActivity, isRunningActivity } from '../utils/sportType';
 import { isRunProfile, runFlatSpeedKmh } from '../utils/runProfiles';
 import { buildTargetAccuracy, describeTargetMiss, flatSpeedKmh } from '../utils/routeTargets.js';
-import { limitsFromChat, missSummary } from '../utils/routeLimits';
+import { limitsFromChat, ROUTE_LIMITS_COPY } from '../utils/routeLimits';
 import { gateCandidates } from '../utils/routeLimitGate';
 import RoadPreferencesCard from '../components/settings/RoadPreferencesCard.jsx';
 import BikeInfrastructureLegend from '../components/BikeInfrastructureLegend.jsx';
@@ -196,7 +197,7 @@ import {
   type ClipSelection,
 } from '../features/route-builder-v2/clip/detectClipSelection';
 import { ClipConfirmCard } from '../features/route-builder-v2/components';
-import type { GenerateOutcome, RouteOptionSummary } from '../features/route-builder-v2/chat';
+import type { ChatAction, GenerateOutcome, RouteOptionSummary } from '../features/route-builder-v2/chat';
 import { generateCuesFromWorkoutStructure } from '../utils/intervalCues.js';
 import {
   categoryToGoal,
@@ -1081,12 +1082,26 @@ export default function RouteBuilder2() {
   // The guest daily cap hit from the chat path (the form path has its own flag).
   const [chatGuestCap, setChatGuestCap] = useState(false);
   const handleGenerateFromPrompt = useCallback(
-    async (prompt: string): Promise<GenerateOutcome> => {
+    async (prompt: string, opts?: { sport?: 'cycling' | 'running' }): Promise<GenerateOutcome> => {
+      // The rider's start, read before any sport switch clears the route.
+      const before = useRouteBuilderStore.getState();
+      const placedStart = (before.waypoints?.[0]?.position ?? null) as [number, number] | null;
+      if (opts?.sport && opts.sport !== before.sport) {
+        // "A 4 hour ride" while the builder is on Run: switch back to a ride
+        // (clears the run route) and build it, rather than ask.
+        trackRb2('sport_changed', { from: before.sport, to: opts.sport, via: 'chat' });
+        before.setSport(opts.sport);
+        generation.clearSuggestions();
+      }
+      // Profile and sport as they are now, not as this render saw them.
+      const now = useRouteBuilderStore.getState();
+      const routeProfile = now.routeProfile as string;
+      const isRun = now.sport === 'running';
       try {
         const candidates = await generatePlannedRouteCandidates(prompt, {
           biasCoord: viewportCenter,
           userLocation: userLocation.coord ?? null,
-          placedStart: waypoints?.[0]?.position ?? null,
+          placedStart,
           weather: weather.weather ?? undefined,
           profile: routeProfile,
           runThresholdPaceSec,
@@ -1143,36 +1158,55 @@ export default function RouteBuilder2() {
         clearCheckpoints();
 
         if (passing.length === 0) {
-          chatCandidatesRef.current = [];
+          // None met every limit: build and show the closest anyway, then
+          // ask (the reply and the card offer to fit it to the rider's
+          // comfort level). Riders were overriding a comfort miss by hand
+          // just to see a route.
           const closest = gated[0].candidate.source;
           const targetKm = limits.distance_km ?? closest.requested.distance_km;
           const loopAsk = closest.snapshot.shape !== 'out_back' && closest.snapshot.shape !== 'point_to_point';
           // Same start the planner used: a placed start, else the rider, else the map.
-          const loopStart = (waypoints?.[0]?.position ?? userLocation.coord ?? viewportCenter ?? null) as
+          const loopStart = (placedStart ?? userLocation.coord ?? viewportCenter ?? null) as
             | [number, number]
             | null;
-          generation.reportLimitMiss(
-            closest.snapshot,
+          const loop =
             !isRun && loopAsk && loopStart
               ? {
-                  start: [loopStart[0], loopStart[1]],
+                  start: [loopStart[0], loopStart[1]] as [number, number],
                   targetDistance_km: targetKm,
                   level: comfortLevel,
-                  surface: routeProfile === 'gravel' || routeProfile === 'mountain' ? 'gravel' : 'road',
+                  surface: (routeProfile === 'gravel' || routeProfile === 'mountain' ? 'gravel' : 'road') as
+                    | 'gravel'
+                    | 'road',
                   limits,
                   durationMinutes: kmh > 0 ? (targetKm / kmh) * 60 : 0,
                   kmh,
                 }
-              : null,
-          );
-          trackRb2('ai_limits_none_met', { path: 'chat', candidates: gated.length });
+              : null;
+          generation.reportLimitMiss(closest.snapshot, loop, { shown: true, comfortLevel: limits.comfortLevel });
+          chatCandidatesRef.current = [closest];
+          setAiSuggestions([closest.snapshot]);
+          trackRb2('ai_limits_none_met', { path: 'chat', candidates: gated.length, shown: true });
+          const result = closest.snapshot.limits;
+          const comfortMissed = missedComfort(result);
           return {
-            ok: false,
-            reason: 'limits_none_met',
-            summary: closest.snapshot.limits ? missSummary(closest.snapshot.limits) : undefined,
+            ok: true,
+            distance_km: closest.snapshot.stats.distance_km,
+            elevation_gain_m: closest.snapshot.stats.elevation_gain_m,
+            name: closest.name,
+            familiarity_percent: closest.familiarity_percent,
+            gravel_actual_pct: closest.gravel_actual_pct,
+            gravel_target_pct: closest.gravel_target_pct,
+            limits_missed: {
+              misses: (result?.checks ?? []).filter((c) => !c.ok).map((c) => c.text),
+              comfort_level: comfortMissed ? limits.comfortLevel : null,
+              comfort_fix: comfortMissed && !!loop,
+            },
           };
         }
 
+        // A new route that meets the limits settles any earlier ask.
+        generation.clearSuggestions();
         chatCandidatesRef.current = passing;
         setAiSuggestions(passing.map((c) => c.snapshot));
         const candidatesShown = passing;
@@ -1222,12 +1256,9 @@ export default function RouteBuilder2() {
       accessToken,
       viewportCenter,
       userLocation.coord,
-      waypoints,
       weather.weather,
-      routeProfile,
       runThresholdPaceSec,
       setAiSuggestions,
-      isRun,
       comfortLevel,
       routeAvoid,
       isImperial,
@@ -1302,8 +1333,62 @@ export default function RouteBuilder2() {
     setChatUnread(unseen);
   }, [chat.messages, mobileTab, isMobile]);
 
+  // The coach's offer chips answer the same question as the limits card, so
+  // once that's settled (fit, kept, or a new generation) the chips go too.
+  const chatUpdateMessage = chat.updateMessage;
+  const chatMessages = chat.messages;
+  useEffect(() => {
+    if (generation.limitMiss) return;
+    for (const m of chatMessages) {
+      if (m.actions?.length) chatUpdateMessage(m.id, { actions: undefined });
+    }
+  }, [generation.limitMiss, chatMessages, chatUpdateMessage]);
+
+  // One-tap replies under a coach bubble (chat/types.ts ChatAction). After a
+  // route that missed the rider's comfort level is shown, the coach asks
+  // whether to fit it: 'comfort-fit' swaps in the non-AI comfort loop at
+  // their level, 'keep' keeps the route as it is. `userText` is what the
+  // rider typed when they answered in words ("yes") instead of tapping.
+  const handleChatAction = useCallback(
+    async (messageId: string, action: ChatAction, userText?: string) => {
+      chat.updateMessage(messageId, { actions: undefined });
+      trackRb2('chat_limits_action', { action: action.id, typed: !!userText });
+      if (action.id === 'keep') {
+        generation.dismissLimitMiss();
+        if (userText) chat.append({ role: 'user', text: userText });
+        return;
+      }
+      const asked = userText ?? action.label;
+      chat.append({ role: 'user', text: asked });
+      chat.setProcessing(true);
+      setChatPhase('generating');
+      try {
+        const outcome = await generation.tryComfortLoop();
+        chatCandidatesRef.current = [];
+        clearCheckpoints();
+        setPendingEditReview(null);
+        const reply = outcome.ok
+          ? `Here's a loop that fits — ${formatDistance(outcome.snapshot.stats.distance_km, isImperial)}, ${formatElevation(outcome.snapshot.stats.elevation_gain_m, isImperial)} climbing. Want me to tweak it?`
+          : ROUTE_LIMITS_COPY.comfortLoopNone;
+        chat.append({ role: 'assistant', text: reply });
+        await chat.persistTurn(asked, reply);
+      } finally {
+        chat.setProcessing(false);
+        setChatPhase(null);
+      }
+    },
+    [chat, generation, isImperial],
+  );
+
   const handleChatSubmit = useCallback(
     (text: string) => {
+      // A typed "yes" to the coach's offer is the same as tapping it.
+      const last = [...chat.messages].reverse().find((m) => m.role === 'assistant');
+      const offer = last?.actions?.[0];
+      if (offer && last && isAffirmativeReply(text)) {
+        void handleChatAction(last.id, offer, text.trim());
+        return;
+      }
       // Any new turn resolves the pending Keep/Revert as an implicit
       // Keep — the checkpoint is already on the stack, so "revert"
       // still walks back one step at a time.
@@ -1336,9 +1421,12 @@ export default function RouteBuilder2() {
         formPanelControl: formControl.current,
         persistTurn: chat.persistTurn,
         onGenerateFromPrompt: handleGenerateFromPrompt,
+        sport,
       });
     },
     [
+      sport,
+      handleChatAction,
       hasRouteForChat,
       routeIdFromUrl,
       isImperial,
@@ -2508,20 +2596,30 @@ export default function RouteBuilder2() {
     () => (geometryForLayers?.coordinates?.length ? geometryKey(geometryForLayers.coordinates) : ''),
     [geometryForLayers],
   );
+  // A route that missed a limit is shown, then asked about (LimitsMissCard
+  // `shown`). The ask belongs to that route: it goes once the route changes.
+  const limitMiss = generation.limitMiss;
+  const missAskVisible =
+    !!limitMiss?.closest.limits &&
+    (!limitMiss.shown || geometryKey(limitMiss.closest.geometry) === routeGeomKey);
   const limitsResultNode =
-    aiLimitCheck && aiLimitCheck.geomKey === routeGeomKey ? (
+    aiLimitCheck && aiLimitCheck.geomKey === routeGeomKey && !(missAskVisible && limitMiss?.shown) ? (
       <LimitsResultCard result={aiLimitCheck.result} offLimits={aiLimitCheck.offLimits} />
     ) : null;
-  const limitsMissNode = generation.limitMiss?.closest.limits ? (
-    <LimitsMissCard
-      closest={generation.limitMiss.closest.limits}
-      comfortLoopEligible={generation.limitMiss.comfortLoopEligible}
-      comfortLoopStatus={generation.comfortLoopStatus}
-      onShowClosest={generation.showClosest}
-      onTryComfortLoop={() => void generation.tryComfortLoop()}
-      onChangeLimits={() => formControl.current.expand()}
-    />
-  ) : null;
+  const limitsMissNode =
+    missAskVisible && limitMiss?.closest.limits ? (
+      <LimitsMissCard
+        closest={limitMiss.closest.limits}
+        comfortLoopEligible={limitMiss.comfortLoopEligible}
+        comfortLoopStatus={generation.comfortLoopStatus}
+        onShowClosest={generation.showClosest}
+        onTryComfortLoop={() => void generation.tryComfortLoop()}
+        onChangeLimits={() => formControl.current.expand()}
+        shown={limitMiss.shown}
+        comfortLevel={limitMiss.comfortLevel}
+        onKeep={generation.dismissLimitMiss}
+      />
+    ) : null;
 
   const loadingMessage = editing.isApplying ? 'Applying edit…' : 'Updating route…';
 
@@ -3054,6 +3152,7 @@ export default function RouteBuilder2() {
                 processingPhase={chatPhase}
                 quickActions={hasRouteForChat ? QUICK_EDIT_CHIPS : undefined}
                 onRetry={handleChatSubmit}
+                onAction={(id, action) => void handleChatAction(id, action)}
                 hydrated={chat.hydrated}
                 header={
                   <GenerateBar
@@ -3317,6 +3416,7 @@ export default function RouteBuilder2() {
           processingPhase={chatPhase}
           quickActions={hasRouteForChat ? QUICK_EDIT_CHIPS : undefined}
           onRetry={handleChatSubmit}
+          onAction={(id, action) => void handleChatAction(id, action)}
           hydrated={chat.hydrated}
         />
       ),

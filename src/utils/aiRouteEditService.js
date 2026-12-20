@@ -224,6 +224,7 @@ export async function applyRouteEdit(params) {
         return await applyShiftDirectionEdit(coords, routeProfile, routeStats, {
           direction: editIntent.direction,
           roadPreference: editIntent.roadPreference,
+          targetDistanceKm: editIntent.targetDistanceKm,
           isLoop,
         });
       case 'add_waypoint':
@@ -948,7 +949,7 @@ const DIRECTION_BEARINGS = {
   northwest: 315,
 };
 
-async function applyShiftDirectionEdit(coords, profile, stats, { direction, roadPreference, isLoop }) {
+async function applyShiftDirectionEdit(coords, profile, stats, { direction, roadPreference, targetDistanceKm, isLoop }) {
   const bearing = DIRECTION_BEARINGS[direction];
   if (bearing == null) {
     return { success: false, message: `I couldn't tell which way to shift — try "shift north", "shift west", etc.` };
@@ -956,7 +957,12 @@ async function applyShiftDirectionEdit(coords, profile, stats, { direction, road
 
   const start = coords[0];
   const end = coords[coords.length - 1];
-  const totalDist = (stats?.distance_km ?? stats?.distance) || estimateDistanceKm(coords);
+  // A loop is rebuilt from scratch, so it can be sized to a distance the
+  // rider named in the same ask ("more rural, and 70 miles"); otherwise it
+  // keeps the current length. A point-to-point keeps its fixed ends.
+  const currentDist = (stats?.distance_km ?? stats?.distance) || estimateDistanceKm(coords);
+  const target = Number(targetDistanceKm);
+  const totalDist = isLoop && Number.isFinite(target) && target > 0 ? target : currentDist;
   const wantQuiet = roadPreference === 'quiet';
 
   // Quiet mode ("more rural / less traffic"): bias the rebuilt route onto
@@ -996,12 +1002,16 @@ async function applyShiftDirectionEdit(coords, profile, stats, { direction, road
   // Loops: project a fresh lobe out toward the bearing and route a new loop
   // through it — this RELOCATES the body of the ride while keeping the start.
   // The lobe radius starts at totalDist/4 (≈ the radius of a loop of that
-  // length) and is rescaled once against the measured result so the rebuilt
-  // loop lands near the original distance.
+  // length) and is rescaled against the measured result so the rebuilt loop
+  // lands near the original distance. A distance the rider named is held
+  // tighter (±10%, one more try) than "keep about the same" (±20%).
+  const sizedToAsk = totalDist !== currentDist;
+  const attempts = sizedToAsk ? 3 : 2;
+  const closeEnough = sizedToAsk ? 0.1 : 0.2;
   let radiusKm = totalDist / 4;
   let best = null;
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const waypoints = [
       start,
       projectPoint(start, bearing - 30, radiusKm),
@@ -1016,8 +1026,8 @@ async function applyShiftDirectionEdit(coords, profile, stats, { direction, road
         if (!best || Math.abs(measuredKm - totalDist) < Math.abs(best.measuredKm - totalDist)) {
           best = { route, measuredKm };
         }
-        if (measuredKm > 0 && Math.abs(measuredKm - totalDist) / totalDist <= 0.2) break;
-        if (attempt === 0 && measuredKm > 0) {
+        if (measuredKm > 0 && Math.abs(measuredKm - totalDist) / totalDist <= closeEnough) break;
+        if (attempt < attempts - 1 && measuredKm > 0) {
           radiusKm = Math.min(
             Math.max(radiusKm * (totalDist / measuredKm), radiusKm * 0.4),
             radiusKm * 2.5,

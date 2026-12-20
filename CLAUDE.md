@@ -400,6 +400,17 @@ ride-history patterns for a run, and run speed comes from threshold pace
 `routes.sport` (migration 135, written through `api/utils/optionalColumn.js`)
 and the run profile in `surface_type`.
 
+**Routes are rides unless the rider picks Run (2026-12).** Run mode lasts for
+the browser tab it was chosen in (`RUN_SESSION_KEY` in sessionStorage, set by
+`setSport` / `setRouteProfile`). A new visit rehydrates as a ride and drops an
+unsaved run route left in localStorage; the server draft restores only into
+the builder's current sport (`useDraftAutosave`), since a run draft used to
+flip every fresh visit to Run. Saved runs still reopen as runs, and
+`?sport=running` or an attached run workout still pick Run. In the chat, a
+ride ask ("4 hour ride", "bike") while on Run switches to cycling and builds
+it (`RIDE_ASK_PATTERN` in `submitChatMessage.ts`) rather than the coach asking
+which sport.
+
 The `route_builder_v2_enabled` column is kept in the DB (and in
 `src/types/database.ts`, since it still exists) under the "wait and watch" policy
 — **do not add new readers/writers and do not drop it without explicit approval.**
@@ -502,11 +513,26 @@ within ±10%, climbing ("about N" ±25% or ±100 m, "under", "at least",
 check (20 s), or more than 20% of the route matched to no mapped road fails
 comfort; an unmeasured surface fails a gravel limit. Tier-3 and mock
 stand-in routes never pass. Both AI paths (`useAIGeneration` for the form,
-`handleGenerateFromPrompt` for chat) offer only passing routes; when none
-pass, `limitMiss` drives the "none met" card (show closest, labelled; or the
-non-AI comfort loop via `planLandingRoute`). Don't add a path that shows an
-AI route without going through the gate. The rider's own climbing words win
-over Claude's (`parseClimbAsk`).
+`handleGenerateFromPrompt` for chat) offer the passing routes. **When none
+pass, the closest is built and shown anyway, then asked about (2026-12)**:
+riders kept overriding a comfort miss by hand just to see a route. It's
+labelled as not meeting the limits, and `limitMiss` (`shown: true`) drives
+the ask card (`LimitsMissCard` `shown`) and, in the chat, a reply naming the
+misses with "Fit to Comfort N" / "Keep this route" chips (`ChatAction`; a
+typed "yes" counts, `isAffirmativeReply`). "Fit" swaps in the non-AI comfort
+loop (`tryComfortLoop` → `planLandingRoute`), validated at the rider's level.
+Only a stand-in route is still held back behind "Show closest anyway". Don't
+add a path that shows an AI route without going through the gate: a shown
+miss is always labelled. The rider's own climbing words win over Claude's
+(`parseClimbAsk`).
+
+**Coach distance edits (2026-12).** `shift_direction` takes
+`target_distance_km`, so "more rural, and 70 miles" rebuilds the loop at that
+length; a following longer/shorter already within 10% is skipped, and the
+client folds a distance named in the same batch into the shift. The tool is
+km-only, so `correctUnconvertedMiles` (`api/utils/routeEditTools.js`) catches
+a figure the rider gave in miles and Claude passed unconverted ("70 miles" had
+built a 40 mi loop).
 
 **Multi-day split (Phase 3, 2026-11).** `src/utils/stagePlanner.ts` is the
 model: "N days" means equal effort (km + climbing ÷ 100 m); km, climbing and

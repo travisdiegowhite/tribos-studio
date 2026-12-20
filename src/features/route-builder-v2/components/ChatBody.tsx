@@ -18,7 +18,7 @@ import { trackRb2 } from '../telemetry/trackRb2';
 
 /** Chips are at least this tall (desktop audit Phase 3: they were 23 px). */
 export const CHIP_MIN_PX = 28;
-import type { ChatMessage, ChatPhase, RouteOptionSummary } from '../chat/types';
+import type { ChatAction, ChatMessage, ChatPhase, RouteOptionSummary } from '../chat/types';
 
 export interface ChatBodyProps {
   fillHeight?: boolean;
@@ -49,6 +49,8 @@ export interface ChatBodyProps {
   quickActions?: readonly { id: string; label: string; phrase: string }[];
   /** Resubmit an error bubble's retryText without retyping. */
   onRetry?: (text: string) => void;
+  /** A one-tap reply under a coach bubble (e.g. "Fit to Comfort 2"). */
+  onAction?: (messageId: string, action: ChatAction) => void;
   /** False while the persisted thread is loading; shows a placeholder. */
   hydrated?: boolean;
   /**
@@ -81,6 +83,7 @@ export function ChatBody({
   processingPhase = null,
   quickActions,
   onRetry,
+  onAction,
   hydrated = true,
   compact = false,
 }: ChatBodyProps) {
@@ -200,6 +203,13 @@ export function ChatBody({
                 isProcessing={isProcessing}
                 onRetry={onRetry}
               />
+              {m.role === 'assistant' && (m.actions?.length ?? 0) > 0 && onAction && (
+                <ActionChips
+                  actions={m.actions as ChatAction[]}
+                  disabled={isProcessing}
+                  onPick={(action) => onAction(m.id, action)}
+                />
+              )}
               {m.kind === 'route-options' && (m.options?.length ?? 0) > 0 && (
                 <RouteOptionCards
                   options={m.options as RouteOptionSummary[]}
@@ -692,6 +702,56 @@ interface ExampleChipsProps {
   /** One sideways-scrolling row instead of wrapping (phone sheet). */
   singleRow?: boolean;
   'data-testid'?: string;
+}
+
+/**
+ * One-tap replies under a coach bubble. The first is the coach's offer (ink
+ * fill); the rest are outlined. The page clears them once one is picked.
+ */
+function ActionChips({
+  actions,
+  onPick,
+  disabled,
+}: {
+  actions: ChatAction[];
+  onPick: (action: ChatAction) => void;
+  disabled: boolean;
+}) {
+  return (
+    <Box data-testid="rb2-chat-actions" style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      {actions.map((action, i) => (
+        <UnstyledButton
+          key={action.id}
+          data-testid={`rb2-chat-action-${action.id}`}
+          className="rb2-focusable"
+          aria-disabled={disabled}
+          onClick={() => {
+            if (disabled) return;
+            trackRb2('chat_action_clicked', { action: action.id });
+            onPick(action);
+          }}
+          style={{
+            padding: '2px 10px',
+            minHeight: CHIP_MIN_PX,
+            display: 'inline-flex',
+            alignItems: 'center',
+            backgroundColor: i === 0 ? RB2_ROLE.ink : 'transparent',
+            color: i === 0 ? RB2_ROLE.onInk : RB2.textPrimary,
+            border: RB2_ROLE.edge,
+            borderRadius: 0,
+            fontFamily: RB2_FONT.mono,
+            fontSize: 11,
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+            cursor: disabled ? 'default' : 'pointer',
+            opacity: disabled ? 0.6 : 1,
+          }}
+        >
+          {action.label}
+        </UnstyledButton>
+      ))}
+    </Box>
+  );
 }
 
 function ExampleChips({ items, onPick, disabled, prominent = false, singleRow = false, ...rest }: ExampleChipsProps) {

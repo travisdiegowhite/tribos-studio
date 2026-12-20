@@ -299,3 +299,66 @@ describe('applyAIEditViaCoach — multi-edit sequences', () => {
     expect(applyRouteEdit.mock.calls[0][0].routeStats.elevation_gain_m).toBe(800);
   });
 });
+
+describe('applyAIEditViaCoach — a named distance with a relocation', () => {
+  // computeDistanceKm is mocked as 10 km per coordinate.
+  const coordsOfKm = (km: number) =>
+    Array.from({ length: km / 10 }, (_, i) => [-105.27 + i * 0.01, 40.01] as Coordinate);
+
+  it('builds the relocated loop at the asked distance, then skips a longer that is already there', async () => {
+    mockFetchResponse({
+      message: 'Shifting east and stretching to 70 miles.',
+      proposedEdits: [
+        { editIntent: { intent: 'shift_direction', direction: 'east', roadPreference: 'quiet' } },
+        { editIntent: { intent: 'longer', targetDistanceKm: 112.7, distanceModifier: 82.7 } },
+      ],
+    });
+    applyRouteEdit.mockResolvedValueOnce({
+      success: true,
+      editedRoute: { coordinates: coordsOfKm(110) },
+      comparison: { elevationDelta: 100 },
+    });
+
+    const res = await applyAIEditViaCoach('make it closer to 70 miles', [], 'route-1', true, true);
+
+    expect(applyRouteEdit).toHaveBeenCalledTimes(1);
+    expect(applyRouteEdit.mock.calls[0][0].editIntent).toMatchObject({
+      intent: 'shift_direction',
+      targetDistanceKm: 112.7,
+    });
+    expect(res.ok && res.distance_km).toBe(110);
+    expect(res.partialApplied).toBe(false);
+    expect(res.ok && res.assistantText).not.toMatch(/wouldn't give/);
+  });
+
+  it('still runs the longer when the relocation came up short', async () => {
+    mockFetchResponse({
+      message: 'ok',
+      proposedEdits: [
+        { editIntent: { intent: 'shift_direction', direction: 'east' } },
+        { editIntent: { intent: 'longer', targetDistanceKm: 112.7 } },
+      ],
+    });
+    applyRouteEdit
+      .mockResolvedValueOnce({ success: true, editedRoute: { coordinates: coordsOfKm(70) }, comparison: {} })
+      .mockResolvedValueOnce({ success: true, editedRoute: { coordinates: coordsOfKm(110) }, comparison: {} });
+
+    const res = await applyAIEditViaCoach('make it 70 miles', [], 'route-1', true, true);
+
+    expect(applyRouteEdit).toHaveBeenCalledTimes(2);
+    expect(res.ok && res.distance_km).toBe(110);
+  });
+
+  it('names a missed distance in the rider’s units', async () => {
+    mockFetchResponse({
+      message: 'Stretching it.',
+      proposedEdits: [{ editIntent: { intent: 'longer', targetDistanceKm: 112.7 } }],
+    });
+    applyRouteEdit.mockResolvedValueOnce({ success: true, editedRoute: { coordinates: coordsOfKm(60) }, comparison: {} });
+
+    const res = await applyAIEditViaCoach('make it 70 miles', [], 'route-1', true, true);
+
+    expect(res.ok && res.assistantText).toMatch(/wouldn't give exactly 70 mi/);
+  });
+});
+
