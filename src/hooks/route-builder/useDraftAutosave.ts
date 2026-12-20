@@ -21,7 +21,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useRouteBuilderStore } from '../../stores/routeBuilderStore';
 import * as routesService from '../../utils/routesService';
 import { trackRb2 } from '../../features/route-builder-v2/telemetry/trackRb2';
-import { profileFromSavedRoute } from '../../utils/runProfiles';
+import { profileFromSavedRoute, sportOfSavedRoute } from '../../utils/runProfiles';
 import { generatedByForOrigin } from './routeOrigin';
 
 const AUTOSAVE_DEBOUNCE_MS = 15_000;
@@ -108,6 +108,11 @@ export function useDraftAutosave(hasUnsavedChanges: boolean): UseDraftAutosaveRe
       const draft = await getDraftSvc();
       const draftCoords = (draft?.geometry as { coordinates?: unknown[] } | null)?.coordinates;
       if (!draft || !Array.isArray(draftCoords) || draftCoords.length < 2) return false;
+      // The builder opens as a ride unless the rider picked Run in this tab
+      // (routeBuilderStore RUN_SESSION_KEY). A draft from the other sport
+      // stays on the server rather than switching the builder's sport: a
+      // run draft used to flip every fresh visit into run mode.
+      if (sportOfSavedRoute(draft) !== (useRouteBuilderStore.getState().sport ?? 'cycling')) return false;
       setRouteFromStore({
         geometry: draft.geometry,
         name: draft.name,
@@ -123,7 +128,8 @@ export function useDraftAutosave(hasUnsavedChanges: boolean): UseDraftAutosaveRe
         source: 'draft',
         origin: draft.generated_by === 'ai' ? 'ai' : null,
       });
-      // A run draft reopens as a run, not under whatever sport was last used.
+      // Same sport, so this only picks the draft's own profile (gravel,
+      // trail run, …).
       const profile = profileFromSavedRoute(draft);
       if (profile) useRouteBuilderStore.getState().setRouteProfile(profile);
       trackRb2('draft_restored', {});

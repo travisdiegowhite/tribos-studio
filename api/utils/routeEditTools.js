@@ -51,7 +51,9 @@ export const ROUTE_EDIT_TOOLS = [
             'different area.\n' +
             '- shift_direction: RELOCATES the body of the route toward a ' +
             'compass direction while keeping the start point and roughly ' +
-            'the same distance — the ONLY intent that can move a route out ' +
+            'the same distance (or target_distance_km when set — set it ' +
+            'whenever the rider also named a new distance) — the ONLY ' +
+            'intent that can move a route out ' +
             'of its current area. For "more rural", "get out of the city", ' +
             '"quieter area", or "less suburban" requests: pick the ' +
             'direction that leads toward open country using your knowledge ' +
@@ -69,9 +71,10 @@ export const ROUTE_EDIT_TOOLS = [
         target_distance_km: {
           type: 'number',
           description:
-            'For shorter/longer: the new TOTAL target distance in km ' +
-            '(not the delta). The server converts it to a delta against ' +
-            'the current route distance.',
+            'For shorter/longer, and for shift_direction when the rider ' +
+            'also asked for a new distance: the new TOTAL target distance ' +
+            'in KILOMETERS (not the delta). Convert miles first: 70 mi is ' +
+            '112.7 km, not 70.',
         },
         elevation_delta_m: {
           type: 'number',
@@ -179,16 +182,53 @@ const SIMPLE_SUMMARY = {
   restore_previous: 'Restore the previous version of the route',
 };
 
+const KM_PER_MI = 1.609344;
+
+/**
+ * Distances the rider gave in miles ("70 miles", "50mi"), unless they gave
+ * the same number in km too.
+ *
+ * @param {string} message
+ * @returns {number[]}
+ */
+export function riderMileFigures(message) {
+  if (typeof message !== 'string' || !message) return [];
+  const text = message.toLowerCase().replace(/,(?=\d{3})/g, '');
+  const miles = [...text.matchAll(/(\d+(?:\.\d+)?)\s*-?\s*(?:mi|mile|miles)\b/g)].map((m) => Number(m[1]));
+  const km = new Set(
+    [...text.matchAll(/(\d+(?:\.\d+)?)\s*-?\s*(?:km|k|kms|kilometers?|kilometres?)\b/g)].map((m) => Number(m[1])),
+  );
+  return miles.filter((n) => Number.isFinite(n) && n > 0 && !km.has(n));
+}
+
+/**
+ * The tool takes km. When the rider said "70 miles" and the call carries
+ * target_distance_km: 70, the miles were never converted (2026-12: "make it
+ * closer to 70 miles" built 40 mi). Convert it here rather than build the
+ * wrong ride.
+ *
+ * @param {number} targetKm
+ * @param {string} [message]
+ * @returns {number}
+ */
+export function correctUnconvertedMiles(targetKm, message) {
+  if (!Number.isFinite(targetKm) || targetKm <= 0) return targetKm;
+  const hit = riderMileFigures(message).find((mi) => Math.abs(mi - targetKm) <= 0.5);
+  return hit != null ? hit * KM_PER_MI : targetKm;
+}
+
 /**
  * Validate and normalize an apply_route_edit tool call into an editIntent
  * the client can pass to v1's applyRouteEdit.
  *
  * @param {object} input - The tool_use input from Claude.
  * @param {object} routeSnapshot - { stats: { distance_km, ... }, ... }
+ * @param {{ message?: string }} [context] - The rider's message, used to
+ *   catch a mile figure passed as km.
  * @returns {{ ok: true, intent: string, editIntent: object, reasoning: string, summary: string }
  *          | { ok: false, reason: string }}
  */
-export function normalizeRouteEdit(input, routeSnapshot) {
+export function normalizeRouteEdit(input, routeSnapshot, context = {}) {
   if (!input || typeof input !== 'object') {
     return { ok: false, reason: 'missing tool input' };
   }
@@ -210,6 +250,7 @@ export function normalizeRouteEdit(input, routeSnapshot) {
   }
 
   const reasoning = typeof input.reasoning === 'string' ? input.reasoning : '';
+  const targetKmIn = correctUnconvertedMiles(Number(input.target_distance_km), context?.message);
 
   switch (intent) {
     case 'flatten':
@@ -232,9 +273,8 @@ export function normalizeRouteEdit(input, routeSnapshot) {
             : `Re-route to add ~${editIntent.elevationDeltaM} m of climbing`;
       }
 
-      const targetKm = Number(input.target_distance_km);
-      if (Number.isFinite(targetKm) && targetKm > 0) {
-        editIntent.targetDistanceKm = Number(targetKm.toFixed(1));
+      if (Number.isFinite(targetKmIn) && targetKmIn > 0) {
+        editIntent.targetDistanceKm = Number(targetKmIn.toFixed(1));
       }
 
       return { ok: true, intent, editIntent, reasoning, summary };
@@ -270,6 +310,13 @@ export function normalizeRouteEdit(input, routeSnapshot) {
       if (input.road_preference === 'quiet') {
         editIntent.roadPreference = 'quiet';
         summary = `Shift the route toward the ${direction} on quieter roads`;
+      }
+      // A relocation rebuilds the loop, so it can be built at the new
+      // distance outright; a separate longer/shorter after it often
+      // couldn't stretch the rebuilt loop far enough.
+      if (Number.isFinite(targetKmIn) && targetKmIn > 0) {
+        editIntent.targetDistanceKm = Number(targetKmIn.toFixed(1));
+        summary += ` at ~${targetKmIn.toFixed(0)} km`;
       }
       return { ok: true, intent, editIntent, reasoning, summary };
     }
@@ -307,7 +354,7 @@ export function normalizeRouteEdit(input, routeSnapshot) {
     case 'shorter':
     case 'longer': {
       const currentKm = Number(routeSnapshot?.stats?.distance_km);
-      const targetKm = Number(input.target_distance_km);
+      const targetKm = targetKmIn;
       let resolvedIntent = intent;
       const editIntent = { intent: resolvedIntent };
       let summary = `Make the route ${resolvedIntent}`;

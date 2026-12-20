@@ -319,4 +319,17 @@ export const ROUTE_LIMITS_COPY = {
   tryComfortLoop: 'Try a comfort loop instead',
   changeLimits: 'Change limits',
   comfortLoopNone: 'A comfort loop didn’t fit these limits either. Try a shorter distance or a higher comfort level.',
+  /** The closest route is on the map and missed a limit (2026-12: show, then ask). */
+  shownMiss: 'This route doesn’t meet all your limits.',
+  keepRoute: 'Keep this route',
 } as const;
+
+/** "Fit to Comfort 2": the button that swaps in a non-AI comfort loop. */
+export function fitToComfortLabel(level: number): string {
+  return `Fit to Comfort ${level}`;
+}
+
+/** The question asked after a route that missed the rider's comfort level is shown. */
+export function comfortAsk(level: number): string {
+  return `Want me to fit it to Comfort ${level}?`;
+}

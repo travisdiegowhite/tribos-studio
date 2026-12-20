@@ -10,10 +10,11 @@
  * and opens the form panel. Everything else goes through the endpoint.
  */
 import { applyAIEditViaCoach } from './applyAIEditViaCoach';
-import type { ChatMessage, ChatPhase, RouteOptionSummary } from './types';
+import type { ChatAction, ChatMessage, ChatPhase, RouteOptionSummary } from './types';
 import type { RouteCheckpoint } from './editCheckpoints';
 import { trackRb2 } from '../telemetry/trackRb2';
 import { formatDistance, formatElevation } from '../../../utils/units';
+import { ROUTE_LIMITS_COPY, comfortAsk, fitToComfortLabel } from '../../../utils/routeLimits';
 
 export interface FormPanelControl {
   expand: () => void;
@@ -51,6 +52,19 @@ export type GenerateOutcome =
       options?: RouteOptionSummary[];
       /** Every route shown met the rider's limits (routeLimits.ts). */
       limits_checked?: boolean;
+      /**
+       * No route met every limit, so the closest was built and shown anyway.
+       * The reply says what it missed and, for a comfort miss, asks whether
+       * to fit it to the rider's comfort level.
+       */
+      limits_missed?: {
+        /** The failed checks' lines, e.g. "42 mi (asked 50 mi)". */
+        misses: string[];
+        /** The rider's level when the route missed it; null otherwise. */
+        comfort_level: number | null;
+        /** A comfort loop can be tried for this ask ("Fit to Comfort N"). */
+        comfort_fix: boolean;
+      };
     }
   | {
       ok: false;
@@ -99,13 +113,42 @@ export interface SubmitChatMessageArgs {
   /**
    * Generate a fresh route from the prompt (RB1's NL builder, wired by the
    * page). When provided, build/create phrasing — or any prompt while no route
-   * exists — generates instead of just opening the form.
+   * exists — generates instead of just opening the form. `opts.sport` asks
+   * the page to switch the builder to that sport first.
    */
-  onGenerateFromPrompt?: (prompt: string) => Promise<GenerateOutcome>;
+  onGenerateFromPrompt?: (
+    prompt: string,
+    opts?: { sport?: 'cycling' | 'running' },
+  ) => Promise<GenerateOutcome>;
+  /** The builder's sport. A ride ask while it's on Run switches to cycling. */
+  sport?: 'cycling' | 'running';
 }
 
 const COLD_START_PATTERN =
   /\b(build|generate|make|create)\b[\s\S]*\b(ride|loop|route)\b/i;
+
+/**
+ * The rider is asking for a ride. Routes are rides unless the rider picked
+ * Run, so a ride ask while the builder is on Run switches it back and builds
+ * the ride, rather than the coach asking whether they meant a run.
+ */
+const RIDE_ASK_PATTERN = /\b(rides?|riding|bikes?|biking|cycling)\b/i;
+
+/**
+ * A bare yes to the coach's offer ("yes", "sure, go ahead", "ok please").
+ * Only a whole short reply counts: "yes but make it 70 miles" is a new ask.
+ */
+const AFFIRMATIVE_REPLY =
+  /^(?:yes|yeah|yep|yup|sure|ok(?:ay)?|please|do it|go (?:for it|ahead)|sounds good|let'?s do it|fit it)(?:[\s,!.]+(?:yes|please|thanks|thank you|do it|go ahead|sure))*[\s!.]*$/i;
+
+export function isAffirmativeReply(text: string): boolean {
+  return AFFIRMATIVE_REPLY.test(text.trim());
+}
+
+/** "Uses roads above Comfort 1" → "uses roads above Comfort 1", to sit mid-sentence. */
+function lowerFirst(text: string): string {
+  return text ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+}
 
 export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<void> {
   const {
@@ -124,6 +167,7 @@ export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<vo
     persistTurn,
     applyAIEditImpl = applyAIEditViaCoach,
     onGenerateFromPrompt,
+    sport = 'cycling',
   } = args;
 
   const fmtKm = (km: number) => formatDistance(km, isImperial);
@@ -136,14 +180,50 @@ export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<vo
   trackRb2('chat_message_submitted', { input_length: trimmed.length });
 
   // Generate a fresh route when the user asks to build/create one, or whenever
-  // there's no route yet (nothing to edit). Mirrors RB1's NL builder.
-  const wantsGenerate = COLD_START_PATTERN.test(trimmed) || !hasRoute;
+  // there's no route yet (nothing to edit). Mirrors RB1's NL builder. A ride
+  // asked for on Run is a new route too: the switch clears the run.
+  const switchToRide = sport === 'running' && RIDE_ASK_PATTERN.test(trimmed);
+  const wantsGenerate = switchToRide || COLD_START_PATTERN.test(trimmed) || !hasRoute;
   if (wantsGenerate && onGenerateFromPrompt) {
     setProcessing(true);
     onPhase?.('generating');
     try {
-      const result = await onGenerateFromPrompt(trimmed);
-      if (result.ok) {
+      const result = switchToRide
+        ? await onGenerateFromPrompt(trimmed, { sport: 'cycling' })
+        : await onGenerateFromPrompt(trimmed);
+      if (switchToRide) trackRb2('chat_sport_switched', { to: 'cycling' });
+      const switchedNote = switchToRide ? 'Switched to a ride. ' : '';
+      if (result.ok && result.limits_missed) {
+        // Built and shown, then asked: the closest route is on the map; say
+        // what it missed and offer to fit it to the rider's comfort level.
+        const lm = result.limits_missed;
+        const gravelNote =
+          typeof result.gravel_actual_pct === 'number' ? `, ~${result.gravel_actual_pct}% gravel` : '';
+        const misses = lm.misses.map(lowerFirst).join('; ');
+        const fit = lm.comfort_level != null && lm.comfort_fix;
+        const ask =
+          lm.comfort_level == null
+            ? ' Want me to tweak it?'
+            : fit
+              ? ` ${comfortAsk(lm.comfort_level)}`
+              : ' The comfort check under the map shows where.';
+        const assistantText = `${switchedNote}Built you a ${fmtKm(result.distance_km)} route — ${fmtM(result.elevation_gain_m)} climbing${gravelNote}. It doesn't meet everything you asked for: ${misses}.${ask}`;
+        const actions: ChatAction[] | undefined = fit
+          ? [
+              { id: 'comfort-fit', label: fitToComfortLabel(lm.comfort_level as number) },
+              { id: 'keep', label: ROUTE_LIMITS_COPY.keepRoute },
+            ]
+          : undefined;
+        append({ role: 'assistant', text: assistantText, ...(actions ? { actions } : {}) });
+        trackRb2('chat_route_generated', {
+          input_length: trimmed.length,
+          distance_km: result.distance_km,
+          elevation_gain_m: result.elevation_gain_m,
+          limits_missed: true,
+          comfort_missed: lm.comfort_level != null,
+        });
+        if (persistTurn) await persistTurn(trimmed, assistantText);
+      } else if (result.ok) {
         const familiarityNote =
           typeof result.familiarity_percent === 'number' && result.familiarity_percent > 0
             ? ` (${result.familiarity_percent}% on roads you've ridden)`
@@ -184,7 +264,7 @@ export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<vo
             ? ` heading ${result.options[0].direction_label.toLowerCase()}`
             : '';
           const appliedName = result.name ? ` '${result.name}'` : ' the best match';
-          const assistantText = `Planned ${result.options.length} routes${heading} — applied${appliedName} (${appliedStats})${familiarityNote}.${limitsNote} Tap a card to switch.${shortfallNote}`;
+          const assistantText = `${switchedNote}Planned ${result.options.length} routes${heading} — applied${appliedName} (${appliedStats})${familiarityNote}.${limitsNote} Tap a card to switch.${shortfallNote}`;
           append({
             role: 'assistant',
             text: assistantText,
@@ -212,8 +292,8 @@ export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<vo
           }
         } else {
           const assistantText = result.gravel_shortfall
-            ? `Built you a ${fmtKm(result.distance_km)} route — ${fmtM(result.elevation_gain_m)} climbing${gravelNote}${familiarityNote}.${shortfallNote}`
-            : `Built you a ${fmtKm(result.distance_km)} route — ${fmtM(result.elevation_gain_m)} climbing${gravelNote}${familiarityNote}.${limitsNote} Want me to tweak it?`;
+            ? `${switchedNote}Built you a ${fmtKm(result.distance_km)} route — ${fmtM(result.elevation_gain_m)} climbing${gravelNote}${familiarityNote}.${shortfallNote}`
+            : `${switchedNote}Built you a ${fmtKm(result.distance_km)} route — ${fmtM(result.elevation_gain_m)} climbing${gravelNote}${familiarityNote}.${limitsNote} Want me to tweak it?`;
           append({ role: 'assistant', text: assistantText });
           trackRb2('chat_route_generated', {
             input_length: trimmed.length,

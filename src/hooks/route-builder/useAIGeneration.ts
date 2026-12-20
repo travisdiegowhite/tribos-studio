@@ -8,10 +8,14 @@
  *
  * Hard limits (Phase 3 item 4): every route the generator returns is
  * measured against the rider's limits (routeLimits.ts, via the gate in
- * routeLimitGate.ts) before it is offered. Only routes that meet them become
- * suggestions. When none do, `limitMiss` says what missed and offers the
- * closest (`showClosest`, labelled as not meeting the limits) and, for a
- * loop, a non-AI comfort loop (`tryComfortLoop`, the landing's ladder).
+ * routeLimitGate.ts) before it is offered. Routes that meet them become
+ * suggestions. When none do, the closest is built and shown anyway,
+ * labelled as not meeting the limits, and `limitMiss` (with `shown: true`)
+ * asks the rider what to do about it: fit it to their comfort level with a
+ * non-AI comfort loop (`tryComfortLoop`, the landing's ladder), change the
+ * limits, or keep it (`dismissLimitMiss`). Riders kept overriding a comfort
+ * miss by hand to see any route at all (2026-12). Only a stand-in route
+ * (tier-3 or mock) is still held back, behind `showClosest`.
  */
 
 import { useCallback, useRef, useState } from 'react';
@@ -83,6 +87,28 @@ export interface LimitMiss {
   summary: string;
   /** A non-AI comfort loop can be tried (loop asks, rides, start known). */
   comfortLoopEligible: boolean;
+  /**
+   * The closest route is on the map already (built and shown, then asked
+   * about). False only for a stand-in route, which waits for `showClosest`.
+   */
+  shown: boolean;
+  /** The level the comfort check ran at; null for runs or no comfort limit. */
+  comfortLevel: ComfortLevel | null;
+}
+
+/** What `tryComfortLoop` found, for callers that report it (the chat). */
+export type ComfortLoopOutcome =
+  | { ok: true; snapshot: RouteSnapshot }
+  | { ok: false };
+
+/** True when the check missed the rider's comfort level (or couldn't check it). */
+export function missedComfort(result: LimitResult | null | undefined): boolean {
+  return !!result?.checks.some((c) => c.kind === 'comfort' && !c.ok);
+}
+
+/** A tier-3 or mock stand-in route: never shown without the rider asking. */
+function isStandInResult(result: LimitResult): boolean {
+  return result.checks.some((c) => c.kind === 'source' && !c.ok);
 }
 
 export interface ComfortLoopRequest {
@@ -187,10 +213,19 @@ export interface UseAIGenerationReturn {
   /** Apply the closest route anyway, labelled as not meeting the limits. */
   showClosest: () => void;
   /** Try a non-AI comfort loop (no Claude call) for the same ask. */
-  tryComfortLoop: () => Promise<void>;
+  tryComfortLoop: () => Promise<ComfortLoopOutcome>;
   comfortLoopStatus: 'idle' | 'running' | 'none';
-  /** The chat path's way into the same miss state (no route met the limits). */
-  reportLimitMiss: (closest: RouteSnapshot, loop: ComfortLoopRequest | null) => void;
+  /**
+   * The chat path's way into the same miss state. `shown`: the chat has put
+   * the closest route on the map (default true).
+   */
+  reportLimitMiss: (
+    closest: RouteSnapshot,
+    loop: ComfortLoopRequest | null,
+    opts?: { shown?: boolean; comfortLevel?: ComfortLevel | null },
+  ) => void;
+  /** "Keep this route": the rider is fine with the shown route as it is. */
+  dismissLimitMiss: () => void;
 }
 
 export interface UseAIGenerationOptions {
@@ -357,14 +392,19 @@ export function useAIGeneration(options: UseAIGenerationOptions = {}): UseAIGene
           };
         }
         if (passing.length === 0) {
-          setAiSuggestions([]);
+          // Build and show the closest, then ask: the card offers to fit it
+          // to the rider's comfort level. A stand-in route stays hidden.
           const closest = withLimits[0];
+          const shown = !isStandInResult(closest.limits);
+          setAiSuggestions(shown ? [closest] : []);
           setLimitMiss({
             closest,
             summary: missSummary(closest.limits),
             comfortLoopEligible: !!loopRequestRef.current,
+            shown,
+            comfortLevel: limits.comfortLevel,
           });
-          trackRb2('ai_limits_none_met', { path: 'form', candidates: gated.length });
+          trackRb2('ai_limits_none_met', { path: 'form', candidates: gated.length, shown });
         }
         const keep = count === 3 ? passing.slice(0, 3) : passing;
         if (keep.length > 0) setAiSuggestions(keep);
@@ -484,9 +524,9 @@ export function useAIGeneration(options: UseAIGenerationOptions = {}): UseAIGene
     trackRb2('ai_limits_show_closest', {});
   }, [limitMiss, setAiSuggestions]);
 
-  const tryComfortLoop = useCallback(async () => {
+  const tryComfortLoop = useCallback(async (): Promise<ComfortLoopOutcome> => {
     const req = loopRequestRef.current;
-    if (!req) return;
+    if (!req) return { ok: false };
     setComfortLoopStatus('running');
     try {
       const plan = await planLandingRoute({
@@ -529,25 +569,43 @@ export function useAIGeneration(options: UseAIGenerationOptions = {}): UseAIGene
       trackRb2('ai_limits_comfort_loop', { outcome: best ? 'ok' : plan.outcome });
       if (!best) {
         setComfortLoopStatus('none');
-        return;
+        return { ok: false };
       }
       setLimitMiss(null);
       setComfortLoopStatus('idle');
-      setAiSuggestions([{ ...best.candidate.source, limits: best.limits, nonAi: true }]);
+      const snapshot: RouteSnapshot = { ...best.candidate.source, limits: best.limits, nonAi: true };
+      setAiSuggestions([snapshot]);
+      return { ok: true, snapshot };
     } catch {
       setComfortLoopStatus('none');
       trackRb2('ai_limits_comfort_loop', { outcome: 'error' });
+      return { ok: false };
     }
   }, [setAiSuggestions]);
 
-  const reportLimitMiss = useCallback((closest: RouteSnapshot, loop: ComfortLoopRequest | null) => {
-    loopRequestRef.current = loop;
+  const reportLimitMiss = useCallback(
+    (
+      closest: RouteSnapshot,
+      loop: ComfortLoopRequest | null,
+      opts: { shown?: boolean; comfortLevel?: ComfortLevel | null } = {},
+    ) => {
+      loopRequestRef.current = loop;
+      setComfortLoopStatus('idle');
+      setLimitMiss({
+        closest,
+        summary: closest.limits ? missSummary(closest.limits) : '',
+        comfortLoopEligible: !!loop,
+        shown: opts.shown ?? true,
+        comfortLevel: opts.comfortLevel ?? loop?.level ?? null,
+      });
+    },
+    [],
+  );
+
+  const dismissLimitMiss = useCallback(() => {
+    setLimitMiss(null);
     setComfortLoopStatus('idle');
-    setLimitMiss({
-      closest,
-      summary: closest.limits ? missSummary(closest.limits) : '',
-      comfortLoopEligible: !!loop,
-    });
+    trackRb2('ai_limits_kept', {});
   }, []);
 
   const clearSuggestions = useCallback(() => {
@@ -571,5 +629,6 @@ export function useAIGeneration(options: UseAIGenerationOptions = {}): UseAIGene
     tryComfortLoop,
     comfortLoopStatus,
     reportLimitMiss,
+    dismissLimitMiss,
   };
 }

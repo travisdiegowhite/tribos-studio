@@ -13,6 +13,31 @@ import { isComfortLevel, comfortLevelFromTolerance, toleranceForComfortLevel } f
 
 const STORAGE_KEY = 'tribos-route-builder';
 
+// Run mode lasts for the browser tab it was chosen in. The builder always
+// opens as a ride; it becomes a run only when the rider picks Run (or
+// arrives for a run, or opens a saved run) in this tab. sessionStorage
+// survives a reload of the same tab, so a mid-build reload stays a run, but
+// a new visit starts on cycling again instead of the last sport used.
+export const RUN_SESSION_KEY = 'tribos-route-builder-run';
+
+function rememberRunChoice(isRun) {
+  try {
+    if (isRun) sessionStorage.setItem(RUN_SESSION_KEY, '1');
+    else sessionStorage.removeItem(RUN_SESSION_KEY);
+  } catch {
+    // Storage blocked (private mode): run mode just won't survive a reload.
+  }
+}
+
+/** True when the rider chose run mode in this tab. */
+export function runChosenThisSession() {
+  try {
+    return sessionStorage.getItem(RUN_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 // What clearRoute (and a sport switch) resets; settings are kept.
 const CLEARED_ROUTE = {
   routeGeometry: null,
@@ -211,11 +236,14 @@ export const useRouteBuilderStore = create(
         lastSaved: Date.now()
       }),
 
-      setRouteProfile: (profile) => set({
-        routeProfile: profile,
-        sport: sportOfProfile(profile),
-        lastSaved: Date.now()
-      }),
+      setRouteProfile: (profile) => {
+        rememberRunChoice(isRunProfile(profile));
+        set({
+          routeProfile: profile,
+          sport: sportOfProfile(profile),
+          lastSaved: Date.now()
+        });
+      },
 
       // Switch between riding and running. A route built for one sport is
       // no route for the other, so a real switch clears it and moves the
@@ -223,6 +251,7 @@ export const useRouteBuilderStore = create(
       // no-op.
       setSport: (sport) => {
         const next = sport === 'running' ? 'running' : 'cycling';
+        rememberRunChoice(next === 'running');
         if (get().sport === next && sportOfProfile(get().routeProfile) === next) return;
         set({
           ...CLEARED_ROUTE,
@@ -344,10 +373,13 @@ export const useRouteBuilderStore = create(
       }),
 
       // Reset everything to initial state
-      resetAll: () => set({
-        ...initialState,
-        lastSaved: Date.now()
-      }),
+      resetAll: () => {
+        rememberRunChoice(false);
+        set({
+          ...initialState,
+          lastSaved: Date.now()
+        });
+      },
 
       // Check if there's a saved route
       hasRoute: () => {
@@ -485,6 +517,17 @@ export const useRouteBuilderStore = create(
           // a sport that disagrees with the profile, follows the profile.
           if (isRunProfile(state.routeProfile)) state.sport = 'running';
           else if (state.sport !== 'cycling') state.sport = 'cycling';
+
+          // Routes default to cycling. Run mode left over from an earlier
+          // visit doesn't carry into this one: back to a ride, and the
+          // unsaved run route goes with it (a route is built for one sport;
+          // saved runs reopen as runs from the library).
+          if (state.sport === 'running' && !runChosenThisSession()) {
+            Object.assign(state, CLEARED_ROUTE, {
+              sport: 'cycling',
+              routeProfile: defaultProfileFor('cycling'),
+            });
+          }
 
           // Optional: Check if state is too old (e.g., > 24 hours)
           const ONE_DAY = 24 * 60 * 60 * 1000;

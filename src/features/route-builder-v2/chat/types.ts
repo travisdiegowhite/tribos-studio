@@ -32,6 +32,16 @@ export interface RouteOptionSummary {
   limits?: import('../../../utils/routeLimits').LimitResult;
 }
 
+/**
+ * A one-tap reply offered under a coach bubble. 'comfort-fit' swaps in a
+ * route that fits the rider's comfort level (the non-AI comfort loop);
+ * 'keep' keeps the route on the map as it is.
+ */
+export interface ChatAction {
+  id: 'comfort-fit' | 'keep';
+  label: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: ChatRole;
@@ -50,6 +60,8 @@ export interface ChatMessage {
   selectedOptionIndex?: number;
   /** On 'error' messages: the user text to resubmit via the Retry button. */
   retryText?: string;
+  /** One-tap replies under the bubble; cleared once the rider answers. */
+  actions?: ChatAction[];
 }
 
 /**

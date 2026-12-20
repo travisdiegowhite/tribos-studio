@@ -72,3 +72,55 @@ describe('LimitsMissCard', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/didn’t fit these limits either/);
   });
 });
+
+describe('LimitsMissCard on a route already shown', () => {
+  const comfortMissed: LimitResult = {
+    passes: false,
+    distanceError: 0.16,
+    checks: [
+      { kind: 'distance', ok: false, text: '42 mi (asked 50 mi)' },
+      { kind: 'comfort', ok: false, text: 'Uses roads well above Comfort 1' },
+    ],
+  };
+
+  it('asks to fit it to the rider’s comfort level instead of offering it', () => {
+    const onTryComfortLoop = vi.fn();
+    const onKeep = vi.fn();
+    wrap(
+      <LimitsMissCard
+        shown
+        closest={comfortMissed}
+        comfortLevel={1}
+        comfortLoopEligible
+        comfortLoopStatus="idle"
+        onShowClosest={vi.fn()}
+        onTryComfortLoop={onTryComfortLoop}
+        onChangeLimits={vi.fn()}
+        onKeep={onKeep}
+      />,
+    );
+    const card = screen.getByTestId('rb2-limits-ask');
+    expect(card).toHaveTextContent('This route doesn’t meet all your limits.');
+    expect(card).toHaveTextContent('Want me to fit it to Comfort 1?');
+    expect(card).not.toHaveTextContent('None of the routes met your limits.');
+    expect(screen.queryByTestId('rb2-limits-show-closest')).toBeNull();
+    fireEvent.click(screen.getByTestId('rb2-limits-fit-comfort'));
+    fireEvent.click(screen.getByTestId('rb2-limits-keep'));
+    expect(screen.getByTestId('rb2-limits-fit-comfort')).toHaveTextContent('Fit to Comfort 1');
+    expect(onTryComfortLoop).toHaveBeenCalled();
+    expect(onKeep).toHaveBeenCalled();
+  });
+
+  it('offers no comfort fit when comfort was met, or no comfort loop fits the ask', () => {
+    const { unmount } = wrap(
+      <LimitsMissCard shown closest={missed} comfortLevel={2} comfortLoopEligible comfortLoopStatus="idle" onShowClosest={vi.fn()} onTryComfortLoop={vi.fn()} onKeep={vi.fn()} />,
+    );
+    expect(screen.queryByTestId('rb2-limits-fit-comfort')).toBeNull();
+    expect(screen.getByTestId('rb2-limits-keep')).toBeInTheDocument();
+    unmount();
+    wrap(
+      <LimitsMissCard shown closest={comfortMissed} comfortLevel={1} comfortLoopEligible={false} comfortLoopStatus="idle" onShowClosest={vi.fn()} onTryComfortLoop={vi.fn()} onKeep={vi.fn()} />,
+    );
+    expect(screen.queryByTestId('rb2-limits-fit-comfort')).toBeNull();
+  });
+});

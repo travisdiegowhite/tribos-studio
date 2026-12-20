@@ -28,6 +28,7 @@ function makeGen(overrides: Partial<UseAIGenerationReturn> = {}): UseAIGeneratio
     tryComfortLoop: vi.fn(),
     comfortLoopStatus: 'idle',
     reportLimitMiss: vi.fn(),
+    dismissLimitMiss: vi.fn(),
     ...overrides,
   };
 }

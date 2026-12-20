@@ -15,7 +15,7 @@ import { type ReactNode } from 'react';
 import { Box, Text, UnstyledButton } from '@mantine/core';
 import { ChatCircle, CaretRight } from '@phosphor-icons/react';
 import { RB2, RB2_FONT, RB2_ROLE } from './brand';
-import { ChatBody } from './ChatBody';
+import { ChatBody, type ChatBodyProps } from './ChatBody';
 import { trackRb2 } from '../telemetry/trackRb2';
 import type { ChatMessage } from '../chat/types';
 
@@ -44,6 +44,8 @@ export interface ChatDockProps {
   quickActions?: readonly { id: string; label: string; phrase: string }[];
   /** Resubmit a failed message without retyping. */
   onRetry?: (text: string) => void;
+  /** A one-tap reply under a coach bubble. */
+  onAction?: ChatBodyProps['onAction'];
   /** False while the persisted thread loads. */
   hydrated?: boolean;
   /** Optional content rendered between the title bar and the message list
@@ -74,6 +76,7 @@ export function ChatDock({
   processingPhase,
   quickActions,
   onRetry,
+  onAction,
   hydrated,
   header,
   headerExtra,
@@ -207,6 +210,7 @@ export function ChatDock({
         processingPhase={processingPhase}
         quickActions={quickActions}
         onRetry={onRetry}
+        onAction={onAction}
         hydrated={hydrated}
       />
     </Box>

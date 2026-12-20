@@ -360,6 +360,25 @@ describe('applyRouteEdit — shift_direction', () => {
     expect(res.message).toMatch(/keeping your start/i);
   });
 
+  it('sizes the rebuilt loop to a distance the rider named, not the current one', async () => {
+    getSmartCyclingRoute.mockResolvedValue({ coordinates: loop(0.03), source: 'stadia' });
+
+    await applyRouteEdit({
+      routeGeometry: geom(loop()),
+      routeProfile: 'road',
+      routeStats: { distance_km: 16, elevation_gain_m: 300, duration_s: 3600 },
+      editIntent: { intent: 'shift_direction', direction: 'west', targetDistanceKm: 64 },
+    });
+
+    // ~17 km against a 64 km ask: rescaled up, with up to three tries.
+    expect(getSmartCyclingRoute).toHaveBeenCalledTimes(3);
+    const start = loop()[0];
+    const firstLobeLng = getSmartCyclingRoute.mock.calls[0][0][2][0];
+    // First lobe radius is 64/4 × 1.3 ≈ 21 km west of the start, not 16/4.
+    const kmWest = (start[0] - firstLobeLng) * 111.32 * Math.cos((start[1] * Math.PI) / 180);
+    expect(kmWest).toBeGreaterThan(18);
+  });
+
   it("passes quiet-road costing when the rider asked for rural/quiet ('quiet' roadPreference)", async () => {
     getSmartCyclingRoute.mockResolvedValue({ coordinates: loop(0.03), source: 'stadia' });
 
