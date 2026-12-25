@@ -53,10 +53,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Find users who signed up 22-26 hours ago, completed onboarding, haven't been nudged
+    // Daily cron at 10:00 UTC: catch every user who signed up 24–72 hours ago
+    // and hasn't been nudged yet (the previous 22–26h window missed ~20h/day
+    // of signups since the cron only runs once per 24 hours).
     const now = new Date();
-    const from = new Date(now.getTime() - 26 * 60 * 60 * 1000).toISOString();
-    const to = new Date(now.getTime() - 22 * 60 * 60 * 1000).toISOString();
+    const from = new Date(now.getTime() - 72 * 60 * 60 * 1000).toISOString();
+    const to = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
 
     const { data: candidates, error: queryError } = await supabase
       .from('user_profiles')
@@ -137,31 +139,30 @@ function getNudgeHtml(name, nudge) {
   return `<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #1a1a2e; color: #e0e0e0;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #1a1a2e; padding: 40px 0;">
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #FFFFFF; color: #0A0A14;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #F3F3F6; padding: 32px 16px;">
     <tr>
       <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #252540;">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #FFFFFF; border: 2px solid #0A0A14;">
           <tr>
-            <td style="padding: 30px 40px; border-bottom: 2px solid #10b981;">
-              <p style="color: #10b981; margin: 0; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; font-weight: 700;">tribos.studio</p>
+            <td style="padding: 24px 36px; border-bottom: 2px solid #0A0A14;">
+              <p style="color: #0A0A14; margin: 0; font-family: 'Courier New', monospace; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; font-weight: 700;">tribos.studio</p>
             </td>
           </tr>
           <tr>
-            <td style="padding: 40px;">
-              <h2 style="color: #fff; margin: 0 0 16px; font-size: 22px;">Hey ${safeName},</h2>
-              <p style="color: #a0a0b0; line-height: 1.6; margin: 0 0 30px; font-size: 16px;">
-                You're one step away from getting personalized training insights.
-                Your coach is waiting.
+            <td style="padding: 36px;">
+              <h2 style="color: #0A0A14; margin: 0 0 16px; font-size: 22px; font-weight: 800;">Hey ${safeName},</h2>
+              <p style="color: #444454; line-height: 1.6; margin: 0 0 28px; font-size: 16px;">
+                You're one step away from getting routes and training built around your actual rides.
               </p>
-              <a href="${nudge.url}" style="display: inline-block; background: #10b981; color: #fff; text-decoration: none; padding: 14px 28px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 14px;">
+              <a href="${nudge.url}" style="display: inline-block; background-color: #0A0A14; color: #FFFFFF; text-decoration: none; padding: 14px 28px; font-family: 'Courier New', monospace; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-size: 13px;">
                 ${nudge.cta}
               </a>
             </td>
           </tr>
           <tr>
-            <td style="padding: 20px 40px; border-top: 1px solid #333; text-align: center;">
-              <p style="color: #666; font-size: 12px; margin: 0;">You're receiving this because you recently signed up for tribos.studio</p>
+            <td style="padding: 20px 36px; border-top: 1px solid #D6D6E0; text-align: center;">
+              <p style="color: #6E6E7C; font-size: 12px; margin: 0;">You're receiving this because you recently signed up for tribos.studio</p>
             </td>
           </tr>
         </table>
