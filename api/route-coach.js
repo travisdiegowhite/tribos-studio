@@ -21,6 +21,8 @@ import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { rateLimitByUser } from './utils/rateLimit.js';
 import { enforceAiQuota } from './utils/aiQuota.js';
 import { setupCors } from './utils/cors.js';
+import { cachedSystemBlocks, withCachedLastTool } from './utils/promptCache.js';
+import { getUserEntitlement } from './utils/entitlements.js';
 import { ROUTE_EDIT_TOOLS, normalizeRouteEdit } from './utils/routeEditTools.js';
 import {
   collectRouteCoachContext,
@@ -105,12 +107,19 @@ export default async function handler(req, res) {
     const limited = await rateLimitByUser(req, res, 'ROUTE_COACH', userId, 20, 5);
     if (limited) return;
 
+    // Standalone route edits remain free forever; training-aware coaching
+    // context and higher daily quotas apply to Coached members when gates are on.
+    const entitlement = await getUserEntitlement(userId, supabase);
+
     // Daily AI quota (per-user cap + global ceiling)
-    const quotaExceeded = await enforceAiQuota(req, res, userId);
+    const quotaExceeded = await enforceAiQuota(req, res, userId, {
+      tier: entitlement.isCoached ? 'coached' : 'free',
+    });
     if (quotaExceeded !== null) return;
 
     // ── Context assembly (persona + Units 1–3) ──────────────────────────────
-    const isPlanAware = planAware !== false;
+    const isPlanAware = planAware !== false
+      && (!entitlement.enforcementEnabled || entitlement.isCoached);
     const { persona, prescription, fitnessState, familiarRoads, weather } =
       await collectRouteCoachContext(supabase, userId, routeSnapshot, {
         planAware: isPlanAware,
@@ -149,8 +158,8 @@ export default async function handler(req, res) {
       model: MODEL,
       max_tokens: Math.min(Number(maxTokens) || 1024, 4096),
       temperature: 0.7,
-      system: systemPrompt,
-      tools: ROUTE_EDIT_TOOLS,
+      system: cachedSystemBlocks(systemPrompt),
+      tools: withCachedLastTool(ROUTE_EDIT_TOOLS),
     };
 
     let response = await claude.messages.create({ ...createParams, messages });

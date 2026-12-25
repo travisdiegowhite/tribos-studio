@@ -185,7 +185,7 @@ describe('maxTokensFor', () => {
     // well over that for thinking, or the reply is cut off.
     expect(maxTokensFor('ROUTE_GENERATION', 3000)).toBeGreaterThanOrEqual(3000 + 8000);
     expect(maxTokensFor('COACH_RIDE_ANALYSIS', 900)).toBeGreaterThan(900 + 2000);
-    expect(maxTokensFor('THREAD_TITLE', 150)).toBeGreaterThan(150);
+    expect(maxTokensFor('ACCOUNTABILITY_MEMORY', 150)).toBeGreaterThan(150);
   });
 
   it('stays under the SDK limit for non-streaming requests', () => {

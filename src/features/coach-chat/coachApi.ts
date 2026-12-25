@@ -47,6 +47,8 @@ export interface CoachRequest {
   focus?: Omit<CoachFocus, 'label'> | null;
   /** Only the /coach page renders visuals; it alone offers the coach show_visual. */
   canShowVisuals?: boolean;
+  /** Opt in to SSE streaming from /api/coach. */
+  stream?: boolean;
 }
 
 export interface WorkoutRecommendation {
@@ -69,6 +71,12 @@ export interface CoachResponse {
   scheduleAdjustments: unknown[] | null;
   suggestedActions: unknown[] | null;
   visuals?: CoachVisualSpec[] | null;
+}
+
+export interface CoachStreamCallbacks {
+  onDelta?: (text: string) => void;
+  onReset?: () => void;
+  onStatus?: (label: string) => void;
 }
 
 export function buildUserLocalDate(now: Date = new Date()): UserLocalDate {
@@ -107,4 +115,100 @@ export async function postCoach(body: CoachRequest): Promise<CoachResponse> {
     throw new Error(err.error || `Coach request failed (HTTP ${res.status})`);
   }
   return res.json();
+}
+
+/**
+ * Stream a /api/coach reply over Server-Sent Events when supported by the
+ * server, falling back seamlessly to JSON if the server returns application/json.
+ */
+export async function postCoachStream(
+  body: CoachRequest,
+  callbacks: CoachStreamCallbacks = {},
+): Promise<CoachResponse> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  const res = await fetch('/api/coach', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream, application/json',
+      ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+    },
+    credentials: 'include',
+    body: JSON.stringify({ ...body, stream: true, userLocalDate: buildUserLocalDate() }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Coach request failed (HTTP ${res.status})`);
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('text/event-stream') || !res.body) {
+    return res.json();
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let finalResponse: CoachResponse | null = null;
+  let streamError: string | null = null;
+
+  const processBlock = (block: string) => {
+    let eventName = 'message';
+    const dataLines: string[] = [];
+    for (const rawLine of block.split(/\r?\n/)) {
+      if (rawLine.startsWith('event:')) {
+        eventName = rawLine.slice(6).trim();
+      } else if (rawLine.startsWith('data:')) {
+        dataLines.push(rawLine.slice(5).trimStart());
+      }
+    }
+    if (dataLines.length === 0) return;
+    const rawData = dataLines.join('\n');
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(rawData);
+    } catch {
+      return;
+    }
+
+    if (eventName === 'delta' && typeof parsed.text === 'string') {
+      callbacks.onDelta?.(parsed.text);
+    } else if (eventName === 'reset') {
+      callbacks.onReset?.();
+    } else if (eventName === 'status' && typeof parsed.label === 'string') {
+      callbacks.onStatus?.(parsed.label);
+    } else if (eventName === 'done') {
+      finalResponse = parsed as unknown as CoachResponse;
+    } else if (eventName === 'error') {
+      streamError = typeof parsed.error === 'string' ? parsed.error : 'Coaching request failed';
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split(/\r?\n\r?\n/);
+      buffer = parts.pop() ?? '';
+      for (const part of parts) {
+        if (part.trim()) processBlock(part);
+      }
+    }
+    if (buffer.trim()) processBlock(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (streamError) {
+    throw new Error(streamError);
+  }
+  if (!finalResponse) {
+    throw new Error('Coach stream ended unexpectedly. Please try again.');
+  }
+  return finalResponse;
 }

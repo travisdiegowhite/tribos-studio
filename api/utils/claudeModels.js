@@ -34,8 +34,8 @@ export const MODELS = Object.freeze({
   ONBOARDING_MESSAGE: 'claude-sonnet-5-5', // api/onboarding-complete.js
   ACCOUNTABILITY_COACH: 'claude-sonnet-5-5', // api/accountability-coach.js
   ACCOUNTABILITY_MEMORY: 'claude-sonnet-5-5', // api/accountability-coach.js
-  THREAD_TITLE: 'claude-sonnet-5-5', // api/generate-thread-title.js
-  PROACTIVE_INSIGHT: 'claude-opus-5', // api/proactive-insights-process.js
+  THREAD_TITLE: 'claude-haiku-4-5-20251001', // api/generate-thread-title.js
+  PROACTIVE_INSIGHT: 'claude-sonnet-4-6', // api/proactive-insights-process.js
   FITNESS_SUMMARY: 'claude-haiku-4-5-20251001', // api/fitness-summary.js
 
   // Season and races
@@ -75,8 +75,7 @@ export const EFFORT = Object.freeze({
   TRAINING_PLAN_PARSE: 'medium',
   ADMIN_ANALYSIS: 'medium',
   FUEL_SUMMARY: 'medium',
-  // A title and a memory list: thinking adds nothing here.
-  THREAD_TITLE: 'low',
+  // A memory list: thinking adds nothing here.
   ACCOUNTABILITY_MEMORY: 'low',
 });
 

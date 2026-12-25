@@ -132,6 +132,18 @@
     "api/claude-routes.js": {
       "maxDuration": 120
     },
+    "api/coach.js": {
+      "maxDuration": 60
+    },
+    "api/route-coach.js": {
+      "maxDuration": 60
+    },
+    "api/proactive-insights-process.js": {
+      "maxDuration": 60
+    },
+    "api/garmin-token-maintenance.js": {
+      "maxDuration": 60
+    },
     "api/brouter.js": {
       "maxDuration": 15
     },
