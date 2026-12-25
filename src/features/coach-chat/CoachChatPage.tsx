@@ -20,6 +20,8 @@ import { useCoachChat } from './useCoachChat';
 import type { ChatMessage } from './useCoachChat';
 import type { CoachFocus } from './coachApi';
 import { MessageBubble } from './MessageBubble';
+import { useEntitlement } from '../../hooks/useEntitlement';
+import UpgradeCard from '../../components/billing/UpgradeCard';
 
 type CoachView = 'chat' | 'check-ins';
 
@@ -141,6 +143,7 @@ function ViewTab({
 
 export default function CoachChatPage() {
   const { user } = useAuth() as { user: { id: string } | null };
+  const { isLocked: coachLocked } = useEntitlement();
   const isMobile = useMediaQuery('(max-width: 768px)');
   const [searchParams, setSearchParams] = useSearchParams();
   const chat = useCoachChat(user?.id);
@@ -379,7 +382,17 @@ export default function CoachChatPage() {
                   </Group>
                 )}
 
-                {chat.consent === false ? (
+                {coachLocked ? (
+                  <Box py={6}>
+                    <UpgradeCard
+                      compact
+                      featureName="AI Coach"
+                      headline="Upgrade to Chat with Your Coach"
+                      description="Your conversation history is always readable. Subscribe to Tribos Coached to ask questions, adjust your calendar, and get post-ride check-ins."
+                      returnPath="/coach"
+                    />
+                  </Box>
+                ) : chat.consent === false ? (
                   <Box style={{ borderLeft: '3px solid var(--color-ink)', background: 'var(--color-bg-secondary)', padding: '12px 14px' }}>
                     <Text size="sm" mb={8}>
                       Your coach reads your training data to answer you.{' '}
