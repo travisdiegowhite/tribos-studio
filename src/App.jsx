@@ -49,6 +49,7 @@ const RouteBuilder2 = lazy(() => import('./pages/RouteBuilder2.tsx'));
 const SharedRoute = lazy(() => import('./pages/SharedRoute.tsx'));
 const SharedCollection = lazy(() => import('./pages/SharedCollection.tsx'));
 const RacePage = lazy(() => import('./pages/RacePage.tsx'));
+const Pricing = lazy(() => import('./pages/Pricing.tsx'));
 const RouteBuilder2HarnessDev = lazy(() => import('./pages/RouteBuilder2HarnessDev.tsx'));
 
 // Dev harness gate: only mount when running in dev. The route doesn't exist in
@@ -218,6 +219,7 @@ function AppRoutes() {
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/support" element={<Support />} />
+      <Route path="/pricing" element={<Pricing />} />
       <Route path="/learn/metrics" element={<MetricsCalculatorPage />} />
       <Route
         path="/auth"

@@ -226,7 +226,11 @@ ${buildCoachVoiceRules()}`;
     messages: [{ role: 'user', content: prompt }]
   });
 
-  const insightText = response.content?.[0]?.text?.trim();
+  const insightText = (response.content || [])
+    .filter((b) => b && b.type === 'text' && typeof b.text === 'string')
+    .map((b) => b.text)
+    .join('')
+    .trim();
   return insightText || null;
 }
 

@@ -9,6 +9,7 @@ import { setupCors } from './utils/cors.js';
 import { requireAuth } from './utils/auth.js';
 import { enforceAiQuota } from './utils/aiQuota.js';
 import { rejectWithoutAiConsent } from './utils/aiConsent.js';
+import { requireEntitlement } from './utils/entitlements.js';
 import { buildCoachVoiceRules } from './utils/coachVoiceRules.js';
 import { saveCoachMemory } from './utils/coachMemoryWrite.js';
 
@@ -86,7 +87,7 @@ export default async function handler(req, res) {
     const userId = authUser.id;
 
     // Garmin Program 2.0 §15.10: no AI call with athlete data without explicit consent
-    const consentBlocked = await rejectWithoutAiConsent(supabase, userId, res);
+    const consentBlocked = await rejectWithoutAiConsent(res, userId);
     if (consentBlocked) return;
 
     const claude = createClaudeClient({ apiKey, endpoint: 'accountability-coach' });
@@ -125,8 +126,14 @@ export default async function handler(req, res) {
       return;
     }
 
+    // Coached subscription gate (no-op unless ENFORCE_BILLING_GATES=true)
+    const entitlement = await requireEntitlement(req, res, userId, 'coach', supabase);
+    if (!entitlement) return;
+
     // Daily AI quota (per-user cap + global ceiling)
-    const quotaResult = await enforceAiQuota(req, res, userId);
+    const quotaResult = await enforceAiQuota(req, res, userId, {
+      tier: entitlement.isCoached ? 'coached' : 'free',
+    });
     if (quotaResult !== null) {
       return;
     }

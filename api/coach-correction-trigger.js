@@ -19,6 +19,7 @@ import { MODELS } from './utils/claudeModels.js';
 import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { verifyCronAuth } from './utils/verifyCronAuth.js';
 import { hasAiConsent } from './utils/aiConsent.js';
+import { buildCoachVoiceRules } from './utils/coachVoiceRules.js';
 import { buildTemporalAnchor, fetchTemporalAnchorData, buildSessionLabelMap, sanitizeSessionIds } from './utils/temporalAnchor.js';
 import {
   CORRECTION_TOOLS,
@@ -97,7 +98,9 @@ Your job: propose 1–3 specific session modifications to bring projected TFI in
 - After all propose_modification calls, call render_coach_voice exactly once.
 - In render_coach_voice prose, use only {anchor_label} tokens for dates — NEVER raw day names.
 - Keep modifications realistic: ±15–40 min duration, not wholesale plan changes.
-- ${currentTfi < goal.target_tfi_min ? 'TFI is below target — prefer extending or adding load.' : 'TFI is above target — prefer reducing or skipping load.'}`;
+- ${currentTfi < goal.target_tfi_min ? 'TFI is below target — prefer extending or adding load.' : 'TFI is above target — prefer reducing or skipping load.'}
+
+${buildCoachVoiceRules({ correctionNotice: false })}`;
 
   const claude = createClaudeClient({ apiKey, endpoint: 'coach-correction-trigger' });
 

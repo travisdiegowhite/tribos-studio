@@ -34,6 +34,8 @@ import { supabase } from '../lib/supabase';
 import { insertSessions } from '../lib/calendar/calendarMutations';
 import { planSessionSport } from '../../api/utils/entrySport.js';
 import { useAuth } from '../contexts/AuthContext';
+import { useEntitlement } from '../hooks/useEntitlement';
+import UpgradeCard from './billing/UpgradeCard';
 import { trackFeature, EventType } from '../utils/activityTracking';
 import { ArrowsClockwise, Bicycle, Calendar, CaretRight, Check, Clock, DotsThreeVertical, Info, Pause, PersonSimpleRun, Play, Target, Trash, TrendUp, X } from '@phosphor-icons/react';
 
@@ -43,6 +45,7 @@ import { ArrowsClockwise, Bicycle, Calendar, CaretRight, Check, Clock, DotsThree
  */
 const TrainingPlanBrowser = ({ activePlan, onPlanActivated, compact = false }) => {
   const { user } = useAuth();
+  const { isLocked: planActivationLocked } = useEntitlement();
   const [sportFilter, setSportFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [filter, setFilter] = useState('all');
@@ -1537,27 +1540,37 @@ const TrainingPlanBrowser = ({ activePlan, onPlanActivated, compact = false }) =
 
           <Divider />
 
-          <Group justify="space-between">
-            <Button
-              variant="subtle"
-              onClick={() => {
-                setDatePickerOpen(false);
-                setPlanToActivate(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              color="teal"
-              size="md"
-              leftSection={<Play size={18} />}
-              onClick={() => handleActivatePlan(planToActivate, selectedStartDate)}
-              loading={activating}
-              disabled={!selectedStartDate}
-            >
-              Start Training
-            </Button>
-          </Group>
+          {planActivationLocked ? (
+            <UpgradeCard
+              compact
+              featureName="Structured Training Plans"
+              headline="Unlock Adaptive Training Plans"
+              description="Browse every cycling and running plan free. Upgrade to Tribos Coached to activate structured plans on your calendar."
+              returnPath="/train"
+            />
+          ) : (
+            <Group justify="space-between">
+              <Button
+                variant="subtle"
+                onClick={() => {
+                  setDatePickerOpen(false);
+                  setPlanToActivate(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                color="teal"
+                size="md"
+                leftSection={<Play size={18} />}
+                onClick={() => handleActivatePlan(planToActivate, selectedStartDate)}
+                loading={activating}
+                disabled={!selectedStartDate}
+              >
+                Start Training
+              </Button>
+            </Group>
+          )}
         </Stack>
       </Modal>
 

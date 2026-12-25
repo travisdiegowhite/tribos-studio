@@ -32,6 +32,7 @@ describe('AI daily quota', () => {
     delete process.env.SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_KEY;
     delete process.env.AI_DAILY_USER_LIMIT;
+    delete process.env.AI_DAILY_COACHED_LIMIT;
     delete process.env.AI_DAILY_GLOBAL_LIMIT;
 
     const module = await import('./aiQuota.js');
@@ -46,19 +47,21 @@ describe('AI daily quota', () => {
 
   describe('getAiQuotaLimits', () => {
     it('uses defaults when env vars are unset', () => {
-      expect(getAiQuotaLimits()).toEqual({ userDaily: 1000, globalDaily: 20000 });
+      expect(getAiQuotaLimits()).toEqual({ userDaily: 25, coachedDaily: 150, globalDaily: 5000 });
     });
 
     it('reads overrides from env', () => {
       process.env.AI_DAILY_USER_LIMIT = '5';
+      process.env.AI_DAILY_COACHED_LIMIT = '40';
       process.env.AI_DAILY_GLOBAL_LIMIT = '50';
-      expect(getAiQuotaLimits()).toEqual({ userDaily: 5, globalDaily: 50 });
+      expect(getAiQuotaLimits()).toEqual({ userDaily: 5, coachedDaily: 40, globalDaily: 50 });
     });
 
     it('falls back to defaults on invalid env values', () => {
       process.env.AI_DAILY_USER_LIMIT = 'not-a-number';
+      process.env.AI_DAILY_COACHED_LIMIT = '0';
       process.env.AI_DAILY_GLOBAL_LIMIT = '-3';
-      expect(getAiQuotaLimits()).toEqual({ userDaily: 1000, globalDaily: 20000 });
+      expect(getAiQuotaLimits()).toEqual({ userDaily: 25, coachedDaily: 150, globalDaily: 5000 });
     });
   });
 
