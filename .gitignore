@@ -34,5 +34,7 @@ coverage/
 .cache/
 *.tgz
 
-# Data-repair backups (scripts/repair-sentinel-tss.js)
+# Data-repair backups (scripts/repair-sentinel-tss.js, scripts/repair-orphaned-planned-workouts.js)
 scripts/backups/
+scripts/.backups/
+*:Zone.Identifier

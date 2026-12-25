@@ -89,80 +89,126 @@ export async function ensureValidAccessToken(integration, supabase) {
     console.log('🔒 Acquired token refresh lock');
   }
 
+  // === Double-check fresh DB state AFTER acquiring lock ===
+  // Another worker may have rotated the refresh token between our initial
+  // read and lock acquisition. Re-read before calling Garmin so we never
+  // submit a stale single-use refresh token and poison a healthy connection.
+  let activeRefreshToken = integration.refresh_token;
+  const { data: latestRow } = await supabase
+    .from('bike_computer_integrations')
+    .select('access_token, refresh_token, token_expires_at')
+    .eq('id', integration.id)
+    .single();
+
+  if (latestRow?.token_expires_at && latestRow?.access_token) {
+    const latestExpiresAt = new Date(latestRow.token_expires_at);
+    const sixHoursMs = 6 * 60 * 60 * 1000;
+    if (latestExpiresAt.getTime() - Date.now() >= sixHoursMs) {
+      await supabase
+        .from('bike_computer_integrations')
+        .update({ refresh_lock_until: null })
+        .eq('id', integration.id);
+      console.log('✅ Token already refreshed by concurrent worker; skipping duplicate refresh');
+      return latestRow.access_token;
+    }
+  }
+  if (latestRow?.refresh_token) {
+    activeRefreshToken = latestRow.refresh_token;
+  }
+
   // === Perform the actual token refresh ===
   console.log('🔄 Refreshing Garmin access token...');
 
-  const response = await fetch(GARMIN_TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'refresh_token',
-      client_id: process.env.GARMIN_CONSUMER_KEY,
-      client_secret: process.env.GARMIN_CONSUMER_SECRET,
-      refresh_token: integration.refresh_token
-    }).toString()
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error('❌ Garmin token refresh failed:', {
-      status: response.status,
-      statusText: response.statusText,
-      body: errorText
+  let lockReleased = false;
+  try {
+    const response = await fetch(GARMIN_TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        client_id: process.env.GARMIN_CONSUMER_KEY,
+        client_secret: process.env.GARMIN_CONSUMER_SECRET,
+        refresh_token: activeRefreshToken
+      }).toString(),
+      signal: AbortSignal.timeout(15_000)
     });
 
-    if (response.status === 400 || response.status === 401) {
-      console.log('🚫 Marking refresh token as invalid for integration:', integration.id);
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('❌ Garmin token refresh failed:', {
+        status: response.status,
+        statusText: response.statusText,
+        body: errorText
+      });
+
+      if (response.status === 400 || response.status === 401) {
+        console.log('🚫 Marking refresh token as invalid for integration:', integration.id);
+        await supabase
+          .from('bike_computer_integrations')
+          .update({
+            refresh_lock_until: null,
+            refresh_token_invalid: true,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', integration.id);
+        lockReleased = true;
+
+        throw new Error(`Token refresh rejected (${response.status}). Refresh token may be invalid or revoked. User needs to reconnect Garmin.`);
+      }
+
       await supabase
         .from('bike_computer_integrations')
-        .update({
-          refresh_lock_until: null,
-          refresh_token_invalid: true,
-          updated_at: new Date().toISOString()
-        })
+        .update({ refresh_lock_until: null })
         .eq('id', integration.id);
+      lockReleased = true;
 
-      throw new Error(`Token refresh rejected (${response.status}). Refresh token may be invalid or revoked. User needs to reconnect Garmin.`);
+      throw new Error(`Token refresh failed: ${response.status} ${response.statusText} - ${errorText}`);
     }
 
-    await supabase
+    const tokenData = await response.json();
+
+    const expiresInSeconds = tokenData.expires_in || 86400;
+    const newExpiresAt = new Date(Date.now() + expiresInSeconds * 1000).toISOString();
+
+    const refreshTokenExpiresInSeconds = tokenData.refresh_token_expires_in || 7776000;
+    const refreshTokenExpiresAt = new Date(Date.now() + refreshTokenExpiresInSeconds * 1000).toISOString();
+
+    console.log('✅ Token refreshed successfully');
+    console.log('   New access token expiration:', newExpiresAt);
+    console.log('   Refresh token expiration:', refreshTokenExpiresAt);
+
+    const { error: updateError } = await supabase
       .from('bike_computer_integrations')
-      .update({ refresh_lock_until: null })
+      .update({
+        access_token: tokenData.access_token,
+        refresh_token: tokenData.refresh_token || activeRefreshToken,
+        token_expires_at: newExpiresAt,
+        refresh_token_expires_at: refreshTokenExpiresAt,
+        refresh_lock_until: null,
+        refresh_token_invalid: false,
+        updated_at: new Date().toISOString()
+      })
       .eq('id', integration.id);
 
-    throw new Error(`Token refresh failed: ${response.status} ${response.statusText} - ${errorText}`);
+    lockReleased = true;
+
+    if (updateError) {
+      console.error('❌ CRITICAL: Failed to update tokens in database:', updateError);
+      throw new Error(`Failed to persist refreshed tokens: ${updateError.message || updateError}`);
+    }
+
+    console.log('✅ Tokens persisted to database');
+    return tokenData.access_token;
+  } finally {
+    if (!lockReleased) {
+      try {
+        await supabase
+          .from('bike_computer_integrations')
+          .update({ refresh_lock_until: null })
+          .eq('id', integration.id);
+      } catch {
+        // Best-effort lock release; lock expires automatically after 30s
+      }
+    }
   }
-
-  const tokenData = await response.json();
-
-  const expiresInSeconds = tokenData.expires_in || 86400;
-  const newExpiresAt = new Date(Date.now() + expiresInSeconds * 1000).toISOString();
-
-  const refreshTokenExpiresInSeconds = tokenData.refresh_token_expires_in || 7776000;
-  const refreshTokenExpiresAt = new Date(Date.now() + refreshTokenExpiresInSeconds * 1000).toISOString();
-
-  console.log('✅ Token refreshed successfully');
-  console.log('   New access token expiration:', newExpiresAt);
-  console.log('   Refresh token expiration:', refreshTokenExpiresAt);
-
-  const { error: updateError } = await supabase
-    .from('bike_computer_integrations')
-    .update({
-      access_token: tokenData.access_token,
-      refresh_token: tokenData.refresh_token || integration.refresh_token,
-      token_expires_at: newExpiresAt,
-      refresh_token_expires_at: refreshTokenExpiresAt,
-      refresh_lock_until: null,
-      refresh_token_invalid: false,
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', integration.id);
-
-  if (updateError) {
-    console.error('❌ CRITICAL: Failed to update tokens in database:', updateError);
-    throw new Error(`Failed to persist refreshed tokens: ${updateError.message || updateError}`);
-  }
-
-  console.log('✅ Tokens persisted to database');
-  return tokenData.access_token;
 }

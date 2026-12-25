@@ -15,6 +15,7 @@ export function getAllowedOrigins() {
   if (process.env.NODE_ENV === 'production') {
     return [
       'https://www.tribos.studio',
+      'https://tribos.studio',
       'https://tribos-studio.vercel.app'
     ];
   }

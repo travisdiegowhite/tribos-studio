@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { rateLimitMiddleware, RATE_LIMITS } from './utils/rateLimit.js';
 import { setupCors } from './utils/cors.js';
+import { requireAuth } from './utils/auth.js';
 import { refreshAccessToken as sharedRefreshAccessToken, getAccessTokenForUser as sharedGetAccessTokenForUser } from './utils/calendarHelper.js';
 
 // Initialize Supabase (server-side)
@@ -36,8 +37,17 @@ export default async function handler(req, res) {
     return;
   }
 
+  // Require verified Supabase JWT — never trust a body-supplied userId
+  const authUser = await requireAuth(req, res);
+  if (!authUser) return;
+
   try {
-    const { action, ...params } = req.body;
+    const { action, ...params } = req.body || {};
+
+    if (params.userId && params.userId !== authUser.id) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    const authedParams = { ...params, userId: authUser.id };
 
     // Validate required environment variables
     if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
@@ -46,22 +56,22 @@ export default async function handler(req, res) {
 
     switch (action) {
       case 'exchange_code':
-        return await exchangeCodeForToken(req, res, params);
+        return await exchangeCodeForToken(req, res, authedParams);
 
       case 'get_connection_status':
-        return await getConnectionStatus(req, res, params.userId);
+        return await getConnectionStatus(req, res, authUser.id);
 
       case 'disconnect':
-        return await disconnect(req, res, params.userId);
+        return await disconnect(req, res, authUser.id);
 
       case 'get_events':
-        return await getCalendarEvents(req, res, params);
+        return await getCalendarEvents(req, res, authedParams);
 
       case 'get_busy_times':
-        return await getBusyTimes(req, res, params);
+        return await getBusyTimes(req, res, authedParams);
 
       case 'get_available_windows':
-        return await getAvailableWindows(req, res, params);
+        return await getAvailableWindows(req, res, authedParams);
 
       default:
         return res.status(400).json({ error: 'Invalid action' });

@@ -39,6 +39,20 @@ export class GoogleCalendarService {
   }
 
   /**
+   * Get authorization headers with Supabase session token
+   */
+  async getAuthHeaders() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      return { 'Content-Type': 'application/json' };
+    }
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    };
+  }
+
+  /**
    * Generate Google OAuth authorization URL
    * Requests full calendar access for reading and creating events
    */
@@ -89,11 +103,10 @@ export class GoogleCalendarService {
     try {
       console.log('Exchanging Google Calendar code for tokens securely...');
 
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/google-calendar-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'exchange_code',
@@ -137,11 +150,10 @@ export class GoogleCalendarService {
     }
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/google-calendar-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'get_connection_status',
@@ -172,11 +184,10 @@ export class GoogleCalendarService {
     }
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/google-calendar-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'get_connection_status',
@@ -209,11 +220,10 @@ export class GoogleCalendarService {
     try {
       console.log('Disconnecting from Google Calendar...');
 
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/google-calendar-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'disconnect',
@@ -245,11 +255,10 @@ export class GoogleCalendarService {
     }
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/google-calendar-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'get_events',
@@ -283,11 +292,10 @@ export class GoogleCalendarService {
     }
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/google-calendar-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'get_busy_times',
@@ -322,11 +330,10 @@ export class GoogleCalendarService {
     }
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/google-calendar-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'get_available_windows',

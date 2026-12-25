@@ -91,13 +91,16 @@ export default async function handler(req, res) {
   // api/garmin-auth.js so we don't surprise existing flows.
   if (await rateLimitMiddleware(req, res, 'garmin2_auth', 30, 60) !== null) return;
 
-  // Prefer auth-header identity over request-body userId.
+  // Require verified Supabase JWT — never fall back to req.body.userId.
   const authUser = await getUserFromAuthHeader(req);
-  const bodyUserId = req.body?.userId;
-  const userId = authUser?.id || bodyUserId;
-  if (authUser && bodyUserId && bodyUserId !== authUser.id) {
-    console.warn('garmin2-auth: userId mismatch between body and auth header');
+  if (!authUser) {
+    return res.status(401).json({ error: 'Authentication required' });
   }
+  const bodyUserId = req.body?.userId;
+  if (bodyUserId && bodyUserId !== authUser.id) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  const userId = authUser.id;
 
   const { action, code, state } = req.body || {};
   if (!action) return res.status(400).json({ error: 'action is required' });

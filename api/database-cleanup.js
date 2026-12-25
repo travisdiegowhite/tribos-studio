@@ -19,6 +19,7 @@ export default async function handler(req, res) {
     webhookEvents: null,
     insights: null,
     weatherCache: null,
+    rateLimits: null,
     errors: [],
   };
 
@@ -70,6 +71,19 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('Weather cache cleanup failed:', err.message);
     results.errors.push(`weatherCache: ${err.message}`);
+  }
+
+  // 4. Clean up expired rate_limits rows (defined in migration 016)
+  try {
+    const { data, error } = await supabase.rpc('cleanup_rate_limits');
+
+    if (error) throw error;
+
+    results.rateLimits = { deleted: data || 0 };
+    console.log('Rate limits cleaned:', results.rateLimits);
+  } catch (err) {
+    console.error('Rate limits cleanup failed:', err.message);
+    results.errors.push(`rateLimits: ${err.message}`);
   }
 
   console.log('=== Database Cleanup Complete ===');

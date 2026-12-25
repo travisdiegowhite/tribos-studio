@@ -6,14 +6,24 @@
 // 1. This handler ONLY stores events and returns 200 (fast response)
 // 2. Processing happens via api/coros-webhook-process.js (cron, every minute)
 
+import crypto from 'node:crypto';
 import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { setupCors } from './utils/cors.js';
 import { rateLimitMiddleware, RATE_LIMITS } from './utils/rateLimit.js';
+import { assertAllowedFitDownloadUrl } from './utils/fitUrlAllowlist.js';
 
 // Initialize Supabase (server-side)
 const supabase = getSupabaseAdmin();
 
 let lastWebhookReceived = null;
+
+function timingSafeMatch(provided, expected) {
+  if (!provided || !expected) return false;
+  const a = Buffer.from(String(provided));
+  const b = Buffer.from(String(expected));
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 export default async function handler(req, res) {
   if (setupCors(req, res, { allowedMethods: ['POST', 'GET', 'OPTIONS'] })) {
@@ -42,6 +52,16 @@ export default async function handler(req, res) {
   const rateLimited = await rateLimitMiddleware(req, res, name, limit, windowMinutes);
   if (rateLimited) return;
 
+  // Verify COROS webhook secret when configured (COROS API V2.0.6 `client` / `secret` headers)
+  const expectedSecret = process.env.COROS_WEBHOOK_SECRET || process.env.COROS_CLIENT_SECRET;
+  if (expectedSecret) {
+    const providedSecret = req.headers['secret'] || req.headers['x-coros-secret'] || req.headers['x-webhook-secret'];
+    if (!timingSafeMatch(providedSecret, expectedSecret)) {
+      console.warn('🚫 Rejected COROS webhook with invalid or missing secret header');
+      return res.status(401).json({ error: 'Invalid webhook secret' });
+    }
+  }
+
   try {
     lastWebhookReceived = new Date().toISOString();
     const webhookData = req.body;
@@ -60,10 +80,19 @@ export default async function handler(req, res) {
     const eventIds = [];
 
     for (const workout of workouts) {
+      if (!workout || typeof workout !== 'object') continue;
       // Extract key fields from workout data
       const corosUserId = workout.openId || workout.userId || null;
       const workoutId = workout.labelId || workout.planWorkoutId || null;
-      const fitUrl = workout.fitUrl || null;
+      let fitUrl = workout.fitUrl || null;
+      if (fitUrl) {
+        try {
+          assertAllowedFitDownloadUrl(fitUrl);
+        } catch (err) {
+          console.warn('🚫 Ignoring disallowed COROS fitUrl:', err.message);
+          fitUrl = null;
+        }
+      }
       const mode = workout.mode ?? null;
       const subMode = workout.subMode ?? null;
 

@@ -198,12 +198,12 @@ async function handleQuery(req, res) {
  * missed webhook calls or debounce skips.
  */
 async function handleWeeklyCompute(req, res) {
-  // Verify cron authorization (timing-safe)
+  // Verify cron authorization (timing-safe) or admin JWT for manual runs
   const { verifyCronAuth } = await import('./utils/verifyCronAuth.js');
   if (!verifyCronAuth(req).authorized) {
-    // Also allow service role for manual triggers
+    const adminEmail = (process.env.ADMIN_EMAIL || 'travis@tribos.studio').toLowerCase();
     const user = await getUserFromAuthHeader(req);
-    if (!user) {
+    if (!user || user.email?.toLowerCase() !== adminEmail) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
   }

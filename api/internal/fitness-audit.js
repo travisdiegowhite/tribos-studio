@@ -10,11 +10,12 @@
  * GET /api/internal/fitness-audit?debug=true  — also returns metric_debug_tfi rows
  */
 
-import { supabase } from '../utils/supabaseAdmin.js';
+import { getSupabaseAdmin } from '../utils/supabaseAdmin.js';
 import { computeFitnessMetrics } from '../utils/computeFitnessMetrics.js';
 import { isRunningActivityRow } from '../utils/sportTypes.js';
 import { setupCors } from '../utils/cors.js';
 
+const supabase = getSupabaseAdmin();
 const AUDIT_EMAIL = 'travisdiegowhite@gmail.com';
 
 export default async function handler(req, res) {
