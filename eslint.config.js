@@ -108,4 +108,43 @@ export default [
       'no-useless-escape': 'warn',
     },
   },
+  // ── Serverless API (Node.js) ─────────────────────────────────────────────
+  {
+    files: ['api/**/*.js'],
+    ...js.configs.recommended,
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: {
+        ...globals.node,
+        ...globals.es2021,
+      },
+    },
+    rules: {
+      ...js.configs.recommended.rules,
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      'no-empty': ['warn', { allowEmptyCatch: true }],
+      'no-constant-condition': ['warn', { checkLoops: false }],
+      'no-prototype-builtins': 'warn',
+      'no-case-declarations': 'warn',
+      'no-useless-escape': 'warn',
+    },
+  },
+  {
+    files: ['api/**/*.{test,spec}.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        describe: 'readonly',
+        it: 'readonly',
+        test: 'readonly',
+        expect: 'readonly',
+        vi: 'readonly',
+        beforeEach: 'readonly',
+        afterEach: 'readonly',
+        beforeAll: 'readonly',
+        afterAll: 'readonly',
+      },
+    },
+  },
 ];

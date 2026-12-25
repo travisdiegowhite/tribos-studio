@@ -8,7 +8,7 @@
     "dev:vercel": "vercel dev",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint src --ext .js,.jsx",
+    "lint": "eslint src api",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
