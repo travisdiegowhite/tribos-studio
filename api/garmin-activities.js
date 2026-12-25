@@ -55,10 +55,10 @@ async function validateUserAccess(req, res, requestedUserId) {
   const authUser = await getUserFromAuthHeader(req);
 
   if (!authUser) {
-    // No auth header - log warning but allow for backwards compatibility
-    // TODO: Make this required after frontend is updated
-    console.warn('⚠️ No Authorization header provided for garmin-activities request');
-    return null;
+    return res.status(401).json({
+      error: 'Unauthorized',
+      message: 'Authentication required'
+    });
   }
 
   if (authUser.id !== requestedUserId) {

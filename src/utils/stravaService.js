@@ -92,11 +92,10 @@ export class StravaService {
     try {
       console.log('🔄 Exchanging Strava code for tokens securely...');
 
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/strava-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'exchange_code',
@@ -138,11 +137,10 @@ export class StravaService {
     }
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/strava-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'get_connection_status',
@@ -173,11 +171,10 @@ export class StravaService {
     }
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/strava-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'get_connection_status',
@@ -210,11 +207,10 @@ export class StravaService {
     try {
       console.log('🔌 Disconnecting from Strava securely...');
 
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/strava-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'disconnect',

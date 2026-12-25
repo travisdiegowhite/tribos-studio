@@ -39,6 +39,20 @@ export class CorosService {
   }
 
   /**
+   * Get authorization headers with Supabase session token
+   */
+  async getAuthHeaders() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      return { 'Content-Type': 'application/json' };
+    }
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    };
+  }
+
+  /**
    * Generate COROS OAuth authorization URL
    * COROS does not require a scope parameter
    */
@@ -76,11 +90,10 @@ export class CorosService {
     try {
       console.log('Exchanging COROS code for tokens...');
 
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/coros-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'exchange_code',
@@ -119,11 +132,10 @@ export class CorosService {
     }
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/coros-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'get_connection_status',
@@ -155,11 +167,10 @@ export class CorosService {
     try {
       console.log('Disconnecting from COROS...');
 
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/coros-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'disconnect',
@@ -192,11 +203,10 @@ export class CorosService {
     trackSync('coros', 'start');
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/coros-activities`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'sync_activities',
@@ -232,11 +242,10 @@ export class CorosService {
     trackSync('coros', 'start');
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/coros-activities`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'sync_all_activities',

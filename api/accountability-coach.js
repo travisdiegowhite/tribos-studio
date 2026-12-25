@@ -8,11 +8,17 @@ import { rateLimitByUser } from './utils/rateLimit.js';
 import { setupCors } from './utils/cors.js';
 import { requireAuth } from './utils/auth.js';
 import { enforceAiQuota } from './utils/aiQuota.js';
+import { rejectWithoutAiConsent } from './utils/aiConsent.js';
 import { buildCoachVoiceRules } from './utils/coachVoiceRules.js';
 import { saveCoachMemory } from './utils/coachMemoryWrite.js';
 
 // Initialize Supabase (server-side)
 const supabase = getSupabaseAdmin();
+
+const ACCOUNTABILITY_SYSTEM_PROMPT = `You are the Tribos cycling accountability coach.
+Be concise, practical, supportive, and grounded in endurance training science.
+Help the athlete reflect on consistency, obstacles, recovery, and upcoming sessions.
+Keep replies under 4 short paragraphs unless the athlete asks for more detail.`;
 
 // Memory extraction prompt to run after conversation
 const MEMORY_EXTRACTION_PROMPT = `Analyze this conversation exchange and extract any important information worth remembering about the user.
@@ -79,15 +85,17 @@ export default async function handler(req, res) {
     if (!authUser) return;
     const userId = authUser.id;
 
+    // Garmin Program 2.0 §15.10: no AI call with athlete data without explicit consent
+    const consentBlocked = await rejectWithoutAiConsent(supabase, userId, res);
+    if (consentBlocked) return;
+
     const claude = createClaudeClient({ apiKey, endpoint: 'accountability-coach' });
 
     const {
       message,
       conversationHistory = [],
-      systemPrompt,
-      context = {},
       maxTokens = 512 // Keep responses short for accountability
-    } = req.body;
+    } = req.body || {};
 
     if (!message || typeof message !== 'string') {
       return res.status(400).json({
@@ -123,12 +131,16 @@ export default async function handler(req, res) {
       return;
     }
 
-    // Build conversation messages
+    // Build conversation messages (restrict roles to user/assistant)
+    const safeHistory = Array.isArray(conversationHistory)
+      ? conversationHistory
+          .slice(-20)
+          .filter(msg => msg && (msg.role === 'user' || msg.role === 'assistant') && typeof msg.content === 'string')
+          .map(msg => ({ role: msg.role, content: msg.content.slice(0, 4000) }))
+      : [];
+
     const messages = [
-      ...conversationHistory.map(msg => ({
-        role: msg.role,
-        content: msg.content
-      })),
+      ...safeHistory,
       {
         role: 'user',
         content: message
@@ -138,17 +150,17 @@ export default async function handler(req, res) {
     // Call Claude API for coach response
     const model = MODELS.ACCOUNTABILITY_COACH;
 
-    // The shared voice rules append server-side so a client-supplied prompt
-    // can never drop the vocabulary contract.
+    // System prompt is strictly server-controlled so clients cannot override
+    // guardrails or abuse this endpoint as an unrestricted Claude proxy.
     const response = await claude.beta.messages.create({
       model,
       // Reply cap of 1024 as before, plus room for thinking at this
       // feature's effort (thinking counts toward max_tokens).
-      max_tokens: maxTokensFor('ACCOUNTABILITY_COACH', Math.min(maxTokens, 1024)),
+      max_tokens: maxTokensFor('ACCOUNTABILITY_COACH', Math.min(Number(maxTokens) || 512, 1024)),
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       output_config: { effort: EFFORT.ACCOUNTABILITY_COACH },
-      system: `${systemPrompt || ''}\n\n${buildCoachVoiceRules({ correctionNotice: false })}`,
+      system: `${ACCOUNTABILITY_SYSTEM_PROMPT}\n\n${buildCoachVoiceRules({ correctionNotice: false })}`,
       messages
     });
 

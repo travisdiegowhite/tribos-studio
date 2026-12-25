@@ -1,17 +1,39 @@
 // Weather API proxy - fetches weather data from OpenWeatherMap
 // This avoids CORS issues and keeps API key server-side
 
+import { setupCors } from './utils/cors.js';
+import { rateLimitMiddleware } from './utils/rateLimit.js';
+
 export default async function handler(req, res) {
+  if (setupCors(req, res, { allowedMethods: ['GET', 'OPTIONS'] })) {
+    return;
+  }
+
   // Allow GET for simple weather queries
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  try {
-    const { lat, lon } = req.query;
+  const rateLimited = await rateLimitMiddleware(req, res, 'weather', 60, 5);
+  if (rateLimited !== null) {
+    return;
+  }
 
-    if (!lat || !lon) {
-      return res.status(400).json({ error: 'Missing lat or lon parameters' });
+  try {
+    const latNum = Number(req.query.lat);
+    const lonNum = Number(req.query.lon);
+
+    if (
+      req.query.lat === undefined ||
+      req.query.lon === undefined ||
+      !Number.isFinite(latNum) ||
+      !Number.isFinite(lonNum) ||
+      latNum < -90 ||
+      latNum > 90 ||
+      lonNum < -180 ||
+      lonNum > 180
+    ) {
+      return res.status(400).json({ error: 'Valid numeric lat (-90..90) and lon (-180..180) parameters are required' });
     }
 
     const API_KEY = process.env.OPENWEATHER_API_KEY;
@@ -21,20 +43,27 @@ export default async function handler(req, res) {
       // Return mock data for development
       return res.status(200).json({
         success: true,
-        data: getMockWeatherData(parseFloat(lat), parseFloat(lon)),
+        data: getMockWeatherData(latNum, lonNum),
         source: 'mock'
       });
     }
 
-    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+    const params = new URLSearchParams({
+      lat: latNum.toFixed(5),
+      lon: lonNum.toFixed(5),
+      appid: API_KEY,
+      units: 'metric',
+    });
+    const url = `https://api.openweathermap.org/data/2.5/weather?${params.toString()}`;
 
-    console.log(`[weather] Fetching weather for ${lat}, ${lon}`);
+    console.log(`[weather] Fetching weather for ${latNum.toFixed(4)}, ${lonNum.toFixed(4)}`);
 
     const response = await fetch(url, {
       method: 'GET',
       headers: {
         'Accept': 'application/json',
       },
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!response.ok) {
@@ -44,7 +73,7 @@ export default async function handler(req, res) {
       // Return mock data on API error
       return res.status(200).json({
         success: true,
-        data: getMockWeatherData(parseFloat(lat), parseFloat(lon)),
+        data: getMockWeatherData(latNum, lonNum),
         source: 'mock',
         warning: 'Using mock data due to API error'
       });

@@ -7,24 +7,26 @@ import crypto from 'crypto';
 
 /**
  * Verify that a request is an authorized cron invocation.
- * Accepts Vercel's native cron header or a Bearer token matching CRON_SECRET.
+ * Requires a timing-safe Bearer token matching CRON_SECRET.
+ *
+ * Security notes:
+ * - Never trust `x-vercel-cron: 1` alone (external callers can spoof headers).
+ *   Vercel automatically attaches `Authorization: Bearer <CRON_SECRET>` to
+ *   scheduled cron invocations whenever CRON_SECRET is configured in Vercel.
+ * - Fails closed when CRON_SECRET is unset so misconfigured deployments never
+ *   expose fleet-wide cron jobs publicly.
  *
  * @param {import('http').IncomingMessage} req
  * @returns {{ authorized: boolean }}
  */
 export function verifyCronAuth(req) {
-  // Vercel injects this header for its own cron invocations
-  if (req.headers['x-vercel-cron'] === '1') {
-    return { authorized: true };
-  }
-
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret) {
-    console.warn('⚠️ CRON_SECRET not configured — accepting request WITHOUT token verification. Set this env var for security.');
-    return { authorized: true };
+    console.error('🚨 CRON_SECRET not configured — rejecting cron request (fail-closed).');
+    return { authorized: false };
   }
 
-  const authHeader = req.headers.authorization;
+  const authHeader = req.headers?.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return { authorized: false };
   }
