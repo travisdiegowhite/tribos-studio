@@ -8,8 +8,8 @@
  * share page. Called cross-origin by servers and browsers, so CORS is open;
  * IP rate-limited.
  *
- * Not done: the <link rel="alternate" type="application/json+oembed">
- * discovery tag, which needs server-rendered HTML for /r/<id>.
+ * Discovery: `<link rel="alternate" type="application/json+oembed">` is served
+ * by `api/share-route-page.js` for crawlers & oEmbed parsers hitting `/r/<id>`.
  */
 import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { rateLimitMiddleware } from './utils/rateLimit.js';
