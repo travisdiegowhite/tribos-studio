@@ -12,8 +12,9 @@ import {
   resolveCoachedPriceId,
   buildSafeReturnUrl,
 } from './utils/stripeClient.js';
+import { withApiObservability } from './utils/serverSentry.js';
 
-export default async function handler(req, res) {
+async function billingCheckoutHandler(req, res) {
   if (setupCors(req, res)) {
     return;
   }
@@ -108,3 +109,5 @@ export default async function handler(req, res) {
     });
   }
 }
+
+export default withApiObservability('billing.checkout', billingCheckoutHandler);

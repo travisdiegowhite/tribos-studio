@@ -7,8 +7,9 @@ import { requireAuth } from './utils/auth.js';
 import { rateLimitByUser } from './utils/rateLimit.js';
 import { getUserEntitlement } from './utils/entitlements.js';
 import { getStripeClient, buildSafeReturnUrl } from './utils/stripeClient.js';
+import { withApiObservability } from './utils/serverSentry.js';
 
-export default async function handler(req, res) {
+async function billingPortalHandler(req, res) {
   if (setupCors(req, res)) {
     return;
   }
@@ -54,3 +55,5 @@ export default async function handler(req, res) {
     });
   }
 }
+
+export default withApiObservability('billing.portal', billingPortalHandler);

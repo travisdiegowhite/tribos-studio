@@ -26,6 +26,7 @@
  * suppressed showing is deferred rather than spent.
  */
 import { useEffect, useState, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { supabase } from '../lib/supabase';
 import OnboardingModal from './OnboardingModal.jsx';
@@ -52,8 +53,13 @@ function hasPendingSignupConsent() {
   }
 }
 
+function isRouteBuilderPath(pathname) {
+  return pathname.startsWith('/ride') || pathname.startsWith('/routes');
+}
+
 function LifecycleOverlays({ showFeedbackButton = true }) {
   const { user, signOut } = useAuth();
+  const { pathname } = useLocation();
   // null while checking; ConsentGate holds every other modal back until then.
   const [consentNeeded, setConsentNeeded] = useState(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -138,8 +144,16 @@ function LifecycleOverlays({ showFeedbackButton = true }) {
 
   const consentPending = consentNeeded === null || consentNeeded.terms || consentNeeded.garmin;
 
+  // Don't interrupt a guest-turned-user while they're actively saving/editing
+  // a route in Route Builder — let them finish with their route first, then
+  // welcome them on /today, /train, /coach, or /garage (unless resuming an
+  // in-progress onboarding OAuth draft).
+  const deferOnboardingForRoute =
+    !!user && isRouteBuilderPath(pathname) && !hasOnboardingDraft(user.id);
+  const onboardingVisible = !consentPending && showOnboarding && !deferOnboardingForRoute;
+
   const agePrompt = useAgePrompt(user?.id, {
-    enabled: !consentPending && settled === true && !showOnboarding && !showWhatsNew,
+    enabled: !consentPending && settled === true && !onboardingVisible && !showWhatsNew,
   });
 
   const handleCloseOnboarding = useCallback(() => setShowOnboarding(false), []);
@@ -157,8 +171,8 @@ function LifecycleOverlays({ showFeedbackButton = true }) {
         onAccepted={() => setConsentNeeded({ terms: false, garmin: false })}
         onSignOut={signOut}
       />
-      <OnboardingModal opened={!consentPending && showOnboarding} onClose={handleCloseOnboarding} />
-      <WhatsNewModal opened={!consentPending && showWhatsNew} onClose={handleCloseWhatsNew} userId={user.id} />
+      <OnboardingModal opened={onboardingVisible} onClose={handleCloseOnboarding} />
+      <WhatsNewModal opened={!consentPending && showWhatsNew && !deferOnboardingForRoute} onClose={handleCloseWhatsNew} userId={user.id} />
       <AgePromptModal
         opened={agePrompt.shouldShow}
         onClose={agePrompt.close}

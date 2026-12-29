@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { AuthError, AuthResponse, OAuthResponse, User } from '@supabase/supabase-js';
+import * as Sentry from '@sentry/react';
 import posthog from 'posthog-js';
 import { supabase } from '../lib/supabase';
 
@@ -55,12 +56,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    // Tie PostHog's anonymous distinct_id to the account — merges guest
-    // route-builder activity into the identified user on signup/sign-in.
+    // Tie PostHog's anonymous distinct_id and Sentry user context to the
+    // account — merges guest route-builder activity into the identified user
+    // on signup/sign-in and clears both on sign-out.
     // Fire-and-forget: telemetry must never break auth.
-    const identifyUser = (sessionUser: User | null) => {
+    const identifyUser = (sessionUser: User | null, event?: string) => {
       try {
-        if (sessionUser) posthog.identify(sessionUser.id);
+        if (sessionUser) {
+          posthog.identify(sessionUser.id);
+          Sentry.setUser({ id: sessionUser.id });
+        } else {
+          Sentry.setUser(null);
+          if (event === 'SIGNED_OUT') {
+            posthog.reset();
+          }
+        }
       } catch {
         // never throw from telemetry
       }
@@ -89,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
         setUser(session?.user ?? null);
-        identifyUser(session?.user ?? null);
+        identifyUser(session?.user ?? null, event);
       }
     );
 
@@ -126,6 +136,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut: AuthContextValue['signOut'] = async () => {
     const { error } = await supabase.auth.signOut();
+    try {
+      Sentry.setUser(null);
+      posthog.reset();
+    } catch {
+      // never throw from telemetry
+    }
     return { error };
   };
 

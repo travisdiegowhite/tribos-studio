@@ -86,3 +86,35 @@ export async function flushServerSentry(timeoutMs = 2000) {
     return false;
   }
 }
+
+/**
+ * Wrap a Vercel serverless API handler so any uncaught exception is captured
+ * in Sentry (and structured Vercel logs), flushed before container freeze,
+ * and returned as a safe 500 JSON payload if no response was sent yet.
+ *
+ * @param {string} tag - Endpoint tag (e.g. 'api.stripe_webhook')
+ * @param {(req: any, res: any) => Promise<any>} handler
+ */
+export function withApiObservability(tag, handler) {
+  return async function observedHandler(req, res) {
+    try {
+      return await handler(req, res);
+    } catch (err) {
+      captureServerError(err, {
+        tag: tag || 'api.unhandled',
+        extra: {
+          method: req?.method || null,
+          url: req?.url ? String(req.url).split('?')[0] : null,
+        },
+      });
+      await flushServerSentry(1500);
+      if (!res?.headersSent && typeof res?.status === 'function') {
+        return res.status(500).json({
+          success: false,
+          error: 'Internal server error',
+        });
+      }
+      return undefined;
+    }
+  };
+}
