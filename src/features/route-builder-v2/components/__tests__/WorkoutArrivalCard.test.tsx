@@ -95,4 +95,19 @@ describe('WorkoutArrivalCard', () => {
     fireEvent.click(screen.getByTestId('rb2-workout-arrival-back'));
     expect(screen.getByTestId('rb2-workout-arrival-new')).toBeInTheDocument();
   });
+
+  it('renders the Road Comfort selector for cycling workouts and forwards level changes', () => {
+    const onChangeComfortLevel = vi.fn();
+    renderCard({ comfortLevel: 2, onChangeComfortLevel });
+    expect(screen.getByTestId('rb2-workout-arrival-comfort-label')).toHaveTextContent('Comfort 2 · Easy');
+    expect(screen.getByTestId('rb2-workout-arrival-comfort-2')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('rb2-workout-arrival-new')).toHaveTextContent('Comfort 2 (easy)');
+    fireEvent.click(screen.getByTestId('rb2-workout-arrival-comfort-1'));
+    expect(onChangeComfortLevel).toHaveBeenCalledWith(1);
+  });
+
+  it('omits the Road Comfort selector when comfortLevel is not provided (e.g. runs)', () => {
+    renderCard();
+    expect(screen.queryByTestId('rb2-workout-arrival-comfort')).toBeNull();
+  });
 });

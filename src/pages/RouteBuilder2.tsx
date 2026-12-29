@@ -1754,6 +1754,8 @@ export default function RouteBuilder2() {
       onPickPastRide={handleArrivalPastPick}
       onDismiss={handleArrivalDismiss}
       isImperial={isImperial}
+      comfortLevel={isRun ? undefined : comfortLevel}
+      onChangeComfortLevel={isRun ? undefined : setRiderComfortLevel}
     />
   ) : null;
 
