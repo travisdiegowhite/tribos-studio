@@ -180,7 +180,8 @@ export async function getValidAccessToken(userId) {
       client_secret: process.env.STRAVA_CLIENT_SECRET,
       grant_type: 'refresh_token',
       refresh_token: integration.refresh_token
-    })
+    }),
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!response.ok) {
@@ -195,7 +196,7 @@ export async function getValidAccessToken(userId) {
     .from('bike_computer_integrations')
     .update({
       access_token: tokenData.access_token,
-      refresh_token: tokenData.refresh_token,
+      refresh_token: tokenData.refresh_token || integration.refresh_token,
       token_expires_at: newExpiresAt,
       updated_at: new Date().toISOString()
     })

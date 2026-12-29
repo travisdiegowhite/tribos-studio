@@ -512,7 +512,8 @@ async function ensureValidAccessToken(integration) {
       client_secret: process.env.WAHOO_CLIENT_SECRET,
       refresh_token: integration.refresh_token,
       grant_type: 'refresh_token'
-    }).toString()
+    }).toString(),
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!response.ok) {

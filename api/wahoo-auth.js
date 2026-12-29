@@ -243,7 +243,8 @@ async function refreshAccessToken(userId, refreshToken) {
         client_secret: process.env.WAHOO_CLIENT_SECRET,
         refresh_token: refreshToken,
         grant_type: 'refresh_token'
-      }).toString()
+      }).toString(),
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!response.ok) {
