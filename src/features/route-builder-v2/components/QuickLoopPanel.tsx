@@ -45,6 +45,8 @@ export interface QuickLoopPanelProps {
   onApplied: (coordinates: Coordinate[]) => void;
   /** Change the rider's comfort level (a refusal offers the next level up). */
   onComfortLevelChange?: (level: ComfortLevel) => void;
+  /** Hide the top "Quick loop" title when embedded under a tab that already says so. */
+  hideHeading?: boolean;
   /** Test seam. */
   planner?: typeof planLandingRoute;
 }
@@ -62,6 +64,7 @@ export function QuickLoopPanel({
   isImperial = false,
   onApplied,
   onComfortLevelChange,
+  hideHeading = false,
   planner = planLandingRoute,
 }: QuickLoopPanelProps) {
   const [distance, setDistance] = useState<number>(isImperial ? 30 : 50);
@@ -109,7 +112,9 @@ export function QuickLoopPanel({
 
   return (
     <Box data-testid="rb2-quick-loop">
-      <Text style={{ fontFamily: RB2_FONT.body, fontWeight: 700, fontSize: 14, marginBottom: 2 }}>Quick loop</Text>
+      {!hideHeading && (
+        <Text style={{ fontFamily: RB2_FONT.body, fontWeight: 700, fontSize: 14, marginBottom: 2 }}>Quick loop</Text>
+      )}
       <Text style={{ fontSize: 12, color: RB2.textSecondary, marginBottom: 10 }}>
         A loop from {startLabel} at {comfortChip(comfortLevel)}. No AI.
       </Text>

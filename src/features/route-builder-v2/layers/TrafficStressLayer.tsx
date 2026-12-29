@@ -19,6 +19,8 @@ import {
   createStressRoute,
   type RouteStressResult,
 } from '../../../utils/roadAttributes';
+import { COMFORT_TONE_COLORS } from '../../../utils/mapPalette';
+import type { ComfortValidation, SegmentTone } from '../../../utils/comfortValidator';
 import type { TaggedWay } from '../../../utils/wayTags';
 import { fnv1a32, stableJson } from '../../../utils/stableHash';
 import { trackRb2 } from '../telemetry/trackRb2';
@@ -26,14 +28,65 @@ import { trackRb2 } from '../telemetry/trackRb2';
 export interface TrafficStressLayerProps {
   geometry: { type: 'LineString'; coordinates: Coordinate[] } | null;
   /**
-   * Precomputed analysis for this geometry. When provided the layer only
-   * renders it (no fetch); `null` renders the plain gray line.
+   * Comfort 1–5 validation for this route. When supplied, the overlay colours
+   * each stretch by its Comfort tone (within / at / flagged / blocked / unknown)
+   * so the map matches the Comfort strip and Road Inspector 1:1.
+   */
+  comfortValidation?: ComfortValidation | null;
+  /**
+   * Precomputed LTS analysis for this geometry (fallback when comfortValidation
+   * is omitted). When provided the layer only renders it (no fetch); `null`
+   * renders the plain gray line.
    */
   result?: RouteStressResult | null;
   /** BRouter way tags for this geometry, when the route came from BRouter. */
   taggedWays?: ReadonlyArray<TaggedWay> | null;
   /** Reports the analysis (or null when cleared/unmounted). */
   onStress?: (result: RouteStressResult | null) => void;
+}
+
+/** Build a GeoJSON FeatureCollection coloured by Comfort 1–5 SegmentTone. */
+export function createComfortRoute(
+  coordinates: ReadonlyArray<Coordinate>,
+  validation: ComfortValidation,
+): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+  const segs = validation.segments;
+  if (coordinates.length < 2 || segs.length === 0) {
+    return { type: 'FeatureCollection', features };
+  }
+
+  let runTone: SegmentTone = segs[0].tone;
+  let runCoords: [number, number][] = [[coordinates[0][0], coordinates[0][1]]];
+
+  const flush = () => {
+    if (runCoords.length < 2) return;
+    features.push({
+      type: 'Feature',
+      properties: {
+        tone: runTone,
+        color: COMFORT_TONE_COLORS[runTone] ?? COMFORT_TONE_COLORS.unknown,
+        dashed: runTone === 'unknown',
+      },
+      geometry: {
+        type: 'LineString',
+        coordinates: runCoords,
+      },
+    });
+  };
+
+  for (let i = 0; i < segs.length && i + 1 < coordinates.length; i++) {
+    const tone = segs[i].tone;
+    if (tone !== runTone) {
+      flush();
+      runTone = tone;
+      runCoords = [[coordinates[i][0], coordinates[i][1]]];
+    }
+    runCoords.push([coordinates[i + 1][0], coordinates[i + 1][1]]);
+  }
+  flush();
+
+  return { type: 'FeatureCollection', features };
 }
 
 function hashGeometry(coords: Coordinate[]): string {
@@ -47,18 +100,21 @@ function hashGeometry(coords: Coordinate[]): string {
 
 export function TrafficStressLayer({
   geometry,
+  comfortValidation,
   result,
   taggedWays = null,
   onStress,
 }: TrafficStressLayerProps) {
-  const controlled = result !== undefined;
+  const controlled = comfortValidation !== undefined || result !== undefined;
   const [fetched, setFetched] = useState<GeoJSON.FeatureCollection | null>(null);
   const setFeatureCollection = setFetched;
   const featureCollection = useMemo<GeoJSON.FeatureCollection | null>(() => {
     if (!controlled) return fetched;
-    if (!geometry || !result) return null;
-    return createStressRoute(geometry.coordinates, result.ltsSegments);
-  }, [controlled, fetched, geometry, result]);
+    if (!geometry) return null;
+    if (comfortValidation) return createComfortRoute(geometry.coordinates, comfortValidation);
+    if (result) return createStressRoute(geometry.coordinates, result.ltsSegments);
+    return null;
+  }, [controlled, fetched, geometry, comfortValidation, result]);
   // Read through a ref: the effect is keyed on the coordinates, so a
   // rebuilt geometry object (same route) neither cancels nor repeats it.
   const geometryRef = useRef(geometry);
@@ -115,12 +171,14 @@ export function TrafficStressLayer({
   if (!geometry || geometry.coordinates.length < 2) return null;
 
   const data: GeoJSON.GeoJsonObject = featureCollection ?? (geometry as GeoJSON.GeoJsonObject);
+  const hasComfortDashed = Boolean(comfortValidation && featureCollection);
 
   return (
     <Source id="rb2-stress-route" type="geojson" data={data}>
       <Layer
         id="rb2-stress-line"
         type="line"
+        {...(hasComfortDashed ? { filter: ['!=', ['get', 'dashed'], true] } : {})}
         paint={{
           'line-color': featureCollection ? ['get', 'color'] : '#9C9CAA',
           'line-width': 5,
@@ -128,6 +186,20 @@ export function TrafficStressLayer({
         }}
         layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       />
+      {hasComfortDashed && (
+        <Layer
+          id="rb2-stress-line-unknown"
+          type="line"
+          filter={['==', ['get', 'dashed'], true]}
+          paint={{
+            'line-color': COMFORT_TONE_COLORS.unknown,
+            'line-width': 5,
+            'line-opacity': 0.85,
+            'line-dasharray': [2, 2],
+          }}
+          layout={{ 'line-cap': 'butt', 'line-join': 'round' }}
+        />
+      )}
     </Source>
   );
 }

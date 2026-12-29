@@ -203,7 +203,7 @@ export function MobileEditBar({
             rightSection={stressActive ? <Check size={14} /> : null}
             onClick={onToggleStress}
           >
-            Colour by traffic
+            Colour by comfort
           </Menu.Item>
         )}
         <Menu.Item

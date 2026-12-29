@@ -18,7 +18,7 @@ import { markSignupFromRoute } from '../telemetry/signupFromRoute';
 export interface GuestSaveModalProps {
   opened: boolean;
   onClose: () => void;
-  trigger: 'save' | 'gen_cap' | 'send' | 'correct' | 'discover';
+  trigger: 'save' | 'gen_cap' | 'send' | 'correct' | 'discover' | 'coach';
 }
 
 const COPY: Record<GuestSaveModalProps['trigger'], { title: string; body: string }> = {
@@ -41,6 +41,10 @@ const COPY: Record<GuestSaveModalProps['trigger'], { title: string; body: string
   correct: {
     title: 'Correct this road',
     body: "Create a free account to tell us what this road is really like. Your routes use your correction right away, and once a few riders agree it helps everyone. Your route stays right here.",
+  },
+  coach: {
+    title: 'Refine this route with the Coach',
+    body: "Create a free account to ask the Coach to edit this route. Your route stays right here — you'll come straight back after signing up.",
   },
 };
 

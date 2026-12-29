@@ -167,12 +167,12 @@ export function LayerToggles({
           />
           {!isRun && (
             <Tooltip
-              label="How stressful each road is for cycling, from OSM speed, lane and bike-lane data"
+              label="Color the route by your Comfort 1–5 level (within, above, or speed unmapped)"
               withinPortal
             >
               <Box>
                 <ToggleRow
-                  label="Traffic Stress"
+                  label="Road Comfort"
                   checked={visibility.stress}
                   onChange={(v) => toggle('stress', v)}
                 />

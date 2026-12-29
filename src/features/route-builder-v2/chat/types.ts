@@ -32,13 +32,36 @@ export interface RouteOptionSummary {
   limits?: import('../../../utils/routeLimits').LimitResult;
 }
 
+/** One stretch above the rider's Comfort level, serialized for the Route Coach prompt. */
+export interface RouteComfortFlaggedStretch {
+  start_km: number;
+  length_km: number;
+  max_class: number | 'X' | null;
+  levels_above: number;
+  reasons: string[];
+  midpoint?: [number, number] | null;
+  road_name?: string | null;
+}
+
+/** Compact comfort validation summary sent in routeSnapshot.comfort to /api/route-coach. */
+export interface RouteComfortSnapshot {
+  level: number;
+  within_pct: number;
+  unknown_pct: number;
+  passes: boolean;
+  flagged_count: number;
+  blocked_count: number;
+  flagged_stretches: RouteComfortFlaggedStretch[];
+}
+
 /**
  * A one-tap reply offered under a coach bubble. 'comfort-fit' swaps in a
  * route that fits the rider's comfort level (the non-AI comfort loop);
- * 'keep' keeps the route on the map as it is.
+ * 'keep' keeps the route on the map as it is; 'sign-in' opens the guest
+ * signup prompt while keeping the route on the map.
  */
 export interface ChatAction {
-  id: 'comfort-fit' | 'keep';
+  id: 'comfort-fit' | 'keep' | 'sign-in';
   label: string;
 }
 

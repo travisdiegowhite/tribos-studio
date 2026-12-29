@@ -284,3 +284,37 @@ describe('normalizeRouteEdit — distances the rider gave in miles', () => {
   });
 });
 
+describe('normalizeRouteEdit — comfort edits (fit_comfort, avoid_stretch)', () => {
+  it('accepts fit_comfort as a corridor comfort edit', () => {
+    const r = normalizeRouteEdit({ intent: 'fit_comfort', reasoning: 'quieter roads' }, SNAPSHOT);
+    expect(r.ok).toBe(true);
+    expect(r.editIntent).toEqual({ intent: 'fit_comfort' });
+    expect(r.summary).toMatch(/comfort/i);
+  });
+
+  it('accepts avoid_stretch with stretch_coords and optional road name', () => {
+    const r = normalizeRouteEdit(
+      {
+        intent: 'avoid_stretch',
+        stretch_coords: [-105.21, 40.02],
+        avoid_location: 'US 36',
+        reasoning: 'flagged busy stretch',
+      },
+      SNAPSHOT,
+    );
+    expect(r.ok).toBe(true);
+    expect(r.editIntent).toEqual({
+      intent: 'avoid_stretch',
+      stretchCoords: [-105.21, 40.02],
+      location: 'US 36',
+    });
+    expect(r.summary).toContain('US 36');
+  });
+
+  it('rejects avoid_stretch when neither stretch_coords nor avoid_location is provided', () => {
+    const r = normalizeRouteEdit({ intent: 'avoid_stretch', reasoning: 'missing coords' }, SNAPSHOT);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/stretch_coords/i);
+  });
+});
+

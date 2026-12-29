@@ -222,4 +222,47 @@ describe('collectRouteCoachContext — planAware: false', () => {
     expect(queriedTables).not.toContain('planned_workouts');
     expect(queriedTables).toContain('training_load_daily');
   });
+
+  it('includes ROAD COMFORT section with flagged stretches in the rider units', () => {
+    const prompt = buildRouteCoachSystemPrompt({
+      routeSnapshot: {
+        ...ROUTE_SNAPSHOT,
+        comfort: {
+          level: 2,
+          within_pct: 82,
+          unknown_pct: 5,
+          passes: false,
+          flagged_count: 1,
+          blocked_count: 0,
+          flagged_stretches: [
+            {
+              start_km: 16.09,
+              length_km: 1.61,
+              max_class: 4,
+              levels_above: 2,
+              reasons: ['45 mph', 'no bike lane'],
+              midpoint: [-105.21, 40.02],
+              road_name: 'US 36',
+            },
+          ],
+        },
+      },
+      units: 'imperial',
+    });
+
+    expect(prompt).toContain('=== ROAD COMFORT ===');
+    expect(prompt).toContain('Comfort 2 (Easy)');
+    expect(prompt).toContain('82% within Comfort 2');
+    expect(prompt).toContain('10.0 mi');
+    expect(prompt).toContain('on US 36');
+    expect(prompt).toContain('45 mph, no bike lane');
+    expect(prompt).toContain('-105.21000, 40.02000');
+    expect(prompt).toContain('avoid_stretch');
+    expect(prompt).toContain('fit_comfort');
+  });
+
+  it('omits ROAD COMFORT when no comfort validation is supplied', () => {
+    const prompt = buildRouteCoachSystemPrompt({ routeSnapshot: ROUTE_SNAPSHOT });
+    expect(prompt).not.toContain('=== ROAD COMFORT ===');
+  });
 });

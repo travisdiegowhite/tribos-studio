@@ -32,6 +32,8 @@ export const ROUTE_EDIT_TOOLS = [
             'surface_gravel',
             'surface_paved',
             'scenic',
+            'fit_comfort',
+            'avoid_stretch',
             'faster',
             'shorter',
             'longer',
@@ -45,10 +47,15 @@ export const ROUTE_EDIT_TOOLS = [
           description:
             'The editing operation to apply. What each one can and cannot do:\n' +
             '- flatten / add_climbing / surface_gravel / surface_paved / ' +
-            'scenic / faster: re-route the SAME corridor through anchors on ' +
+            'scenic / fit_comfort / faster: re-route the SAME corridor through anchors on ' +
             'the current route. They change road choice (quieter streets, ' +
             'gravel, less climbing) but CANNOT move the route to a ' +
             'different area.\n' +
+            '- fit_comfort: re-routes the current corridor using the rider\'s ' +
+            'Comfort 1–5 profile to reduce stretches above their comfort level.\n' +
+            '- avoid_stretch: routes around a specific flagged or busy stretch ' +
+            'on the current route using its midpoint coordinate (set stretch_coords, ' +
+            'and optionally avoid_location for the road name).\n' +
             '- shift_direction: RELOCATES the body of the route toward a ' +
             'compass direction while keeping the start point and roughly ' +
             'the same distance (or target_distance_km when set — set it ' +
@@ -87,8 +94,17 @@ export const ROUTE_EDIT_TOOLS = [
         avoid_location: {
           type: 'string',
           description:
-            'For avoid/detour: free-text location to route around or ' +
-            'through.',
+            'For avoid/detour (and optional road label for avoid_stretch): ' +
+            'free-text location or road name to route around or through.',
+        },
+        stretch_coords: {
+          type: 'array',
+          description:
+            'For avoid_stretch: the [longitude, latitude] midpoint coordinate ' +
+            'of the flagged stretch to route around (from the ROAD COMFORT block).',
+          items: { type: 'number' },
+          minItems: 2,
+          maxItems: 2,
         },
         direction: {
           type: 'string',
@@ -142,6 +158,8 @@ const IMPLEMENTED_INTENTS = new Set([
   'surface_gravel',
   'surface_paved',
   'scenic',
+  'fit_comfort',
+  'avoid_stretch',
   'faster',
   'shorter',
   'longer',
@@ -177,6 +195,7 @@ const SIMPLE_SUMMARY = {
   surface_gravel: 'Shift the route toward gravel and unpaved paths',
   surface_paved: 'Shift the route toward paved surfaces',
   scenic: 'Prefer bike paths and quieter roads',
+  fit_comfort: 'Re-route onto roads within your comfort level',
   faster: 'Find a more direct route',
   reverse: 'Reverse the route direction',
   restore_previous: 'Restore the previous version of the route',
@@ -283,6 +302,7 @@ export function normalizeRouteEdit(input, routeSnapshot, context = {}) {
     case 'surface_gravel':
     case 'surface_paved':
     case 'scenic':
+    case 'fit_comfort':
     case 'faster':
     case 'reverse':
     case 'restore_previous':
@@ -293,6 +313,40 @@ export function normalizeRouteEdit(input, routeSnapshot, context = {}) {
         reasoning,
         summary: SIMPLE_SUMMARY[intent],
       };
+
+    case 'avoid_stretch': {
+      const coords = input.stretch_coords;
+      const lng = Array.isArray(coords) ? Number(coords[0]) : NaN;
+      const lat = Array.isArray(coords) ? Number(coords[1]) : NaN;
+      const validCoords =
+        Array.isArray(coords) &&
+        coords.length === 2 &&
+        Number.isFinite(lng) &&
+        Number.isFinite(lat) &&
+        lng >= -180 &&
+        lng <= 180 &&
+        lat >= -90 &&
+        lat <= 90;
+      const location =
+        typeof input.avoid_location === 'string' ? input.avoid_location.trim() : '';
+      if (!validCoords && !location) {
+        return {
+          ok: false,
+          reason:
+            'the "avoid_stretch" edit needs stretch_coords ([longitude, latitude] ' +
+            'from the ROAD COMFORT list) or avoid_location (road name)',
+        };
+      }
+      const editIntent = {
+        intent,
+        ...(validCoords ? { stretchCoords: [lng, lat] } : {}),
+        ...(location ? { location } : {}),
+      };
+      const summary = location
+        ? `Route around the flagged stretch on ${location}`
+        : 'Route around the flagged stretch';
+      return { ok: true, intent, editIntent, reasoning, summary };
+    }
 
     case 'shift_direction': {
       const direction =

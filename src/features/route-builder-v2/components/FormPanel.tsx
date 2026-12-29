@@ -6,7 +6,7 @@
  * form. Submit calls useAIGeneration.generate.
  */
 
-import { forwardRef, useCallback, useImperativeHandle, useState } from 'react';
+import { forwardRef, useCallback, useImperativeHandle, useState, type ReactNode } from 'react';
 import { Box, Text, UnstyledButton, Select, NumberInput, TextInput, Button, Loader, SegmentedControl } from '@mantine/core';
 import { CaretDown, CaretRight, X } from '@phosphor-icons/react';
 import { RB2, RB2_FONT } from './brand';
@@ -57,7 +57,14 @@ export interface FormPanelProps {
   defaultExpanded?: boolean;
   /** Active route's routing profile, so the collapsed summary reflects it. */
   activeRouteProfile?: string | null;
+  /** Non-AI Comfort-ladder Quick loop panel, unified inside the Generate form. */
+  quickLoop?: ReactNode;
 }
+
+const MODE_OPTIONS = [
+  { value: 'ai', label: 'AI Route' },
+  { value: 'quick', label: 'Quick loop' },
+];
 
 /** A derived field reads as an estimate, not something to type into. */
 function derivedInputStyle(isDerived: boolean): React.CSSProperties {
@@ -85,10 +92,11 @@ const labelStyle: React.CSSProperties = {
 };
 
 export const FormPanel = forwardRef<FormPanelHandle, FormPanelProps>(function FormPanel(
-  { generation, defaultStart, locationStatus = 'idle', viewportCenter = null, isMobile = false, isImperial = false, formSeed, defaultExpanded = false, activeRouteProfile = null },
+  { generation, defaultStart, locationStatus = 'idle', viewportCenter = null, isMobile = false, isImperial = false, formSeed, defaultExpanded = false, activeRouteProfile = null, quickLoop },
   ref,
 ) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const [mode, setMode] = useState<'ai' | 'quick'>('ai');
   const {
     targetMode,
     setTargetMode,
@@ -234,6 +242,24 @@ export const FormPanel = forwardRef<FormPanelHandle, FormPanelProps>(function Fo
               styles={{ root: { borderRadius: 0 }, indicator: { borderRadius: 0 } }}
             />
           </Box>
+          {quickLoop && !isRun && (
+            <Box style={{ marginTop: 8 }}>
+              <SegmentedControl
+                data-testid="rb2-generate-mode"
+                data={MODE_OPTIONS}
+                value={mode}
+                onChange={(v) => setMode(v as 'ai' | 'quick')}
+                disabled={generation.isGenerating}
+                fullWidth
+                size="xs"
+                styles={{ root: { borderRadius: 0 }, indicator: { borderRadius: 0 } }}
+              />
+            </Box>
+          )}
+          {quickLoop && !isRun && mode === 'quick' ? (
+            <Box style={{ marginTop: 10 }}>{quickLoop}</Box>
+          ) : (
+            <>
           <Box style={{ marginTop: 10 }}>
             <Text style={labelStyle}>Goal</Text>
             <Select
@@ -519,6 +545,8 @@ export const FormPanel = forwardRef<FormPanelHandle, FormPanelProps>(function Fo
               Reset
             </Button>
           </Box>
+            </>
+          )}
         </Box>
       )}
     </Box>

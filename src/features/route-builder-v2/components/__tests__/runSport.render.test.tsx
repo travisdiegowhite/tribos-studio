@@ -61,7 +61,7 @@ describe('run sport rendering (multisport phase 2)', () => {
         />
       </MantineProvider>,
     );
-    expect(screen.queryByText('Traffic Stress')).toBeNull();
+    expect(screen.queryByText('Road Comfort')).toBeNull();
     expect(screen.queryByText('Bike Infrastructure')).toBeNull();
     expect(screen.queryByText('Bike Shop')).toBeNull();
     expect(screen.getByText('Water')).toBeInTheDocument();

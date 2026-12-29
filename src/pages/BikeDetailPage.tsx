@@ -24,6 +24,7 @@ import { RidesOnThisBike } from '../components/garage/RidesOnThisBike';
 import { FONT, cardStyle } from '../components/garage/garageTokens';
 import { formatWhole } from '../lib/gear/wearSeries';
 import { trackGear } from '../utils/gearTelemetry';
+import { TirePressurePanel } from '../features/route-builder-v2/components/TirePressurePanel';
 
 // The capture modal is untyped JSX; its defaulted props infer as never[].
 const BikePhotoCapture = BikePhotoCaptureJs as unknown as React.ComponentType<Record<string, unknown>>;
@@ -207,6 +208,13 @@ export default function BikeDetailPage() {
                 {!addPartOpen && bike.status === 'active' && (
                   <Button mt="sm" variant="outline" size="xs" leftSection={<Plus size={14} />} onClick={() => setAddPartOpen(true)}>Add a part by hand</Button>
                 )}
+              </Card>
+            )}
+
+            {/* Tire pressure calculator (relocated from Route Builder rail) */}
+            {!isShoes && (
+              <Card label="Tire pressure" accent="var(--color-accent)">
+                <TirePressurePanel routeProfile={bike.category ?? 'road'} isImperial={useImperial} />
               </Card>
             )}
 

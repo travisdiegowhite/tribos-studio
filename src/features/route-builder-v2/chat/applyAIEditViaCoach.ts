@@ -29,7 +29,7 @@ import { pushCheckpoint, popCheckpoint } from './editCheckpoints';
 import { formatDistance } from '../../../utils/units';
 import type { RouteCheckpoint } from './editCheckpoints';
 import type { EditResult } from './replicatedEditLogic';
-import type { ChatPhase } from './types';
+import type { ChatPhase, RouteComfortSnapshot } from './types';
 import type { Coordinate } from '../../../types/geo';
 
 interface ConversationTurn {
@@ -41,12 +41,14 @@ export interface ApplyAIEditOptions {
   /** Progress callback for client-side geometry phases. This function
    *  never emits null — submitChatMessage owns clearing the phase. */
   onPhase?: (phase: ChatPhase) => void;
+  /** Current route's Comfort 1–5 validation summary, when available (rides). */
+  comfort?: RouteComfortSnapshot | null;
 }
 
 export interface ApplyAIEditExtras {
   routeChanged: boolean;
-  /** Only on ok:false — infra (retryable outage) vs refusal (phrasing). */
-  failureKind?: 'infra' | 'refusal';
+  /** Only on ok:false — infra (retryable outage), auth (guest/expired session), or refusal (phrasing). */
+  failureKind?: 'infra' | 'refusal' | 'auth';
   /** The pre-edit snapshot pushed for this edit (geometry edits only). */
   previousCheckpoint?: RouteCheckpoint | null;
   /** applied < requested edits (result kept, per partial-apply policy). */
@@ -94,6 +96,7 @@ export async function applyAIEditViaCoach(
   const routeStats = state.routeStats;
   const routeProfile = state.routeProfile ?? 'road';
   const routeType = state.routeType ?? null;
+  const comfortLevel = state.comfortLevel ?? opts.comfort?.level ?? null;
 
   if (!routeGeometry?.coordinates || routeGeometry.coordinates.length < 2) {
     return { ok: false, reason: 'no current route', routeChanged: false, failureKind: 'refusal' };
@@ -102,7 +105,12 @@ export async function applyAIEditViaCoach(
   // Auth token for the endpoint's Bearer gate.
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token) {
-    return { ok: false, reason: 'not authenticated', routeChanged: false, failureKind: 'infra' };
+    return {
+      ok: false,
+      reason: 'Create a free account to refine routes with the Coach.',
+      routeChanged: false,
+      failureKind: 'auth',
+    };
   }
 
   // Local date for the prompt's temporal anchor.
@@ -137,12 +145,21 @@ export async function applyAIEditViaCoach(
           routeProfile,
           routeType,
           startLocation: routeGeometry.coordinates[0],
+          ...(opts.comfort ? { comfort: opts.comfort } : {}),
         },
         userLocalDate,
       }),
     });
 
     if (!res.ok) {
+      if (res.status === 401) {
+        return {
+          ok: false,
+          reason: 'Sign in to continue refining routes with the Coach.',
+          routeChanged: false,
+          failureKind: 'auth',
+        };
+      }
       // Distinguish an infrastructure failure (rate limit / 5xx / network) from
       // a normal Claude refusal so we can both alert on it and tell the user
       // it's transient rather than "your edit was rejected".
@@ -269,6 +286,7 @@ export async function applyAIEditViaCoach(
         },
         editIntent,
         mapboxToken: MAPBOX_TOKEN,
+        comfortLevel: comfortLevel ?? undefined,
       })) as {
         success: boolean;
         editedRoute?: { coordinates?: Array<[number, number]>; needsReroute?: boolean };

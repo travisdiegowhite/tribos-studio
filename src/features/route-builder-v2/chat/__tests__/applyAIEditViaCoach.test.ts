@@ -87,6 +87,7 @@ describe('applyAIEditViaCoach — failure classification', () => {
     [429, 'infra'],
     [500, 'infra'],
     [503, 'infra'],
+    [401, 'auth'],
     [400, 'refusal'],
   ] as const)('marks HTTP %d as %s', async (status, kind) => {
     global.fetch = vi.fn().mockResolvedValue({
@@ -105,6 +106,28 @@ describe('applyAIEditViaCoach — failure classification', () => {
     const res = await applyAIEditViaCoach('hillier', [], 'route-1');
     expect(res.ok).toBe(false);
     expect(res.failureKind).toBe('infra');
+  });
+
+  it('forwards comfort snapshot in routeSnapshot and comfortLevel to applyRouteEdit', async () => {
+    storeState.comfortLevel = 2;
+    mockFetchResponse({
+      message: 'Routing around US 36.',
+      proposedEdits: [{ editIntent: { intent: 'fit_comfort' } }],
+    });
+    const comfort = {
+      level: 2,
+      within_pct: 80,
+      unknown_pct: 0,
+      passes: false,
+      flagged_count: 1,
+      blocked_count: 0,
+      flagged_stretches: [],
+    };
+    await applyAIEditViaCoach('make this quieter', [], 'route-1', true, true, { comfort });
+    const fetchMock = global.fetch as unknown as ReturnType<typeof vi.fn>;
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.routeSnapshot.comfort).toEqual(comfort);
+    expect(applyRouteEdit).toHaveBeenCalledWith(expect.objectContaining({ comfortLevel: 2 }));
   });
 });
 

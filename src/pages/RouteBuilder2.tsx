@@ -50,7 +50,6 @@ import {
   WeatherPanel,
   WindLegend,
   FuelPanel,
-  TirePressurePanel,
   PersonaDropdown,
   personaDisplayName,
   ChatBody,
@@ -88,6 +87,7 @@ import {
   useChatSession,
   submitChatMessage,
   isAffirmativeReply,
+  buildComfortSnapshot,
   EXAMPLE_PHRASES,
   QUICK_EDIT_CHIPS,
   CHAT_HISTORY_WINDOW,
@@ -97,8 +97,9 @@ import {
   type ChatPhase,
   type FormPanelControl,
   type RouteCheckpoint,
+  type RouteComfortSnapshot,
 } from '../features/route-builder-v2/chat';
-import { Stack as StackIcon, MapPin, FolderOpen, MagnifyingGlass, CloudSun, ForkKnife, Gauge, Barbell, PencilSimpleLine, ChatCircleDots, Compass, Path, X, SlidersHorizontal, Signpost, ArrowsClockwise, CalendarDots, MapTrifold } from '@phosphor-icons/react';
+import { Stack as StackIcon, MapPin, FolderOpen, MagnifyingGlass, CloudSun, ForkKnife, Barbell, PencilSimpleLine, ChatCircleDots, Compass, Path, X, SlidersHorizontal, Signpost, CalendarDots, MapTrifold } from '@phosphor-icons/react';
 import { CuesPanel } from '../features/route-builder-v2/components/CuesPanel';
 import { GuestSaveModal } from '../features/route-builder-v2/components/GuestSaveModal';
 import type { RouteCue as RouteCueType } from '../utils/routeCues';
@@ -171,7 +172,6 @@ import { isRunProfile, runFlatSpeedKmh } from '../utils/runProfiles';
 import { buildTargetAccuracy, describeTargetMiss, flatSpeedKmh } from '../utils/routeTargets.js';
 import { limitsFromChat, ROUTE_LIMITS_COPY } from '../utils/routeLimits';
 import { gateCandidates } from '../utils/routeLimitGate';
-import RoadPreferencesCard from '../components/settings/RoadPreferencesCard.jsx';
 import BikeInfrastructureLegend from '../components/BikeInfrastructureLegend.jsx';
 import RaceDayGuide from '../components/fueling/RaceDayGuide';
 import { decodePolyline } from '../utils/activityRouteAnalyzer';
@@ -221,7 +221,7 @@ const DEFAULT_VISIBILITY: LayerVisibilityState = {
 
 
 /** Rail panels that only make sense on a bike; hidden for a run. */
-const RIDE_ONLY_RAIL_IDS = new Set(['fuel', 'tire', 'roadprefs', 'loop', 'days']);
+const RIDE_ONLY_RAIL_IDS = new Set(['fuel', 'roadprefs', 'days']);
 
 /** The rail without these panels, inside groups too. */
 function withoutRailPanels(items: RailItem[], hidden: Set<string>): RailItem[] {
@@ -1081,6 +1081,8 @@ export default function RouteBuilder2() {
   // editable waypoints) and the chat renders the rest as named option cards.
   // The guest daily cap hit from the chat path (the form path has its own flag).
   const [chatGuestCap, setChatGuestCap] = useState(false);
+  const [coachSignupOpen, setCoachSignupOpen] = useState(false);
+  const comfortSnapshotRef = useRef<RouteComfortSnapshot | null>(null);
   const handleGenerateFromPrompt = useCallback(
     async (prompt: string, opts?: { sport?: 'cycling' | 'running' }): Promise<GenerateOutcome> => {
       // The rider's start, read before any sport switch clears the route.
@@ -1335,22 +1337,32 @@ export default function RouteBuilder2() {
 
   // The coach's offer chips answer the same question as the limits card, so
   // once that's settled (fit, kept, or a new generation) the chips go too.
+  // Keep 'sign-in' actions intact — they belong to guest auth prompts, not limitMiss.
   const chatUpdateMessage = chat.updateMessage;
   const chatMessages = chat.messages;
   useEffect(() => {
     if (generation.limitMiss) return;
     for (const m of chatMessages) {
-      if (m.actions?.length) chatUpdateMessage(m.id, { actions: undefined });
+      if (m.actions?.some((a) => a.id === 'comfort-fit' || a.id === 'keep')) {
+        const remaining = m.actions.filter((a) => a.id !== 'comfort-fit' && a.id !== 'keep');
+        chatUpdateMessage(m.id, { actions: remaining.length > 0 ? remaining : undefined });
+      }
     }
   }, [generation.limitMiss, chatMessages, chatUpdateMessage]);
 
   // One-tap replies under a coach bubble (chat/types.ts ChatAction). After a
   // route that missed the rider's comfort level is shown, the coach asks
   // whether to fit it: 'comfort-fit' swaps in the non-AI comfort loop at
-  // their level, 'keep' keeps the route as it is. `userText` is what the
-  // rider typed when they answered in words ("yes") instead of tapping.
+  // their level, 'keep' keeps the route as it is, and 'sign-in' opens the
+  // guest signup prompt. `userText` is what the rider typed when they
+  // answered in words ("yes") instead of tapping.
   const handleChatAction = useCallback(
     async (messageId: string, action: ChatAction, userText?: string) => {
+      if (action.id === 'sign-in') {
+        trackRb2('chat_auth_cta_clicked', {});
+        setCoachSignupOpen(true);
+        return;
+      }
       chat.updateMessage(messageId, { actions: undefined });
       trackRb2('chat_limits_action', { action: action.id, typed: !!userText });
       if (action.id === 'keep') {
@@ -1422,6 +1434,7 @@ export default function RouteBuilder2() {
         persistTurn: chat.persistTurn,
         onGenerateFromPrompt: handleGenerateFromPrompt,
         sport,
+        comfortSnapshot: comfortSnapshotRef.current,
       });
     },
     [
@@ -1951,6 +1964,41 @@ export default function RouteBuilder2() {
     null,
     correctionHooks ? { extrasForWay: correctionHooks.extrasForWay, key: roadCorrections.key } : null,
   );
+  comfortSnapshotRef.current = useMemo(
+    () =>
+      isRun
+        ? null
+        : buildComfortSnapshot(
+            comfort.validation,
+            geometryForLayers?.coordinates,
+            routeCues as RouteCueType[] | null,
+          ),
+    [isRun, comfort.validation, geometryForLayers, routeCues],
+  );
+  const openCoachForPrompt = useCallback(
+    (prompt: string) => {
+      if (isMobile) setMobileTab('chat');
+      else setChatCollapsed(false);
+      handleChatSubmit(prompt);
+    },
+    [isMobile, handleChatSubmit],
+  );
+  const handleAskCoachFixComfort = useCallback(() => {
+    trackRb2('comfort_coach_route_around', { source: 'comfort_strip', level: comfortLevel });
+    openCoachForPrompt(
+      `Re-route to keep this within Comfort ${comfortLevel} and route around the flagged stretches.`,
+    );
+  }, [comfortLevel, openCoachForPrompt]);
+  const handleAskCoachAvoidRoad = useCallback(
+    (roadName: string, start_m: number) => {
+      trackRb2('comfort_coach_route_around', { source: 'road_inspector', level: comfortLevel });
+      const marker = formatDistance(start_m / 1000, isImperial);
+      openCoachForPrompt(
+        `Route around the flagged stretch on ${roadName} near ${marker} to stay within Comfort ${comfortLevel}.`,
+      );
+    },
+    [comfortLevel, isImperial, openCoachForPrompt],
+  );
   // Fit the map to a slice of the route (meters from the start).
   const fitRouteSlice = useCallback(
     (start_m: number, end_m: number) => {
@@ -2152,6 +2200,7 @@ export default function RouteBuilder2() {
       isImperial={isImperial}
       isMobile={isMobile}
       onClose={roadInspector.clear}
+      onAskCoachAvoid={handleAskCoachAvoidRoad}
       onFocusPart={roadInspector.focusPart}
       footer={
         <RoadCorrectionControls
@@ -2340,7 +2389,11 @@ export default function RouteBuilder2() {
         <SurfaceLayer geometry={geometryForLayers} result={surface.result} />
       )}
       {visibility.stress && !visibility.surface && (
-        <TrafficStressLayer geometry={geometryForLayers} result={stressResult} />
+        <TrafficStressLayer
+          geometry={geometryForLayers}
+          comfortValidation={isRun ? undefined : comfort.validation}
+          result={stressResult}
+        />
       )}
       {visibility.gradient && !visibility.surface && !visibility.stress && (
         <GradientLayer geometry={geometryForLayers} />
@@ -2474,6 +2527,7 @@ export default function RouteBuilder2() {
       if (coords.length) map.fitBounds(coords);
       clearCheckpoints();
       setPendingEditReview(null);
+      setGenerateExpanded(false);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [map],
@@ -2497,16 +2551,42 @@ export default function RouteBuilder2() {
       isImperial={isImperial}
       onApplied={handleQuickLoopApplied}
       onComfortLevelChange={setRiderComfortLevel}
+      hideHeading
     />
   );
 
   const roadPrefsNode = (
-    <>
-      <Box style={{ marginBottom: 12 }}>
+    <Box data-testid="rb2-road-prefs">
+      <ComfortLevelPicker
+        level={comfortLevel}
+        onChange={(level) => {
+          setRiderComfortLevel(level);
+          trackRb2('comfort_level_changed', { level, from: 'road_prefs' });
+        }}
+      />
+      <Box style={{ marginTop: 12 }}>
         <AvoidToggles />
       </Box>
-      <RoadPreferencesCard />
-    </>
+      <Box style={{ marginTop: 14, paddingTop: 10, borderTop: `1px solid ${RB2.border}` }}>
+        <UnstyledButton
+          data-testid="rb2-road-prefs-settings-link"
+          onClick={() => navigate('/settings')}
+          style={{
+            fontFamily: RB2_FONT.mono,
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: '0.04em',
+            color: RB2.textPrimary,
+            textDecoration: 'underline',
+            minHeight: 28,
+            display: 'inline-flex',
+            alignItems: 'center',
+          }}
+        >
+          Ride history &amp; familiarity settings →
+        </UnstyledButton>
+      </Box>
+    </Box>
   );
   const raceDayGuideNode = raceType ? (
     <RaceDayGuide
@@ -2586,6 +2666,7 @@ export default function RouteBuilder2() {
           loading={comfort.loading}
           units={isImperial ? 'mi' : 'km'}
           onSelectStretch={handleComfortStretch}
+          onAskCoachFix={handleAskCoachFixComfort}
           compact={isMobile}
         />
       </Box>
@@ -2678,6 +2759,7 @@ export default function RouteBuilder2() {
       />
       <GuestSaveModal opened={correctSignupOpen} onClose={() => setCorrectSignupOpen(false)} trigger="correct" />
       <GuestSaveModal opened={discoverSignupOpen} onClose={() => setDiscoverSignupOpen(false)} trigger="discover" />
+      <GuestSaveModal opened={coachSignupOpen} onClose={() => setCoachSignupOpen(false)} trigger="coach" />
       <AddToCollectionModal
         route={collectSavedRoute}
         onClose={() => setCollectSavedRoute(null)}
@@ -2728,6 +2810,7 @@ export default function RouteBuilder2() {
             {visibility.stress && hasRoute && (
               <Box style={{ marginTop: 10 }}>
                 <TrafficStressLegend
+                  comfortValidation={isRun ? undefined : comfort.validation}
                   summary={stressResult?.summary ?? null}
                   isImperial={isImperial}
                   isMobile
@@ -2790,12 +2873,6 @@ export default function RouteBuilder2() {
                 onClear={handleClearWorkout}
               />
             ),
-          },
-          {
-            id: 'loop',
-            label: 'Quick loop',
-            icon: <ArrowsClockwise size={20} weight="duotone" />,
-            panel: quickLoopNode,
           },
         ],
       },
@@ -2866,14 +2943,6 @@ export default function RouteBuilder2() {
                 {raceDayGuideNode && <Box style={{ marginTop: 12 }}>{raceDayGuideNode}</Box>}
               </>
             ),
-          },
-          {
-            // Not gated on a route — the calculator is useful standalone, and
-            // seeds surface/width from the route profile when one exists.
-            id: 'tire',
-            label: 'Tire PSI',
-            icon: <Gauge size={20} weight="duotone" />,
-            panel: <TirePressurePanel routeProfile={routeProfile} isImperial={isImperial} />,
           },
         ],
       },
@@ -3089,7 +3158,11 @@ export default function RouteBuilder2() {
                         )}
                         {visibility.stress && hasRoute && (
                           <Box style={{ pointerEvents: 'auto', maxWidth: '100%' }}>
-                            <TrafficStressLegend summary={stressResult?.summary ?? null} isImperial={isImperial} />
+                            <TrafficStressLegend
+                              comfortValidation={isRun ? undefined : comfort.validation}
+                              summary={stressResult?.summary ?? null}
+                              isImperial={isImperial}
+                            />
                           </Box>
                         )}
                       </>
@@ -3168,6 +3241,7 @@ export default function RouteBuilder2() {
                     isImperial={isImperial}
                     formSeed={formSeed}
                     activeRouteProfile={hasRouteForChat ? routeProfile : null}
+                    quickLoop={quickLoopNode}
                   />
                 }
               />
@@ -3238,6 +3312,7 @@ export default function RouteBuilder2() {
             formSeed={formSeed}
             defaultExpanded={hasWorkout || arrivalChoseNew}
             activeRouteProfile={hasRouteForChat ? routeProfile : null}
+            quickLoop={quickLoopNode}
           />
           <Box style={cardStyle}>
             <WorkoutPickerPanel
@@ -3248,7 +3323,6 @@ export default function RouteBuilder2() {
               isMobile
             />
           </Box>
-          {!isRun && <Box style={cardStyle}>{quickLoopNode}</Box>}
           {!isRun && <Box style={cardStyle}>{roadPrefsNode}</Box>}
         </>
       ),
@@ -3292,6 +3366,7 @@ export default function RouteBuilder2() {
           {visibility.gradient && hasRoute && <GradientLegend isMobile />}
           {visibility.stress && hasRoute && (
             <TrafficStressLegend
+              comfortValidation={isRun ? undefined : comfort.validation}
               summary={stressResult?.summary ?? null}
               isImperial={isImperial}
               isMobile
@@ -3349,19 +3424,14 @@ export default function RouteBuilder2() {
                 <WeatherPanel weather={weather} isImperial={isImperial} windPlanner={isRun ? null : windPlanner} />
               </Box>
               {!isRun && (
-                <>
-                  <Box style={cardStyle}>
-                    <FuelPanel
-                      durationMinutes={(routeStats?.duration_s ?? 0) / 60}
-                      elevationGainMeters={routeStats?.elevation_gain_m ?? 0}
-                      weather={weather.weather}
-                      isImperial={isImperial}
-                    />
-                  </Box>
-                  <Box style={cardStyle}>
-                    <TirePressurePanel routeProfile={routeProfile} isImperial={isImperial} />
-                  </Box>
-                </>
+                <Box style={cardStyle}>
+                  <FuelPanel
+                    durationMinutes={(routeStats?.duration_s ?? 0) / 60}
+                    elevationGainMeters={routeStats?.elevation_gain_m ?? 0}
+                    weather={weather.weather}
+                    isImperial={isImperial}
+                  />
+                </Box>
               )}
               {!!routeCues?.length && (
                 <Box style={cardStyle}>

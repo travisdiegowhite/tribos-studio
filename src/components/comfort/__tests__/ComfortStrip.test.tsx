@@ -62,6 +62,15 @@ describe('ComfortStrip', () => {
     fireEvent.click(screen.getByRole('button', { name: /Above your comfort/ }));
     expect(onSelect).toHaveBeenCalledWith(8000, 9200);
   });
+
+  it('offers a one-click Coach route-around button when flagged stretches exist', () => {
+    const onFix = vi.fn();
+    render(<ComfortStrip validation={validation()} onAskCoachFix={onFix} />);
+    const btn = screen.getByTestId('comfort-strip-route-around');
+    expect(btn).toHaveTextContent(/route around this stretch/i);
+    fireEvent.click(btn);
+    expect(onFix).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('comfort strip copy', () => {

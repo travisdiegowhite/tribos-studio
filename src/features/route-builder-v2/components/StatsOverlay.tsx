@@ -438,7 +438,7 @@ function QuietRoadsCell({
           ? 'Road data unavailable right now'
           : active
             ? 'Show the plain route line'
-            : 'Color the map by traffic stress'
+            : 'Color the map by road comfort'
       }
       position="bottom"
       withinPortal
@@ -447,7 +447,7 @@ function QuietRoadsCell({
         data-testid="rb2-stats-stress"
         onClick={onToggle}
         aria-pressed={active}
-        aria-label={active ? 'Hide traffic stress on the map' : 'Show traffic stress on the map'}
+        aria-label={active ? 'Hide road comfort on the map' : 'Show road comfort on the map'}
         style={{
           textAlign: 'left',
           padding: '0 4px',

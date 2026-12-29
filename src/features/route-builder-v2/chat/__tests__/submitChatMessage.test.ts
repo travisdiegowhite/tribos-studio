@@ -231,6 +231,26 @@ describe('submitChatMessage — edit failure', () => {
     expect(lastCall.text).toBe('The coach is busy right now — give it a few seconds and try again.');
   });
 
+  it('renders auth failures as a clean sign-in prompt with an action chip, not an error bubble', async () => {
+    const { args, append, markRefused, applyAIEditImpl } = makeArgs({
+      input: 'make it flatter',
+    });
+    applyAIEditImpl.mockResolvedValue({
+      ok: false,
+      reason: 'Create a free account to refine routes with the Coach.',
+      failureKind: 'auth',
+    });
+
+    await submitChatMessage(args);
+
+    expect(markRefused).not.toHaveBeenCalled();
+    const lastCall = append.mock.calls[append.mock.calls.length - 1][0];
+    expect(lastCall.kind).toBeUndefined();
+    expect(lastCall.retryText).toBeUndefined();
+    expect(lastCall.text).toMatch(/free account/i);
+    expect(lastCall.actions).toEqual([{ id: 'sign-in', label: 'Create free account' }]);
+  });
+
   it('a thrown dispatch also yields a retryable error bubble', async () => {
     const { args, append, applyAIEditImpl } = makeArgs({ input: 'make it hillier' });
     applyAIEditImpl.mockRejectedValue(new Error('boom'));

@@ -134,4 +134,26 @@ describe('GenerateBar', () => {
     // Duration still travels, as the derived estimate rather than a target.
     expect(distArg.duration_minutes).toBeGreaterThan(0);
   });
+
+  it('switches between AI Route and Quick loop when quickLoop is provided', () => {
+    const generation = makeGen();
+    render(
+      <MantineProvider>
+        <GenerateBar
+          generation={generation}
+          defaultStart={[-105.27, 40.01]}
+          expanded
+          onExpandedChange={() => {}}
+          quickLoop={<div data-testid="embedded-quick-loop">Quick loop body</div>}
+        />
+      </MantineProvider>,
+    );
+    expect(screen.getByTestId('rb2-generate-mode')).toBeInTheDocument();
+    expect(screen.getByTestId('rb2-generate-bar-submit')).toBeInTheDocument();
+    expect(screen.queryByTestId('embedded-quick-loop')).toBeNull();
+
+    fireEvent.click(screen.getByText('Quick loop', { selector: 'label *' }));
+    expect(screen.getByTestId('embedded-quick-loop')).toBeInTheDocument();
+    expect(screen.queryByTestId('rb2-generate-bar-submit')).toBeNull();
+  });
 });

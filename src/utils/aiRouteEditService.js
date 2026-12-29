@@ -17,6 +17,8 @@
 
 import { getSmartCyclingRoute } from './smartCyclingRouter.js';
 import { getBRouterDirections, BROUTER_PROFILES } from './brouter.js';
+import { tribosParamsFor } from './brouterProfiles';
+import { validateComfortRoute } from './comfortValidator';
 import { getStadiaMapsRoute } from './stadiaMapsRouter.js';
 import { getElevationData, calculateElevationStats } from './elevation.js';
 import { hillsBiasForTarget } from './routeTargets.js';
@@ -181,10 +183,18 @@ export const QUICK_ACTIONS = [
  * @returns {Promise<Object>} { success, editedRoute, comparison, message }
  */
 /** Edits that only have bike-engine strategies (see applyRouteEdit). */
-const RIDE_ONLY_EDITS = new Set(['surface_gravel', 'surface_paved', 'scenic', 'faster']);
+const RIDE_ONLY_EDITS = new Set(['surface_gravel', 'surface_paved', 'scenic', 'fit_comfort', 'faster']);
 
 export async function applyRouteEdit(params) {
-  const { routeGeometry, routeProfile, routeStats, editIntent, mapboxToken, routeType } = params;
+  const {
+    routeGeometry,
+    routeProfile,
+    routeStats,
+    editIntent,
+    mapboxToken,
+    routeType,
+    comfortLevel = null,
+  } = params;
 
   if (!routeGeometry?.coordinates || routeGeometry.coordinates.length < 2) {
     return { success: false, message: 'No route to edit' };
@@ -235,6 +245,19 @@ export async function applyRouteEdit(params) {
         return await applySurfaceEdit(coords, routeProfile, routeStats, 'paved', isLoop);
       case 'scenic':
         return await applyScenicEdit(coords, routeProfile, routeStats, isLoop);
+      case 'fit_comfort':
+        return await applyComfortFitEdit(coords, routeProfile, routeStats, comfortLevel, isLoop);
+      case 'avoid_stretch':
+        return await applyAvoidStretchEdit(
+          coords,
+          routeProfile,
+          routeStats,
+          editIntent.stretchCoords,
+          editIntent.location,
+          mapboxToken,
+          comfortLevel,
+          isLoop,
+        );
       case 'faster':
         return await applyFasterEdit(coords, routeProfile, routeStats, isLoop);
       case 'shorter':
@@ -517,6 +540,198 @@ async function applyScenicEdit(coords, profile, stats, isLoop) {
     },
     comparison,
     message: `Route shifted to prefer bike paths and quieter roads`,
+  };
+}
+
+function normalizedComfortLevel(comfortLevel) {
+  const n = Number(comfortLevel);
+  return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 2;
+}
+
+function scoreComfortCandidate(candidate, level) {
+  if (!candidate?.coordinates?.length) return -1;
+  if (Array.isArray(candidate.taggedWays) && candidate.taggedWays.length > 0) {
+    const v = validateComfortRoute(candidate.coordinates, candidate.taggedWays, { level });
+    if (v) return (v.passes ? 1000 : 0) + v.withinPct - v.blocked_m * 0.01;
+  }
+  return 0;
+}
+
+/**
+ * Re-route the current corridor onto roads that better match the rider's
+ * Comfort 1–5 level. Prefers BRouter's Tribos comfort profile (forceTribos),
+ * with BRouter safety and Stadia commuting as fallbacks.
+ */
+async function applyComfortFitEdit(coords, profile, stats, comfortLevel, isLoop) {
+  const level = normalizedComfortLevel(comfortLevel);
+  const surface = profile === 'gravel' || profile === 'mountain' || profile === 'mtb' ? 'gravel' : 'road';
+  const waypoints = buildRerouteWaypoints(coords, isLoop, isLoop ? 5 : 4);
+  const results = [];
+
+  try {
+    const tribos = tribosParamsFor({
+      surface,
+      comfortLevel: level,
+      avoidMainRoads: level <= 2,
+    });
+    const route = await getBRouterDirections(waypoints, {
+      profile: surface === 'gravel' ? BROUTER_PROFILES.GRAVEL : BROUTER_PROFILES.TREKKING,
+      tribos,
+      forceTribos: true,
+      comfortLevel: level,
+      avoidMainRoads: level <= 2,
+    });
+    if (route?.coordinates?.length > 1) {
+      results.push({ ...route, strategy: 'brouter_comfort' });
+    }
+  } catch (e) { console.warn('[AI Edit] BRouter comfort fit failed:', e.message); }
+
+  try {
+    const route = await getBRouterDirections(waypoints, { profile: BROUTER_PROFILES.SAFETY });
+    if (route?.coordinates?.length > 1) {
+      results.push({ ...route, strategy: 'brouter_safety' });
+    }
+  } catch (e) { console.warn('[AI Edit] BRouter safety fallback failed:', e.message); }
+
+  if (results.length === 0) {
+    try {
+      const route = await getStadiaMapsRoute(waypoints, {
+        profile: 'commuting',
+        preferences: { use_roads: 0, use_living_streets: 1.0 },
+      });
+      if (route?.coordinates?.length > 1) {
+        results.push({ ...route, strategy: 'stadia_comfort_fallback' });
+      }
+    } catch (e) { console.warn('[AI Edit] Stadia comfort fallback failed:', e.message); }
+  }
+
+  if (results.length === 0) {
+    return { success: false, message: 'Could not find a quieter route along this corridor.' };
+  }
+
+  const best = results.reduce((a, b) =>
+    scoreComfortCandidate(b, level) > scoreComfortCandidate(a, level) ? b : a,
+  );
+  const comparison = await buildComparison(coords, best.coordinates, stats);
+  return {
+    success: true,
+    editedRoute: {
+      coordinates: best.coordinates,
+      source: best.source || best.strategy,
+      ...(best.taggedWays ? { taggedWays: best.taggedWays } : {}),
+    },
+    comparison,
+    message: `Re-routed for Comfort ${level}`,
+  };
+}
+
+/**
+ * Route around a specific flagged stretch on the current route using its
+ * midpoint coordinate (no geocoding needed). Tries perpendicular detours on
+ * both sides using BRouter's Tribos comfort profile at the rider's Comfort
+ * level, falling back to the standard router.
+ */
+async function applyAvoidStretchEdit(
+  coords,
+  profile,
+  stats,
+  stretchCoords,
+  location,
+  mapboxToken,
+  comfortLevel,
+  isLoop,
+) {
+  if (!Array.isArray(stretchCoords) || stretchCoords.length < 2) {
+    if (location) {
+      return await applyAvoidEdit(coords, profile, stats, location, mapboxToken, isLoop);
+    }
+    return { success: false, message: 'Could not locate the stretch to route around.' };
+  }
+
+  const level = normalizedComfortLevel(comfortLevel);
+  const surface = profile === 'gravel' || profile === 'mountain' || profile === 'mtb' ? 'gravel' : 'road';
+  const { segStart, segEnd } = findSegmentNear(coords, stretchCoords);
+  if (segStart == null || segEnd == null || segEnd <= segStart) {
+    return { success: false, message: 'That stretch no longer sits on the current route.' };
+  }
+
+  const anchorStart = coords[segStart];
+  const anchorEnd = coords[segEnd];
+  const midpoint = coords[Math.floor((segStart + segEnd) / 2)];
+  const heading = calculateBearing(anchorStart, anchorEnd);
+
+  const tribos = !isRunProfile(profile)
+    ? tribosParamsFor({
+        surface,
+        comfortLevel: level,
+        avoidMainRoads: level <= 2,
+      })
+    : null;
+
+  const candidates = [];
+  for (const offsetDeg of [90, -90]) {
+    const detourPoint = projectPoint(midpoint, (heading + offsetDeg + 360) % 360, 1.0);
+    const legWaypoints = [anchorStart, detourPoint, anchorEnd];
+    let routed = null;
+    if (tribos) {
+      try {
+        routed = await getBRouterDirections(legWaypoints, {
+          profile: surface === 'gravel' ? BROUTER_PROFILES.GRAVEL : BROUTER_PROFILES.TREKKING,
+          tribos,
+          forceTribos: true,
+          comfortLevel: level,
+          avoidMainRoads: level <= 2,
+        });
+      } catch (e) {
+        console.warn('[AI Edit] BRouter avoid_stretch failed:', e.message);
+      }
+    }
+    if (!routed?.coordinates?.length) {
+      try {
+        routed = await getSmartCyclingRoute(legWaypoints, {
+          profile,
+          preferences: { comfortLevel: level },
+        });
+      } catch (e) {
+        console.warn('[AI Edit] Smart router avoid_stretch failed:', e.message);
+      }
+    }
+    if (routed?.coordinates?.length > 1) {
+      candidates.push(routed);
+    }
+  }
+
+  if (candidates.length === 0) {
+    return {
+      success: false,
+      message: location
+        ? `Could not find a detour around ${location}.`
+        : 'Could not find a quieter detour around that stretch.',
+    };
+  }
+
+  const best = candidates.reduce((a, b) => {
+    const scoreA = scoreComfortCandidate(a, level);
+    const scoreB = scoreComfortCandidate(b, level);
+    if (scoreA !== scoreB) return scoreB > scoreA ? b : a;
+    return estimateDistanceKm(b.coordinates) < estimateDistanceKm(a.coordinates) ? b : a;
+  });
+
+  const beforeCoords = coords.slice(0, segStart + 1);
+  const afterCoords = coords.slice(segEnd);
+  const newCoords = [...beforeCoords, ...best.coordinates, ...afterCoords];
+  const comparison = await buildComparison(coords, newCoords, stats);
+
+  return {
+    success: true,
+    editedRoute: {
+      coordinates: newCoords,
+      source: best.source || 'brouter_avoid_stretch',
+    },
+    comparison,
+    message: location
+      ? `Routed around ${location} (${comparison.distanceDelta >= 0 ? '+' : ''}${comparison.distanceDelta.toFixed(1)}km)`
+      : `Routed around the flagged stretch (${comparison.distanceDelta >= 0 ? '+' : ''}${comparison.distanceDelta.toFixed(1)}km)`,
   };
 }
 

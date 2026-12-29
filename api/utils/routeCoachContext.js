@@ -557,6 +557,58 @@ function mToDisplay(m, imperial) {
   return `${v.toLocaleString('en-US')} ${imperial ? 'ft' : 'm'}`;
 }
 
+/** Comfort level names matching src/utils/comfortLevels.ts. */
+const COMFORT_LEVEL_LABELS = {
+  1: 'Calm',
+  2: 'Easy',
+  3: 'Steady',
+  4: 'Confident',
+  5: 'Direct',
+};
+
+/**
+ * Render the ROAD COMFORT block from the client's comfort validation snapshot.
+ * Empty string when no comfort check is available (e.g. runs or missing data).
+ */
+function renderComfortBlock(comfort, imperial) {
+  if (!comfort || typeof comfort !== 'object') return '';
+  const level = Number(comfort.level);
+  if (!Number.isInteger(level) || level < 1 || level > 5) return '';
+
+  const lines = [];
+  const label = COMFORT_LEVEL_LABELS[level] || `Level ${level}`;
+  const within = Number.isFinite(Number(comfort.within_pct)) ? `${Math.round(Number(comfort.within_pct))}%` : '?';
+  const status = comfort.passes ? 'passes comfort check' : 'misses comfort check';
+  lines.push(`- Rider comfort setting: Comfort ${level} (${label})`);
+  lines.push(`- Current route: ${within} within Comfort ${level} (${status})`);
+
+  const unknownPct = Number(comfort.unknown_pct);
+  if (Number.isFinite(unknownPct) && unknownPct >= 1) {
+    lines.push(`- Unmapped speed limit roads: ${Math.round(unknownPct)}% (flagged as unmapped, not counted as within comfort)`);
+  }
+
+  const flagged = Array.isArray(comfort.flagged_stretches) ? comfort.flagged_stretches : [];
+  if (flagged.length > 0) {
+    lines.push(`- Stretches above Comfort ${level} (${flagged.length} shown):`);
+    for (const s of flagged.slice(0, 6)) {
+      const at = kmToDisplay(s.start_km, imperial);
+      const len = kmToDisplay(s.length_km, imperial);
+      const road = s.road_name ? ` on ${s.road_name}` : '';
+      const cls = s.max_class != null ? `class ${s.max_class}` : 'above comfort';
+      const reasons = Array.isArray(s.reasons) && s.reasons.length > 0 ? ` — ${s.reasons.join(', ')}` : '';
+      const coords =
+        Array.isArray(s.midpoint) && s.midpoint.length === 2
+          ? ` [coords: ${Number(s.midpoint[0]).toFixed(5)}, ${Number(s.midpoint[1]).toFixed(5)}]`
+          : '';
+      lines.push(`  • At ${at} (${len}${road}): ${cls}${reasons}${coords}`);
+    }
+  } else if (comfort.passes) {
+    lines.push(`- No stretches above Comfort ${level}.`);
+  }
+
+  return lines.join('\n');
+}
+
 export function buildRouteCoachSystemPrompt({
   persona,
   prescription,
@@ -602,6 +654,25 @@ The rider has generated a route with these characteristics:
 - Route shape: ${routeSnapshot?.routeType || 'unknown'}
 - Start location: ${JSON.stringify(routeSnapshot?.startLocation ?? null)}
 - Number of geometry points: ${routeSnapshot?.geometry?.coordinates?.length ?? 0}`);
+
+  const comfortBlock = renderComfortBlock(routeSnapshot?.comfort, imperial);
+  if (comfortBlock) {
+    sections.push(`=== ROAD COMFORT ===
+${comfortBlock}
+
+Road comfort guidance:
+- Never promise absolutes ("never", "always", "guaranteed"). Say "avoided",
+  "kept off", "flagged", or "you'll see it before you ride it."
+- If the rider asks why a stretch is flagged, answer directly from the stretch
+  facts above without calling a tool.
+- If the rider asks to route around a specific flagged stretch (by mile/km
+  marker, road name, or "that busy stretch"), call apply_route_edit with
+  intent 'avoid_stretch', passing its midpoint in stretch_coords (and the road
+  name in avoid_location when known).
+- If the rider asks to make the whole route quieter or fit their comfort level,
+  call apply_route_edit with intent 'fit_comfort' (or shift_direction with
+  road_preference 'quiet' if they want to move out of a busy area altogether).`);
+  }
 
   const prescriptionBlock = planAware ? renderPrescriptionBlock(prescription) : '';
   if (prescriptionBlock) {

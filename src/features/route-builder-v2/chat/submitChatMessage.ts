@@ -10,7 +10,13 @@
  * and opens the form panel. Everything else goes through the endpoint.
  */
 import { applyAIEditViaCoach } from './applyAIEditViaCoach';
-import type { ChatAction, ChatMessage, ChatPhase, RouteOptionSummary } from './types';
+import type {
+  ChatAction,
+  ChatMessage,
+  ChatPhase,
+  RouteComfortSnapshot,
+  RouteOptionSummary,
+} from './types';
 import type { RouteCheckpoint } from './editCheckpoints';
 import { trackRb2 } from '../telemetry/trackRb2';
 import { formatDistance, formatElevation } from '../../../utils/units';
@@ -122,6 +128,8 @@ export interface SubmitChatMessageArgs {
   ) => Promise<GenerateOutcome>;
   /** The builder's sport. A ride ask while it's on Run switches to cycling. */
   sport?: 'cycling' | 'running';
+  /** Current route's Comfort 1–5 validation summary, forwarded to the Route Coach. */
+  comfortSnapshot?: RouteComfortSnapshot | null;
 }
 
 const COLD_START_PATTERN =
@@ -168,6 +176,7 @@ export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<vo
     applyAIEditImpl = applyAIEditViaCoach,
     onGenerateFromPrompt,
     sport = 'cycling',
+    comfortSnapshot = null,
   } = args;
 
   const fmtKm = (km: number) => formatDistance(km, isImperial);
@@ -379,7 +388,10 @@ export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<vo
       routeId,
       planAware,
       isImperial,
-      { onPhase: (phase) => onPhase?.(phase) },
+      {
+        onPhase: (phase) => onPhase?.(phase),
+        ...(comfortSnapshot ? { comfort: comfortSnapshot } : {}),
+      },
     );
     if (result.ok) {
       // Suffix the stats only when the route actually changed; otherwise
@@ -407,6 +419,15 @@ export async function submitChatMessage(args: SubmitChatMessageArgs): Promise<vo
       if (persistTurn) {
         await persistTurn(trimmed, assistantText);
       }
+    } else if (result.failureKind === 'auth') {
+      // Guest or expired session — invite them to create a free account while
+      // keeping their route on the map, rather than showing a raw error + Retry.
+      append({
+        role: 'assistant',
+        text: "Create a free account to refine routes with the Coach. Your route stays right here while you sign up.",
+        actions: [{ id: 'sign-in', label: 'Create free account' }],
+      });
+      trackRb2('chat_auth_required', { input_length: trimmed.length });
     } else if (result.failureKind === 'infra') {
       // Server/network outage — not the rider's phrasing. Plain sentence,
       // Retry button, and no "try different words" hints.

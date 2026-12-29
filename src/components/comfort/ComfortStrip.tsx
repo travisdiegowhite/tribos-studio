@@ -26,6 +26,8 @@ export interface ComfortStripProps {
   loading?: boolean;
   units?: 'mi' | 'km';
   onSelectStretch?: (start_m: number, end_m: number) => void;
+  /** Optional one-click prompt asking the Route Coach to route around flagged stretches. */
+  onAskCoachFix?: () => void;
   /** Hide the legend (tight layouts). */
   compact?: boolean;
 }
@@ -45,6 +47,7 @@ export function ComfortStrip({
   loading = false,
   units = 'mi',
   onSelectStretch,
+  onAskCoachFix,
   compact = false,
 }: ComfortStripProps) {
   const textMuted = { color: 'var(--color-text-secondary, #5C5C70)', fontSize: 12 } as const;
@@ -65,6 +68,7 @@ export function ComfortStrip({
   const ticks: number[] = [];
   for (let u = step; u < totalUnits - step * 0.25; u += step) ticks.push(u);
   const flaggedCount = validation.flaggedStretches.length;
+  const aboveCount = flaggedCount + validation.blockedStretches.length;
   const unknownLine = unknownSummary(validation.unknownPct);
 
   return (
@@ -144,6 +148,35 @@ export function ComfortStrip({
               {COMFORT_STRIP_COPY.legend[tone]}
             </span>
           ))}
+        </div>
+      )}
+
+      {onAskCoachFix && aboveCount > 0 && (
+        <div style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            data-testid="comfort-strip-route-around"
+            onClick={onAskCoachFix}
+            style={{
+              width: '100%',
+              minHeight: 28,
+              padding: '4px 10px',
+              borderRadius: 0,
+              border: '1px solid var(--color-ink, #0A0A14)',
+              background: 'var(--color-accent, #2B2BFF)',
+              color: '#FFFFFF',
+              fontFamily: 'var(--font-mono, "Courier Prime", monospace)',
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              cursor: 'pointer',
+            }}
+          >
+            {aboveCount === 1
+              ? 'Ask coach to route around this stretch'
+              : `Ask coach to route around ${aboveCount} flagged stretches`}
+          </button>
         </div>
       )}
     </div>

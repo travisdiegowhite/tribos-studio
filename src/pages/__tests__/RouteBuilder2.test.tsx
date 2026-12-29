@@ -394,23 +394,26 @@ describe('RouteBuilder2 (P1.3)', () => {
       expect(useRouteBuilderStore.getState().sport).toBe('running');
       expect(useRouteBuilderStore.getState().routeProfile).toBe('run');
       expect(screen.queryByTestId('rb2-rail-roadprefs')).toBeNull();
-      // Ride day loses Fuel and Tire PSI, leaving Weather on its own.
+      // Ride day loses Fuel, leaving Weather on its own.
       expect(screen.queryByTestId('rb2-rail-rideday')).toBeNull();
       expect(screen.getByTestId('rb2-rail-weather')).toBeInTheDocument();
       expect(screen.getByTestId('rb2-rail-layers')).toBeInTheDocument();
-      // Plan keeps Search, Discover and Workout, not Quick loop.
+      // Plan keeps Search, Discover and Workout (Quick loop lives inside New route).
       fireEvent.click(screen.getByTestId('rb2-rail-plan'));
       expect(screen.getByTestId('rb2-rail-tab-workout')).toBeInTheDocument();
       expect(screen.queryByTestId('rb2-rail-tab-loop')).toBeNull();
     });
 
-    it('a ride keeps them', () => {
+    it('a ride keeps bike-only panels and slimmed Road prefs', () => {
       renderPage('/route-builder-2');
       expect(useRouteBuilderStore.getState().sport).toBe('cycling');
       expect(screen.getByTestId('rb2-rail-roadprefs')).toBeInTheDocument();
-      fireEvent.click(screen.getByTestId('rb2-rail-rideday'));
-      expect(screen.getByTestId('rb2-rail-tab-tire')).toBeInTheDocument();
-      expect(screen.getByTestId('rb2-rail-tab-fuel')).toBeInTheDocument();
+      expect(screen.getByTestId('rb2-rail-rideday')).toBeInTheDocument();
+      // Road prefs shows compact Comfort + Avoid + Settings link without the heavy Settings card.
+      fireEvent.click(screen.getByTestId('rb2-rail-roadprefs'));
+      expect(screen.getByTestId('rb2-road-prefs')).toBeInTheDocument();
+      expect(screen.getByTestId('rb2-avoid-toggles')).toBeInTheDocument();
+      expect(screen.getByTestId('rb2-road-prefs-settings-link')).toBeInTheDocument();
     });
   });
 });

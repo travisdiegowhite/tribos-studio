@@ -50,7 +50,7 @@ describe('LayerToggles', () => {
     renderToggles({ isMobile: true, defaultExpanded: true });
     const root = screen.getByTestId('rb2-layer-toggles');
     expect(root.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThan(0);
-    expect(screen.getByText('Traffic Stress')).toBeInTheDocument();
+    expect(screen.getByText('Road Comfort')).toBeInTheDocument();
   });
 
   it('hideHeader shows the switches with no collapse header (the sheet has its own title)', () => {

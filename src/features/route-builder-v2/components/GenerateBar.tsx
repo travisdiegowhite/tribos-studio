@@ -12,6 +12,7 @@
  *                start-location controls and a Generate button.
  */
 
+import { useState, type ReactNode } from 'react';
 import {
   Box,
   Text,
@@ -68,7 +69,14 @@ export interface GenerateBarProps {
   formSeed?: GenerateFormSeed;
   /** Active route's routing profile, so the collapsed chip reflects it. */
   activeRouteProfile?: string | null;
+  /** Non-AI Comfort-ladder Quick loop panel, unified inside the New route form. */
+  quickLoop?: ReactNode;
 }
+
+const MODE_OPTIONS = [
+  { value: 'ai', label: 'AI Route' },
+  { value: 'quick', label: 'Quick loop' },
+];
 
 const labelStyle: React.CSSProperties = {
   fontFamily: RB2_FONT.mono,
@@ -98,7 +106,9 @@ export function GenerateBar({
   isImperial = false,
   formSeed,
   activeRouteProfile = null,
+  quickLoop,
 }: GenerateBarProps) {
+  const [mode, setMode] = useState<'ai' | 'quick'>('ai');
   const f = useGenerateForm({
     generation,
     defaultStart,
@@ -111,6 +121,7 @@ export function GenerateBar({
     initialStartLocation: formSeed?.startLocation,
     activeRouteProfile,
   });
+  const effectiveMode = quickLoop && !f.isRun ? mode : 'ai';
 
   const handleSubmit = async () => {
     await f.onSubmit();
@@ -204,6 +215,24 @@ export function GenerateBar({
               styles={{ root: { borderRadius: 0 }, indicator: { borderRadius: 0 } }}
             />
           </Box>
+          {quickLoop && !f.isRun && (
+            <Box style={{ marginBottom: 8 }}>
+              <SegmentedControl
+                data-testid="rb2-generate-mode"
+                data={MODE_OPTIONS}
+                value={effectiveMode}
+                onChange={(v) => setMode(v as 'ai' | 'quick')}
+                disabled={generation.isGenerating}
+                fullWidth
+                size="xs"
+                styles={{ root: { borderRadius: 0 }, indicator: { borderRadius: 0 } }}
+              />
+            </Box>
+          )}
+          {effectiveMode === 'quick' ? (
+            quickLoop
+          ) : (
+            <>
           <Box style={{ marginBottom: 8 }}>
             <Text style={labelStyle}>Target</Text>
             <SegmentedControl
@@ -418,6 +447,8 @@ export function GenerateBar({
               Cancel
             </Button>
           </Box>
+            </>
+          )}
         </Box>
       )}
     </Box>

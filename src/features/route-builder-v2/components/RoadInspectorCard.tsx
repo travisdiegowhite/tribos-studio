@@ -67,6 +67,8 @@ export interface RoadInspectorCardProps {
   isMobile?: boolean;
   onClose: () => void;
   onZoom?: () => void;
+  /** Ask the Route Coach to route around the inspected road stretch. */
+  onAskCoachAvoid?: (roadName: string, start_m: number) => void;
   /** Put another part of the road in focus. */
   onFocusPart?: (index: number) => void;
   /** Correction controls (Part 2). */
@@ -249,6 +251,7 @@ export function RoadInspectorCard({
   isMobile = false,
   onClose,
   onZoom,
+  onAskCoachAvoid,
   onFocusPart,
   footer,
 }: RoadInspectorCardProps) {
@@ -376,6 +379,30 @@ export function RoadInspectorCard({
       </Box>
 
       <Box style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6, flexWrap: 'wrap' }}>
+        {!isRun &&
+          onAskCoachAvoid &&
+          (stretch.tone === 'flagged' || stretch.tone === 'blocked') && (
+            <UnstyledButton
+              data-testid="rb2-road-inspector-route-around"
+              onClick={() => onAskCoachAvoid(name, stretch.start_m)}
+              style={{
+                fontFamily: RB2_FONT.mono,
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
+                backgroundColor: 'var(--color-accent, #2B2BFF)',
+                color: '#FFFFFF',
+                border: `1px solid ${RB2.textPrimary}`,
+                padding: '4px 8px',
+                minHeight: 28,
+                display: 'inline-flex',
+                alignItems: 'center',
+              }}
+            >
+              Ask coach to route around
+            </UnstyledButton>
+          )}
         {onZoom && (
           <UnstyledButton onClick={onZoom} style={{ fontFamily: RB2_FONT.mono, fontSize: 11, textDecoration: 'underline', color: RB2.textPrimary, minHeight: 28, display: 'inline-flex', alignItems: 'center' }}>
             Zoom to
