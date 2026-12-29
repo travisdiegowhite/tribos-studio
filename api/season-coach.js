@@ -17,6 +17,7 @@ import { requireAuth } from './utils/auth.js';
 import { rateLimitByUser } from './utils/rateLimit.js';
 import { enforceAiQuota } from './utils/aiQuota.js';
 import { rejectWithoutAiConsent } from './utils/aiConsent.js';
+import { requireEntitlement } from './utils/entitlements.js';
 import { setupCors } from './utils/cors.js';
 import { getCoachPersona } from './utils/routeCoachContext.js';
 import {
@@ -55,7 +56,11 @@ export default async function handler(req, res) {
   if ((await rateLimitByUser(req, res, 'SEASON_COACH', user.id, 10, 5)) !== null) return;
   // Garmin Agreement §15.10: no training data reaches Claude without consent.
   if (await rejectWithoutAiConsent(res, user.id)) return;
-  if ((await enforceAiQuota(req, res, user.id)) !== null) return;
+  const entitlement = await requireEntitlement(req, res, user.id, 'coach', supabase);
+  if (!entitlement) return;
+  if ((await enforceAiQuota(req, res, user.id, {
+    tier: entitlement.isCoached ? 'coached' : 'free',
+  })) !== null) return;
 
   let payload;
   try {

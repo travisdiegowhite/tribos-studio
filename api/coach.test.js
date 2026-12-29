@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const messagesCreate = vi.fn();
+const messagesStream = vi.fn();
 const getUser = vi.fn();
 
 vi.mock('@anthropic-ai/sdk', () => ({
   default: class FakeAnthropic {
     constructor() {
-      this.messages = { create: messagesCreate };
+      this.messages = { create: messagesCreate, stream: messagesStream };
     }
   },
 }));
@@ -87,11 +88,20 @@ function makeRes() {
     statusCode: 0,
     body: null,
     headers: {},
+    chunks: [],
+    ended: false,
     status(code) { this.statusCode = code; return this; },
     json(payload) { this.body = payload; return this; },
     setHeader(k, v) { this.headers[k] = v; },
-    end() { return this; },
+    write(chunk) { this.chunks.push(chunk); return true; },
+    end() { this.ended = true; return this; },
   };
+}
+
+function systemText(system) {
+  if (typeof system === 'string') return system;
+  if (Array.isArray(system)) return system.map((b) => b?.text || '').join('\n\n');
+  return '';
 }
 
 function makeReq(body) {
@@ -128,6 +138,7 @@ const calendarToolResponse = (text, operations) => ({
 
 beforeEach(() => {
   messagesCreate.mockReset();
+  messagesStream.mockReset();
   getUser.mockReset();
   fromOverride = null;
   buildEnrichmentBlock.mockReset();
@@ -406,7 +417,7 @@ describe('coach handler — forced tool pass', () => {
     // The current user turn keeps its [Today is …] prefix.
     expect(sent[5].content).toMatch(/^\[Today is /);
     // The system prompt explains the markers.
-    expect(messagesCreate.mock.calls[0][0].system).toContain('occurred on a PREVIOUS day');
+    expect(systemText(messagesCreate.mock.calls[0][0].system)).toContain('occurred on a PREVIOUS day');
   });
 
   it('scrubs internal sess_ ids from the reply, replacing known ids with the session description', async () => {
@@ -445,8 +456,8 @@ describe('coach handler — forced tool pass', () => {
     await handler(makeReq({ message: 'how is my fitness trending?' }), res);
 
     expect(res.statusCode).toBe(200);
-    expect(messagesCreate.mock.calls[0][0].system).toContain('SERVER TRAINING SNAPSHOT (DB-VERIFIED)');
-    expect(messagesCreate.mock.calls[0][0].system).toContain('FTP: 285W');
+    expect(systemText(messagesCreate.mock.calls[0][0].system)).toContain('SERVER TRAINING SNAPSHOT (DB-VERIFIED)');
+    expect(systemText(messagesCreate.mock.calls[0][0].system)).toContain('FTP: 285W');
   });
 
   it('injects the coaching-bible behavior floor into the system prompt', async () => {
@@ -456,7 +467,7 @@ describe('coach handler — forced tool pass', () => {
     await handler(makeReq({ message: 'what should I do today?' }), res);
 
     expect(res.statusCode).toBe(200);
-    const system = messagesCreate.mock.calls[0][0].system;
+    const system = systemText(messagesCreate.mock.calls[0][0].system);
     expect(system).toContain("=== WHO YOU'RE COACHING ===");
     expect(system).toContain('=== WHAT APPLIES TODAY ===');
     expect(system).toContain('=== BEHAVIOR FLOOR — APPLIES ALWAYS, IN EVERY PERSONA ===');
@@ -482,7 +493,7 @@ describe('coach handler — forced tool pass', () => {
     await handler(makeReq({ message: 'how should I pace the climb?', raceGoalId: 'g1' }), res);
 
     expect(res.statusCode).toBe(200);
-    const system = messagesCreate.mock.calls[0][0].system;
+    const system = systemText(messagesCreate.mock.calls[0][0].system);
     expect(system).toContain('=== ACTIVE RACE FOCUS ===');
     expect(system).toContain('"Acreage Criterium" on 2026-08-20');
     expect(system).toContain('never mix races');
@@ -499,11 +510,53 @@ describe('coach handler — forced tool pass', () => {
 
     const res1 = makeRes();
     await handler(makeReq({ message: 'hello coach', raceGoalId: 'nope' }), res1);
-    expect(messagesCreate.mock.calls[0][0].system).not.toContain('ACTIVE RACE FOCUS');
+    expect(systemText(messagesCreate.mock.calls[0][0].system)).not.toContain('ACTIVE RACE FOCUS');
 
     const res2 = makeRes();
     await handler(makeReq({ message: 'hello coach' }), res2);
-    expect(messagesCreate.mock.calls[1][0].system).not.toContain('ACTIVE RACE FOCUS');
+    expect(systemText(messagesCreate.mock.calls[1][0].system)).not.toContain('ACTIVE RACE FOCUS');
+  });
+
+  it('attaches Anthropic ephemeral cache_control to system blocks and final tool', async () => {
+    messagesCreate.mockResolvedValueOnce(textResponse('Cached!'));
+
+    const res = makeRes();
+    await handler(makeReq({ message: 'quick check-in' }), res);
+
+    expect(res.statusCode).toBe(200);
+    const callArg = messagesCreate.mock.calls[0][0];
+    expect(Array.isArray(callArg.system)).toBe(true);
+    expect(callArg.system[0].cache_control).toEqual({ type: 'ephemeral' });
+    expect(callArg.tools.length).toBeGreaterThan(0);
+    expect(callArg.tools[callArg.tools.length - 1].cache_control).toEqual({ type: 'ephemeral' });
+  });
+
+  it('streams SSE delta and done events when stream=true', async () => {
+    messagesStream.mockImplementationOnce(() => {
+      const listeners = {};
+      return {
+        on(event, cb) {
+          listeners[event] = cb;
+          return this;
+        },
+        async finalMessage() {
+          listeners.text?.('Easy spin ');
+          listeners.text?.('today.');
+          return textResponse('Easy spin today.');
+        },
+      };
+    });
+
+    const res = makeRes();
+    await handler(makeReq({ message: 'how should I ride today?', stream: true }), res);
+
+    expect(res.headers['Content-Type']).toContain('text/event-stream');
+    expect(res.ended).toBe(true);
+    const wire = res.chunks.join('');
+    expect(wire).toContain('event: delta');
+    expect(wire).toContain('"Easy spin "');
+    expect(wire).toContain('event: done');
+    expect(wire).toContain('"message":"Easy spin today."');
   });
 
   it('never returns a blank bubble when a calendar change produced no prose', async () => {

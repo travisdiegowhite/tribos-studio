@@ -38,6 +38,8 @@ import { isPlanCurrent, planLifecycle } from './utils/planLifecycle.js';
 import { saveCoachMemory } from './utils/coachMemoryWrite.js';
 import { SHOW_VISUAL_TOOL, handleShowVisual, buildVisualReferenceBlock } from './utils/showVisualTool.js';
 import { buildFocusContext } from './utils/coachFocus.js';
+import { cachedSystemBlocks, withCachedLastTool } from './utils/promptCache.js';
+import { requireEntitlement } from './utils/entitlements.js';
 
 // Initialize Supabase for auth validation
 const supabase = getSupabaseAdmin();
@@ -401,7 +403,7 @@ const COACHING_KNOWLEDGE = `You are an expert endurance sports coach with deep k
 You support both cycling and running athletes. Determine the athlete's primary sport from their profile context (primary_sport field) and recent activity types. Key differences:
 
 FOR CYCLISTS:
-- Use power-based metrics (FTP, watts, W/kg, normalized power)
+- Use power-based metrics (FTP, watts, W/kg, Effective Power (EP))
 - RSS from power data; zones based on FTP
 - Workouts: recovery_spin, foundation_miles, three_by_ten_sst, etc.
 - Key events: centuries, gran fondos, criteriums, road races
@@ -671,6 +673,23 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  let sseStarted = false;
+  const startSse = () => {
+    if (sseStarted) return;
+    sseStarted = true;
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') {
+      res.flushHeaders();
+    }
+  };
+  const sendSse = (event, data) => {
+    if (!sseStarted || typeof res.write !== 'function') return;
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+
   try {
     // Validate API key exists
     const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -707,7 +726,11 @@ export default async function handler(req, res) {
       // The part of a chart the athlete selected (/coach page). Re-validated
       // against their own rows in buildFocusContext; never trusted as sent.
       focus = null,
+      // Opt-in Server-Sent Events streaming for the /coach page.
+      stream = false,
     } = req.body;
+
+    const wantsStream = Boolean(stream) || (req.headers?.accept || '').includes('text/event-stream');
 
     if (!message || typeof message !== 'string') {
       return res.status(400).json({
@@ -765,8 +788,14 @@ export default async function handler(req, res) {
     // Garmin Agreement §15.10: no training data reaches Claude without consent.
     if (await rejectWithoutAiConsent(res, verifiedUserId)) return;
 
+    // Coached subscription gate (no-op unless ENFORCE_BILLING_GATES=true)
+    const entitlement = await requireEntitlement(req, res, verifiedUserId, 'coach', supabase);
+    if (!entitlement) return;
+
     // Daily AI quota (per-user cap + global ceiling)
-    const quotaExceeded = await enforceAiQuota(req, res, verifiedUserId);
+    const quotaExceeded = await enforceAiQuota(req, res, verifiedUserId, {
+      tier: entitlement.isCoached ? 'coached' : 'free',
+    });
     if (quotaExceeded !== null) {
       return;
     }
@@ -1575,17 +1604,32 @@ ${conversationSummary}
       }
     ];
 
-    // Call Claude API
+    // Call Claude API (with prompt caching on system prompt + tool schema)
     const model = MODELS.COACH_CHAT;
+    const cachedSystem = cachedSystemBlocks(systemPrompt);
+    const cachedTools = withCachedLastTool(coachTools);
+    const canStream = wantsStream && typeof claude.messages?.stream === 'function';
 
-    let response = await claude.messages.create({
+    const callClaudeTurn = async (params, { emitDeltas = false } = {}) => {
+      if (canStream && emitDeltas) {
+        startSse();
+        const streamObj = claude.messages.stream(params);
+        streamObj.on('text', (delta) => {
+          if (delta) sendSse('delta', { text: delta });
+        });
+        return streamObj.finalMessage();
+      }
+      return claude.messages.create(params);
+    };
+
+    let response = await callClaudeTurn({
       model: model,
       max_tokens: Math.min(effectiveMaxTokens, 16384),
       temperature: 0.7,
-      system: systemPrompt,
+      system: cachedSystem,
       messages: messages,
-      tools: coachTools
-    });
+      tools: cachedTools
+    }, { emitDeltas: true });
 
     // Check if we need to handle tool calls
     let toolUses = response.content.filter(block => block.type === 'tool_use');
@@ -1630,9 +1674,9 @@ ${conversationSummary}
           model: model,
           max_tokens: Math.min(effectiveMaxTokens, 16384),
           temperature: 0.7,
-          system: systemPrompt,
+          system: cachedSystem,
           messages: messages,
-          tools: coachTools,
+          tools: cachedTools,
           tool_choice: { type: 'tool', name: coachIntent },
         });
         const forcedToolUses = forcedResponse.content.filter(block => block.type === 'tool_use');
@@ -1769,6 +1813,12 @@ ${conversationSummary}
 
     while (pendingServerTools.length > 0 && verifiedUserId && toolRound < MAX_TOOL_ROUNDS) {
       toolRound++;
+      if (sseStarted) {
+        const hasCalendarOp = pendingServerTools.some(t => t.name === 'calendar_change');
+        sendSse('status', {
+          label: hasCalendarOp ? 'Updating your calendar…' : 'Checking your training data…',
+        });
+      }
       const toolResults = [];
 
       // Every tool_use block in the assistant turn needs a tool_result, so
@@ -1810,14 +1860,18 @@ ${conversationSummary}
         { role: 'user', content: toolResults }
       ];
 
-      response = await claude.messages.create({
+      if (sseStarted) {
+        sendSse('reset', {});
+      }
+
+      response = await callClaudeTurn({
         model: model,
         max_tokens: Math.min(effectiveMaxTokens, 16384),
         temperature: 0.7,
-        system: systemPrompt,
+        system: cachedSystem,
         messages: convoMessages,
-        tools: coachTools
-      });
+        tools: cachedTools
+      }, { emitDeltas: true });
 
       const roundToolUses = response.content.filter(block => block.type === 'tool_use');
       collectedClientTools.push(...roundToolUses.filter(tool => clientSideToolNames.has(tool.name)));
@@ -2012,7 +2066,7 @@ ${conversationSummary}
     // normal, forced-tool, fallback, arc explanation).
     responseText = sanitizeSessionIds(responseText, buildSessionLabelMap(anchorData.plannedWorkouts));
 
-    return res.status(200).json({
+    const finalPayload = {
       success: true,
       message: responseText,
       workoutRecommendations: workoutRecommendations.length > 0 ? workoutRecommendations : null,
@@ -2029,7 +2083,14 @@ ${conversationSummary}
       suggestedActions: suggestedActions,
       visuals: visualState.visuals.length > 0 ? visualState.visuals : null,
       usage: response.usage
-    });
+    };
+
+    if (sseStarted) {
+      sendSse('done', finalPayload);
+      return res.end();
+    }
+
+    return res.status(200).json(finalPayload);
 
   } catch (error) {
     console.error('Claude API Error:', error);
@@ -2046,6 +2107,11 @@ ${conversationSummary}
     } else if (error.status === 400) {
       clientError = 'Invalid request. Please try a different question.';
       statusCode = 400;
+    }
+
+    if (sseStarted) {
+      sendSse('error', { error: clientError });
+      return res.end();
     }
 
     return res.status(statusCode).json({

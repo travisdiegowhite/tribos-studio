@@ -18,7 +18,7 @@ import { notifications } from '@mantine/notifications';
 import { supabase } from '../../lib/supabase';
 import { scheduleCoachWorkout } from '../../utils/coachWorkoutScheduler';
 import { activateTrainingPlan } from '../../utils/coachPlanActivation';
-import { postCoach } from './coachApi';
+import { postCoachStream } from './coachApi';
 import type { CoachFocus, CoachResponse, HistoryTurn, WorkoutRecommendation } from './coachApi';
 import type { CoachVisualSpec } from './visuals/types';
 
@@ -219,23 +219,56 @@ export function useCoachChat(userId: string | null | undefined) {
       const conversationHistory = historyForModel(pendingTopicStart ? [] : messages);
       setMessages((prev) => [...prev, userMsg]);
 
+      const streamingMsgId = nextLocalId();
+      let streamingInserted = false;
+
       try {
         const { label: _label, ...focusRef } = focus || ({} as CoachFocus);
-        const data = await postCoach({
-          message,
-          conversationHistory,
-          trainingContext: null,
-          userId,
-          maxTokens: 1600,
-          checkInId: checkInId || null,
-          focus: focus ? focusRef : null,
-          canShowVisuals: true,
-        });
+        const data = await postCoachStream(
+          {
+            message,
+            conversationHistory,
+            trainingContext: null,
+            userId,
+            maxTokens: 1600,
+            checkInId: checkInId || null,
+            focus: focus ? focusRef : null,
+            canShowVisuals: true,
+          },
+          {
+            onDelta: (deltaText) => {
+              if (!deltaText) return;
+              if (!streamingInserted) {
+                streamingInserted = true;
+                setMessages((prev) => [
+                  ...prev,
+                  {
+                    id: streamingMsgId,
+                    role: 'coach',
+                    content: deltaText,
+                    timestamp: new Date().toISOString(),
+                  },
+                ]);
+              } else {
+                setMessages((prev) =>
+                  prev.map((m) => (m.id === streamingMsgId ? { ...m, content: m.content + deltaText } : m)),
+                );
+              }
+            },
+            onReset: () => {
+              if (streamingInserted) {
+                setMessages((prev) =>
+                  prev.map((m) => (m.id === streamingMsgId ? { ...m, content: '' } : m)),
+                );
+              }
+            },
+          },
+        );
 
         const recs = data.workoutRecommendations || [];
         const plan = data.trainingPlanPreview && !data.trainingPlanPreview.error ? data.trainingPlanPreview : null;
         const coachMsg: ChatMessage = {
-          id: nextLocalId(),
+          id: streamingInserted ? streamingMsgId : nextLocalId(),
           role: 'coach',
           content: data.message || 'Sorry — I didn’t finish that response. Mind asking again?',
           timestamp: new Date().toISOString(),
@@ -244,7 +277,11 @@ export function useCoachChat(userId: string | null | undefined) {
           planActivated: !!(plan && data.autoActivatedPlan),
           visuals: data.visuals?.length ? data.visuals : null,
         };
-        setMessages((prev) => [...prev, coachMsg]);
+        setMessages((prev) =>
+          streamingInserted
+            ? prev.map((m) => (m.id === streamingMsgId ? coachMsg : m))
+            : [...prev, coachMsg],
+        );
         setPendingTopicStart(false);
 
         if (data.autoActivatedPlan) {
@@ -286,7 +323,7 @@ export function useCoachChat(userId: string | null | undefined) {
         return true;
       } catch (err) {
         console.error('coach send failed', err);
-        setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
+        setMessages((prev) => prev.filter((m) => m.id !== userMsg.id && m.id !== streamingMsgId));
         setError(err instanceof Error ? err.message : 'Failed to reach your coach. Try again.');
         return false;
       } finally {

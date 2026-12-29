@@ -10,6 +10,7 @@
 import { createClaudeClient } from './utils/claudeClient.js';
 import { MODELS, EFFORT, maxTokensFor } from './utils/claudeModels.js';
 import { hasAiConsent } from './utils/aiConsent.js';
+import { getUserEntitlement } from './utils/entitlements.js';
 import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { setupCors } from './utils/cors.js';
 import { assembleCheckInContext } from './utils/checkInContext.js';
@@ -169,6 +170,16 @@ async function generateCheckIn(checkIn) {
   // Rows queued before the consent guard in enqueueCheckIn, or whose user
   // withdrew since (Garmin Agreement §15.10).
   if (!(await hasAiConsent(checkIn.user_id, supabaseAdmin))) {
+    await supabaseAdmin
+      .from('coach_check_ins')
+      .update({ status: 'failed' })
+      .eq('id', checkIn.id);
+    return false;
+  }
+
+  // Skip automated check-in generation for free users once billing gates are enabled.
+  const entitlement = await getUserEntitlement(checkIn.user_id, supabaseAdmin);
+  if (entitlement.enforcementEnabled && !entitlement.isCoached) {
     await supabaseAdmin
       .from('coach_check_ins')
       .update({ status: 'failed' })

@@ -31,6 +31,8 @@ import CoachRecentQuestions from './CoachRecentQuestions';
 import CoachResponseArea from './CoachResponseArea';
 import { CoachReply } from './CoachReply';
 import { activateTrainingPlan } from '../../utils/coachPlanActivation';
+import { useEntitlement } from '../../hooks/useEntitlement';
+import UpgradeCard from '../billing/UpgradeCard';
 import { ArrowRight, ClockCounterClockwise, PaperPlaneRight, ShieldCheck, Sparkle, X } from '@phosphor-icons/react';
 
 // Get the API base URL
@@ -39,6 +41,7 @@ const getApiBaseUrl = () => '';
 function CoachCommandBar({ trainingContext, onAddWorkout }) {
   const { isOpen, close, prefillQuery, clearPrefill } = useCoachCommandBar();
   const { user } = useAuth();
+  const { isLocked: coachLocked } = useEntitlement();
   const inputRef = useRef(null);
   const isMobile = useMediaQuery(`(max-width: ${sharedTokens.breakpoints.sm})`);
 
@@ -475,157 +478,186 @@ function CoachCommandBar({ trainingContext, onAddWorkout }) {
 
             {/* Input Section */}
             <Box p="lg" pb="md">
-              <Group gap="md" wrap="nowrap" align="flex-end">
-                <Box
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 0,
-                    backgroundColor: 'var(--color-teal)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Sparkle size={20} color="var(--tribos-on-ink)" />
-                </Box>
-
-                <Textarea
-                  ref={inputRef}
-                  className="tribos-chat-input"
-                  placeholder="Ask your coach anything..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  disabled={isLoading}
-                  size="md"
-                  autosize
-                  minRows={2}
-                  maxRows={10}
-                  style={{ flex: 1 }}
-                  styles={{
-                    input: {
-                      backgroundColor: 'transparent',
-                      border: 'none',
-                      fontSize: 16,
-                      lineHeight: 1.5,
-                      '&:focus': {
-                        border: 'none',
-                        boxShadow: 'none',
-                      },
-                    },
-                  }}
-                />
-
-                {query.trim() && (
-                  <Button
-                    size="sm"
-                    color="teal"
-                    onClick={handleSubmit}
-                    loading={isLoading}
-                    rightSection={<PaperPlaneRight size={16} />}
+              {coachLocked ? (
+                <Stack gap="sm">
+                  <Group justify="space-between" align="center">
+                    <Text size="xs" fw={700} tt="uppercase" style={{ fontFamily: 'var(--font-mono)' }}>
+                      Tribos Coach
+                    </Text>
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      onClick={close}
+                      aria-label="Close coach"
+                    >
+                      <X size={18} />
+                    </ActionIcon>
+                  </Group>
+                  <UpgradeCard
+                    compact
+                    featureName="AI Coach"
+                    headline="Unlock AI Coaching"
+                    description="Ask your coach about rides, workouts, and schedule adjustments anytime with Tribos Coached."
+                    returnPath="/coach"
+                  />
+                </Stack>
+              ) : (
+                <Group gap="md" wrap="nowrap" align="flex-end">
+                  <Box
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 0,
+                      backgroundColor: 'var(--color-teal)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
                   >
-                    Ask
-                  </Button>
-                )}
+                    <Sparkle size={20} color="var(--tribos-on-ink)" />
+                  </Box>
 
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  onClick={close}
-                  aria-label="Close coach"
-                  style={{ flexShrink: 0 }}
-                >
-                  <X size={18} />
-                </ActionIcon>
-              </Group>
+                  <Textarea
+                    ref={inputRef}
+                    className="tribos-chat-input"
+                    placeholder="Ask your coach anything..."
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    disabled={isLoading}
+                    size="md"
+                    autosize
+                    minRows={2}
+                    maxRows={10}
+                    style={{ flex: 1 }}
+                    styles={{
+                      input: {
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        fontSize: 16,
+                        lineHeight: 1.5,
+                        '&:focus': {
+                          border: 'none',
+                          boxShadow: 'none',
+                        },
+                      },
+                    }}
+                  />
+
+                  {query.trim() && (
+                    <Button
+                      size="sm"
+                      color="teal"
+                      onClick={handleSubmit}
+                      loading={isLoading}
+                      rightSection={<PaperPlaneRight size={16} />}
+                    >
+                      Ask
+                    </Button>
+                  )}
+
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    onClick={close}
+                    aria-label="Close coach"
+                    style={{ flexShrink: 0 }}
+                  >
+                    <X size={18} />
+                  </ActionIcon>
+                </Group>
+              )}
             </Box>
 
-            <Divider color="var(--tribos-border)" />
+            {!coachLocked && (
+              <>
+                <Divider color="var(--tribos-border)" />
 
-            {/* Content Section */}
-            <ScrollArea
-              style={{ flex: 1 }}
-              type="auto"
-              offsetScrollbars
-            >
-              <Stack gap="lg" p="lg" pt="md">
-                {/* AI Consent Prompt */}
-                {aiConsentStatus === false && (
-                  <Alert
-                    variant="light"
-                    color="teal"
-                    icon={<ShieldCheck size={20} />}
-                    title="Enable Coach"
-                  >
-                    <Stack gap="sm">
-                      <Text size="sm">
-                        Coach uses smart analysis to review your training data and provide
-                        personalized insights. Your activity summaries and fitness profile are processed
-                        securely — raw GPS data and personal info are not shared.
-                      </Text>
-                      <Text size="sm">
-                        See our{' '}
-                        <Anchor component={Link} to="/privacy#ai" onClick={close} style={{ color: 'var(--color-teal)' }}>
-                          Privacy Policy
-                        </Anchor>{' '}
-                        for full details. You can disable smart features anytime in Settings.
-                      </Text>
-                      <Group gap="sm">
-                        <Button
-                          size="sm"
-                          color="teal"
-                          loading={consentGranting}
-                          onClick={grantAiConsent}
-                        >
-                          Enable Coach
-                        </Button>
-                        <Button size="sm" variant="subtle" color="gray" onClick={close}>
-                          Not Now
-                        </Button>
-                      </Group>
-                    </Stack>
-                  </Alert>
-                )}
+                {/* Content Section */}
+                <ScrollArea
+                  style={{ flex: 1 }}
+                  type="auto"
+                  offsetScrollbars
+                >
+                  <Stack gap="lg" p="lg" pt="md">
+                    {/* AI Consent Prompt */}
+                    {aiConsentStatus === false && (
+                      <Alert
+                        variant="light"
+                        color="teal"
+                        icon={<ShieldCheck size={20} />}
+                        title="Enable Coach"
+                      >
+                        <Stack gap="sm">
+                          <Text size="sm">
+                            Coach uses smart analysis to review your training data and provide
+                            personalized insights. Your activity summaries and fitness profile are processed
+                            securely — raw GPS data and personal info are not shared.
+                          </Text>
+                          <Text size="sm">
+                            See our{' '}
+                            <Anchor component={Link} to="/privacy#ai" onClick={close} style={{ color: 'var(--color-teal)' }}>
+                              Privacy Policy
+                            </Anchor>{' '}
+                            for full details. You can disable smart features anytime in Settings.
+                          </Text>
+                          <Group gap="sm">
+                            <Button
+                              size="sm"
+                              color="teal"
+                              loading={consentGranting}
+                              onClick={grantAiConsent}
+                            >
+                              Enable Coach
+                            </Button>
+                            <Button size="sm" variant="subtle" color="gray" onClick={close}>
+                              Not Now
+                            </Button>
+                          </Group>
+                        </Stack>
+                      </Alert>
+                    )}
 
-                {/* Response Area */}
-                <CoachResponseArea
-                  isLoading={isLoading}
-                  response={response}
-                  actions={suggestedActions}
-                  error={error}
-                  onRetry={handleSubmit}
-                  onActionClick={handleActionClick}
-                />
+                    {/* Response Area */}
+                    <CoachResponseArea
+                      isLoading={isLoading}
+                      response={response}
+                      actions={suggestedActions}
+                      error={error}
+                      onRetry={handleSubmit}
+                      onActionClick={handleActionClick}
+                    />
 
-                {/* Training Plan Preview (shared renderer, inline) */}
-                {trainingPlanPreview && (
-                  <CoachReply
-                    showMessage={false}
-                    trainingPlanPreview={trainingPlanPreview}
-                    planDisplay="inline"
-                    planActivated={planActivated}
-                    onActivatePlan={handleActivatePlan}
-                    onDismissPlan={() => setTrainingPlanPreview(null)}
-                  />
-                )}
+                    {/* Training Plan Preview (shared renderer, inline) */}
+                    {trainingPlanPreview && (
+                      <CoachReply
+                        showMessage={false}
+                        trainingPlanPreview={trainingPlanPreview}
+                        planDisplay="inline"
+                        planActivated={planActivated}
+                        onActivatePlan={handleActivatePlan}
+                        onDismissPlan={() => setTrainingPlanPreview(null)}
+                      />
+                    )}
 
-                {/* Quick Actions - only show when no response */}
-                {showSuggestions && (
-                  <CoachQuickActions onSelect={handleSelectQuery} />
-                )}
+                    {/* Quick Actions - only show when no response */}
+                    {showSuggestions && (
+                      <CoachQuickActions onSelect={handleSelectQuery} />
+                    )}
 
-                {/* Recent Questions - only show when no response */}
-                {showSuggestions && (
-                  <CoachRecentQuestions
-                    questions={recentQuestions}
-                    onSelect={handleSelectQuery}
-                    loading={loadingRecent}
-                  />
-                )}
-              </Stack>
-            </ScrollArea>
+                    {/* Recent Questions - only show when no response */}
+                    {showSuggestions && (
+                      <CoachRecentQuestions
+                        questions={recentQuestions}
+                        onSelect={handleSelectQuery}
+                        loading={loadingRecent}
+                      />
+                    )}
+                  </Stack>
+                </ScrollArea>
+              </>
+            )}
 
             {/* Footer */}
             <Divider color="var(--tribos-border)" />

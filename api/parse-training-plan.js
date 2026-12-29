@@ -8,6 +8,7 @@ import { rateLimitByUser } from './utils/rateLimit.js';
 import { setupCors } from './utils/cors.js';
 import { requireAuth } from './utils/auth.js';
 import { enforceAiQuota } from './utils/aiQuota.js';
+import { requireEntitlement } from './utils/entitlements.js';
 
 // Initialize Supabase (server-side)
 const supabase = getSupabaseAdmin();
@@ -86,8 +87,14 @@ export default async function handler(req, res) {
     return;
   }
 
+  // Coached subscription gate (no-op unless ENFORCE_BILLING_GATES=true)
+  const entitlement = await requireEntitlement(req, res, user.id, 'training_plan', supabase);
+  if (!entitlement) return;
+
   // Daily AI quota (per-user cap + global ceiling)
-  const quotaExceeded = await enforceAiQuota(req, res, user.id);
+  const quotaExceeded = await enforceAiQuota(req, res, user.id, {
+    tier: entitlement.isCoached ? 'coached' : 'free',
+  });
   if (quotaExceeded !== null) {
     return;
   }

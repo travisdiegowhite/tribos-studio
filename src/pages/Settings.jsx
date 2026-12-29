@@ -52,10 +52,11 @@ import RecoveryModeCard from '../components/settings/RecoveryModeCard';
 import CoachPersonaSettings from '../components/settings/CoachPersonaSettings.tsx';
 import IntegrationAlert from '../components/IntegrationAlert.jsx';
 import NotificationSettings from '../components/settings/NotificationSettings.jsx';
+import BillingSettings from '../components/settings/BillingSettings.tsx';
 import { googleCalendarService } from '../utils/googleCalendarService';
 import { trackInteraction, EventType } from '../utils/activityTracking';
 import { hasOnboardingDraft } from '../utils/onboardingState';
-import { Barbell, Bell, Bicycle, CaretDown, CaretRight, Check, DownloadSimple, GoogleLogo, Info, Moon, Path, Plug, Sliders, Sparkle, Sun, Trash, UploadSimple, User, Warning } from '@phosphor-icons/react';
+import { Barbell, Bell, Bicycle, CaretDown, CaretRight, Check, CreditCard, DownloadSimple, GoogleLogo, Info, Moon, Path, Plug, Sliders, Sparkle, Sun, Trash, UploadSimple, User, Warning } from '@phosphor-icons/react';
 import {
   ageColumnsForBirthYear,
   yearOfDob,
@@ -80,7 +81,7 @@ function Settings() {
 
   // Tab state with URL parameter support
   const urlTab = searchParams.get('tab');
-  const validTabs = ['profile', 'training', 'gear', 'integrations', 'routes', 'preferences', 'notifications'];
+  const validTabs = ['profile', 'training', 'gear', 'integrations', 'routes', 'preferences', 'notifications', 'billing'];
   const initialTab = validTabs.includes(urlTab) ? urlTab : 'profile';
   const [activeTab, setActiveTab] = useState(initialTab);
 
@@ -1653,6 +1654,9 @@ function Settings() {
                 <Tabs.Tab value="notifications" leftSection={<Bell size={16} />} aria-label="Notifications">
                   Notifications
                 </Tabs.Tab>
+                <Tabs.Tab value="billing" leftSection={<CreditCard size={16} />} aria-label="Billing">
+                  Billing
+                </Tabs.Tab>
               </Tabs.List>
             </Paper>
 
@@ -2424,6 +2428,11 @@ function Settings() {
               {/* Notifications Tab */}
               <Tabs.Panel value="notifications">
                 <NotificationSettings userId={user?.id} />
+              </Tabs.Panel>
+
+              {/* Billing Tab */}
+              <Tabs.Panel value="billing">
+                <BillingSettings />
               </Tabs.Panel>
             </Box>
           </Tabs>

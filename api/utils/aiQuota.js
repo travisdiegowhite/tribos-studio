@@ -15,8 +15,9 @@
 
 import { checkRateLimit } from './rateLimit.js';
 
-const DEFAULT_USER_DAILY_LIMIT = 1000;
-const DEFAULT_GLOBAL_DAILY_LIMIT = 20000;
+const DEFAULT_USER_DAILY_LIMIT = 25;
+const DEFAULT_COACHED_DAILY_LIMIT = 150;
+const DEFAULT_GLOBAL_DAILY_LIMIT = 5000;
 const DAY_MINUTES = 24 * 60;
 
 function parseLimit(envValue, fallback) {
@@ -27,6 +28,7 @@ function parseLimit(envValue, fallback) {
 export function getAiQuotaLimits() {
   return {
     userDaily: parseLimit(process.env.AI_DAILY_USER_LIMIT, DEFAULT_USER_DAILY_LIMIT),
+    coachedDaily: parseLimit(process.env.AI_DAILY_COACHED_LIMIT, DEFAULT_COACHED_DAILY_LIMIT),
     globalDaily: parseLimit(process.env.AI_DAILY_GLOBAL_LIMIT, DEFAULT_GLOBAL_DAILY_LIMIT),
   };
 }
@@ -65,13 +67,19 @@ export async function enforceGlobalAiQuota(req, res) {
  *
  *   const quotaExceeded = await enforceAiQuota(req, res, user.id);
  *   if (quotaExceeded !== null) return;
+ *
+ * @param {object} req
+ * @param {object} res
+ * @param {string} userId
+ * @param {{ tier?: 'free' | 'coached' }} [options]
  */
-export async function enforceAiQuota(req, res, userId) {
-  const { userDaily } = getAiQuotaLimits();
+export async function enforceAiQuota(req, res, userId, options = {}) {
+  const { userDaily, coachedDaily } = getAiQuotaLimits();
+  const effectiveLimit = options.tier === 'coached' ? coachedDaily : userDaily;
   const date = utcDateKey();
 
   // User first, so a denial is attributed to the caller's own usage
-  const userResult = await checkRateLimit(`ai-daily:user:${userId}:${date}`, userDaily, DAY_MINUTES);
+  const userResult = await checkRateLimit(`ai-daily:user:${userId}:${date}`, effectiveLimit, DAY_MINUTES);
   if (!userResult.allowed) {
     return res.status(429).json({
       error: 'ai_daily_quota',

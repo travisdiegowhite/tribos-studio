@@ -5,6 +5,7 @@
 import { createClaudeClient } from './utils/claudeClient.js';
 import { MODELS } from './utils/claudeModels.js';
 import { hasAiConsent } from './utils/aiConsent.js';
+import { getUserEntitlement } from './utils/entitlements.js';
 import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { completeActivationStep } from './utils/activation.js';
 import { assembleCheckInContext } from './utils/checkInContext.js';
@@ -59,6 +60,17 @@ export default async function handler(req, res) {
             .update({ status: 'failed', error_message: 'ai_consent_not_granted' })
             .eq('id', insight.id);
           results.push({ id: insight.id, status: 'failed', error: 'ai_consent_not_granted' });
+          continue;
+        }
+
+        // Skip non-coached users once billing enforcement is turned on.
+        const entitlement = await getUserEntitlement(insight.user_id, supabase);
+        if (entitlement.enforcementEnabled && !entitlement.isCoached) {
+          await supabase
+            .from('proactive_insights')
+            .update({ status: 'failed', error_message: 'coached_tier_required' })
+            .eq('id', insight.id);
+          results.push({ id: insight.id, status: 'skipped', reason: 'coached_tier_required' });
           continue;
         }
 
@@ -226,7 +238,11 @@ ${buildCoachVoiceRules()}`;
     messages: [{ role: 'user', content: prompt }]
   });
 
-  const insightText = response.content?.[0]?.text?.trim();
+  const insightText = (response.content || [])
+    .filter((b) => b && b.type === 'text' && typeof b.text === 'string')
+    .map((b) => b.text)
+    .join('')
+    .trim();
   return insightText || null;
 }
 

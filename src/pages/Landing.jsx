@@ -41,6 +41,7 @@ function Landing() {
             <a href="#routes" className="lp-nav-link lp-hide-narrow">Routes</a>
             <a href="#features" className="lp-nav-link lp-hide-narrow">What&rsquo;s in it</a>
             <a href="#coach" className="lp-nav-link lp-hide-narrow">How the coach works</a>
+            <Link to="/pricing" className="lp-nav-link lp-hide-narrow">Pricing</Link>
             <Link to="/auth?mode=signup" className="lp-nav-link lp-hide-narrow">Sign up</Link>
             <Link to="/auth" className="lp-nav-link">Sign in</Link>
             <Button component={Link} to="/ride/new" size="sm">
@@ -67,6 +68,7 @@ function Landing() {
           </Link>
           <span>Travis makes tribos, built on ideas while riding Boulder County roads.</span>
           <span style={{ flexGrow: 1 }} />
+          <Link to="/pricing">Pricing</Link>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
           <a href="/support">Support</a>

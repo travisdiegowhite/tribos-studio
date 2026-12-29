@@ -14,6 +14,7 @@ import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { setupCors } from './utils/cors.js';
 import { enforceAiQuota } from './utils/aiQuota.js';
 import { rejectWithoutAiConsent } from './utils/aiConsent.js';
+import { requireEntitlement } from './utils/entitlements.js';
 import { assembleCheckInContext } from './utils/checkInContext.js';
 import { PERSONA_DATA } from './utils/personaData.js';
 import { buildCoachVoiceRules } from './utils/coachVoiceRules.js';
@@ -179,8 +180,14 @@ export default async function handler(req, res) {
   // Garmin Agreement §15.10: no training data reaches Claude without consent.
   if (await rejectWithoutAiConsent(res, userId)) return;
 
+  // Coached subscription gate (no-op unless ENFORCE_BILLING_GATES=true)
+  const entitlement = await requireEntitlement(req, res, userId, 'coach', supabase);
+  if (!entitlement) return;
+
   // Daily AI quota (per-user cap + global ceiling)
-  const quotaExceeded = await enforceAiQuota(req, res, userId);
+  const quotaExceeded = await enforceAiQuota(req, res, userId, {
+    tier: entitlement.isCoached ? 'coached' : 'free',
+  });
   if (quotaExceeded !== null) return;
 
   try {

@@ -7,6 +7,7 @@ import { setupCors } from './utils/cors.js';
 import { requireAuth } from './utils/auth.js';
 import { rateLimitByUser } from './utils/rateLimit.js';
 import { enforceAiQuota } from './utils/aiQuota.js';
+import { getUserEntitlement } from './utils/entitlements.js';
 
 // Fueling calculation logic (mirrored from frontend utils)
 // Keeping it server-side for AI integration
@@ -246,9 +247,7 @@ export default async function handler(req, res) {
   const rateLimited = await rateLimitByUser(req, res, 'FUEL_PLAN', user.id, 30, 5);
   if (rateLimited !== null) return;
 
-  // Daily AI quota (per-user cap + global ceiling)
-  const quotaExceeded = await enforceAiQuota(req, res, user.id);
-  if (quotaExceeded !== null) return;
+  const entitlement = await getUserEntitlement(user.id);
 
   try {
     let input;
@@ -293,7 +292,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid duration' });
     }
 
-    // Calculate fuel plan
+    // Calculate fuel plan (deterministic — always free)
     const plan = calculateFuelPlan({
       durationMinutes,
       intensity,
@@ -303,9 +302,15 @@ export default async function handler(req, res) {
       isRaceDay,
     });
 
-    // Generate AI summary if requested
+    // Generate AI summary if requested and permitted by tier + daily quota
     let plainEnglishSummary = null;
-    if (includeAiSummary) {
+    const allowAiSummary = Boolean(includeAiSummary)
+      && (!entitlement.enforcementEnabled || entitlement.isCoached);
+    if (allowAiSummary) {
+      const quotaExceeded = await enforceAiQuota(req, res, user.id, {
+        tier: entitlement.isCoached ? 'coached' : 'free',
+      });
+      if (quotaExceeded !== null) return;
       plainEnglishSummary = await generatePlainEnglishSummary(plan, { ...context, weather });
     }
 
