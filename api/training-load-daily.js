@@ -53,9 +53,12 @@ export default async function handler(req, res) {
 
   const action = req.query.action || req.body?.action;
 
-  // Vercel cron (GET) — same unauthenticated-GET convention as
-  // /api/fitness-snapshots?action=compute-weekly. Returns counts only.
+  // Vercel cron (GET) — requires CRON_SECRET via verifyCronAuth.
   if (req.method === 'GET' && action === 'rollforward') {
+    const { verifyCronAuth } = await import('./utils/verifyCronAuth.js');
+    if (!verifyCronAuth(req).authorized) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
     return handleRollforward(req, res);
   }
 
@@ -100,10 +103,8 @@ async function afterRecompute(userId, result) {
 }
 
 async function handleRefresh(req, res) {
-  const authHeader = req.headers.authorization;
-  const cronSecret = process.env.CRON_SECRET;
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
-  if (!cronSecret || token !== cronSecret) {
+  const { verifyCronAuth } = await import('./utils/verifyCronAuth.js');
+  if (!verifyCronAuth(req).authorized) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 

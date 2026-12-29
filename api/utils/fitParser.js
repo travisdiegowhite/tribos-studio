@@ -11,6 +11,7 @@
 import { computePerRideAnalytics } from './advancedRideAnalytics.js';
 import { computeRideDurability } from './durability.js';
 import { buildFitCoachContext } from './fitCoachContext.js';
+import { assertAllowedFitDownloadUrl } from './fitUrlAllowlist.js';
 
 // @garmin/fitsdk is ESM-only ("type": "module" in its package.json).
 // Vercel's serverless runtime loads this file as CJS because the root
@@ -875,6 +876,17 @@ const FIT_DOWNLOAD_TIMEOUT_MS = 30_000;
  *   `fit_storage_path` and possibly `error`.
  */
 export async function downloadAndParseFitFile(url, accessToken, athlete = null, storageOptions = null) {
+  try {
+    assertAllowedFitDownloadUrl(url);
+  } catch (urlErr) {
+    console.error('🚨 Blocked disallowed FIT download URL:', urlErr.message);
+    return {
+      polyline: null,
+      summary: null,
+      error: `Invalid download URL: ${urlErr.message}`
+    };
+  }
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), FIT_DOWNLOAD_TIMEOUT_MS);
   try {

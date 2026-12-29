@@ -5,6 +5,7 @@
 import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { rateLimitMiddleware } from './utils/rateLimit.js';
 import { setupCors } from './utils/cors.js';
+import { requireAuth } from './utils/auth.js';
 import { completeActivationStep } from './utils/activation.js';
 
 // Initialize Supabase (server-side)
@@ -28,8 +29,17 @@ export default async function handler(req, res) {
     return;
   }
 
+  // Require verified Supabase JWT — never trust a body-supplied userId
+  const authUser = await requireAuth(req, res);
+  if (!authUser) return;
+
   try {
-    const { action, code, userId } = req.body;
+    const { action, code, userId: requestedUserId } = req.body || {};
+
+    if (requestedUserId && requestedUserId !== authUser.id) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    const userId = authUser.id;
 
     // Validate required environment variables
     if (!process.env.COROS_CLIENT_ID || !process.env.COROS_CLIENT_SECRET) {

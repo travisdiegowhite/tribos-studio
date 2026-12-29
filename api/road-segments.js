@@ -561,7 +561,7 @@ async function getFamiliarSegments(req, res, authUser) {
     p_max_lat: parseFloat(maxLat),
     p_min_lng: parseFloat(minLng),
     p_max_lng: parseFloat(maxLng),
-    p_min_ride_count: parseInt(minRideCount) || 2 || 1
+    p_min_ride_count: parseInt(minRideCount, 10) || 2
   });
 
   if (error) {
@@ -863,7 +863,7 @@ async function visualizeSegments(req, res, authUser) {
     p_max_lat: parseFloat(maxLat),
     p_min_lng: parseFloat(minLng),
     p_max_lng: parseFloat(maxLng),
-    p_min_ride_count: parseInt(minRideCount) || 2 || 1
+    p_min_ride_count: parseInt(minRideCount, 10) || 2
   });
 
   if (error) {

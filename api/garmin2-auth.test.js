@@ -35,7 +35,11 @@ vi.mock('./utils/supabaseAdmin.js', () => ({
 function makeFakeSupabase() {
   return {
     auth: {
-      getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
+      getUser: vi.fn().mockImplementation(async (token) => (
+        token === 'valid-token'
+          ? { data: { user: { id: USER } }, error: null }
+          : { data: { user: null }, error: { message: 'invalid token' } }
+      )),
     },
     from(table) {
       let pendingUpsert = null;
@@ -106,7 +110,7 @@ function mockRes() {
     json(b) { this.body = b; return this; },
   };
 }
-function mockReq({ body = {}, headers = {} } = {}) {
+function mockReq({ body = {}, headers = { authorization: 'Bearer valid-token' } } = {}) {
   return { method: 'POST', body, headers };
 }
 
@@ -128,11 +132,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('garmin2-auth: action routing', () => {
+describe('garmin2-auth: action routing & auth', () => {
   it('responds 405 on non-POST', async () => {
     const res = mockRes();
     await handler({ method: 'GET', headers: {}, body: {} }, res);
     expect(res.statusCode).toBe(405);
+  });
+
+  it('rejects unauthenticated requests with 401 even when body.userId is supplied', async () => {
+    const res = mockRes();
+    await handler(mockReq({ body: { userId: USER, action: 'get_connection_status' }, headers: {} }), res);
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('rejects mismatched body.userId with 403', async () => {
+    const res = mockRes();
+    await handler(mockReq({ body: { userId: 'other-user', action: 'get_connection_status' } }), res);
+    expect(res.statusCode).toBe(403);
   });
 
   it('returns 400 when action is missing', async () => {
@@ -178,10 +194,10 @@ describe('get_authorization_url', () => {
     expect(res.statusCode).toBe(500);
   });
 
-  it('returns 400 without a userId', async () => {
+  it('returns 401 without an auth header', async () => {
     const res = mockRes();
-    await handler(mockReq({ body: { action: 'get_authorization_url' } }), res);
-    expect(res.statusCode).toBe(400);
+    await handler(mockReq({ body: { action: 'get_authorization_url' }, headers: {} }), res);
+    expect(res.statusCode).toBe(401);
   });
 });
 
@@ -279,9 +295,9 @@ describe('disconnect', () => {
     expect(integrationStore.has(USER)).toBe(false);
   });
 
-  it('returns 400 without a userId', async () => {
+  it('returns 401 without an auth header', async () => {
     const res = mockRes();
-    await handler(mockReq({ body: { action: 'disconnect' } }), res);
-    expect(res.statusCode).toBe(400);
+    await handler(mockReq({ body: { action: 'disconnect' }, headers: {} }), res);
+    expect(res.statusCode).toBe(401);
   });
 });

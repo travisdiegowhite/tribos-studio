@@ -384,7 +384,13 @@ async function verifyHmac(secret, signature, body) {
   const expected = Array.from(new Uint8Array(signed))
     .map(b => b.toString(16).padStart(2, '0'))
     .join('');
-  return expected === signature.toLowerCase();
+  const provided = String(signature).toLowerCase();
+  if (expected.length !== provided.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= expected.charCodeAt(i) ^ provided.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 /**

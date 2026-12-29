@@ -23,6 +23,7 @@ import {
   AuthError,
   ConsentRevokedError,
 } from '../garmin/garminApiClient.js';
+import { assertAllowedGarminUrl } from '../fitUrlAllowlist.js';
 
 // Re-export the typed errors so callers in `garmin2/` can `import` from a
 // single namespace without reaching back into the legacy `garmin/` tree.
@@ -46,6 +47,7 @@ export { GarminPullError, BadRangeError, AuthError, ConsentRevokedError };
 export async function fetchActivityDetailsByCallbackURL(callbackURL, accessToken) {
   if (!callbackURL) throw new Error('callbackURL required');
   if (!accessToken) throw new Error('accessToken required');
+  assertAllowedGarminUrl(callbackURL);
 
   const response = await fetch(callbackURL, {
     method: 'GET',

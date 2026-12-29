@@ -889,8 +889,14 @@ async function linkProviderGear(req, res, userId) {
 
   const bike = await ownedBike(userId, gearId);
   if (!bike) return res.status(404).json({ error: 'Gear not found' });
-  if (bike.gear_type !== 'bike') return res.status(400).json({ error: 'Only bikes take rides' });
-  if (bike.status !== 'active') return res.status(400).json({ error: 'That bike is retired' });
+  if (bike.gear_type !== 'bike' && bike.gear_type !== 'shoes') {
+    return res.status(400).json({ error: 'Only bikes and shoes can link activities' });
+  }
+  const isShoes = bike.gear_type === 'shoes';
+  const sport = bike.sport_type || (isShoes ? 'running' : 'cycling');
+  if (bike.status !== 'active') {
+    return res.status(400).json({ error: isShoes ? 'Those shoes are retired' : 'That bike is retired' });
+  }
 
   const { data: other } = await supabase
     .from('gear_items')

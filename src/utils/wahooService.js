@@ -39,6 +39,20 @@ export class WahooService {
   }
 
   /**
+   * Get authorization headers with Supabase session token
+   */
+  async getAuthHeaders() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      return { 'Content-Type': 'application/json' };
+    }
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    };
+  }
+
+  /**
    * Generate Wahoo OAuth authorization URL
    */
   getAuthorizationUrl(state = null) {
@@ -76,11 +90,10 @@ export class WahooService {
     try {
       console.log('🔄 Exchanging Wahoo code for tokens...');
 
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/wahoo-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'exchange_code',
@@ -119,11 +132,10 @@ export class WahooService {
     }
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/wahoo-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'get_connection_status',
@@ -155,11 +167,10 @@ export class WahooService {
     try {
       console.log('🔌 Disconnecting from Wahoo...');
 
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/wahoo-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'disconnect',
@@ -192,11 +203,10 @@ export class WahooService {
     trackSync('wahoo', 'start');
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/wahoo-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'sync_workouts',
@@ -230,11 +240,10 @@ export class WahooService {
     }
 
     try {
+      const headers = await this.getAuthHeaders();
       const response = await fetch(`${getApiBaseUrl()}/api/wahoo-auth`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({
           action: 'push_route',

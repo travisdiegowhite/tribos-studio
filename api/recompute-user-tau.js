@@ -52,8 +52,9 @@ export default async function handler(req, res) {
  */
 async function handleRecomputeAll(req, res) {
   if (!verifyCronAuth(req).authorized) {
+    const adminEmail = (process.env.ADMIN_EMAIL || 'travis@tribos.studio').toLowerCase();
     const user = await getUserFromAuthHeader(req);
-    if (!user) {
+    if (!user || user.email?.toLowerCase() !== adminEmail) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
   }
@@ -85,7 +86,7 @@ async function handleRecomputeAll(req, res) {
       } catch (err) {
         errors++;
         if (errorSamples.length < 5) {
-          errorSamples.push({ userId, message: err.message });
+          errorSamples.push({ message: err.message });
         }
         console.error(`Adaptive-tau failed for ${userId}:`, err.message);
       }

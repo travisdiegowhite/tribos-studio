@@ -206,4 +206,43 @@ describe('ensureValidAccessToken', () => {
     await expect(ensureValidAccessToken(integration, mockSupabase()))
       .rejects.toThrow('No refresh token available');
   });
+
+  it('skips Garmin call and returns fresh token if another worker rotated before lock was acquired', async () => {
+    const integration = {
+      id: 'int-1',
+      access_token: 'stale-access',
+      token_expires_at: new Date(Date.now() - 1000).toISOString(),
+      refresh_token: 'stale-refresh-R1'
+    };
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const freshExpiry = new Date(Date.now() + 20 * 60 * 60 * 1000).toISOString();
+    const supabase = mockSupabase({
+      refreshedIntegration: {
+        access_token: 'already-rotated-access',
+        refresh_token: 'fresh-refresh-R2',
+        token_expires_at: freshExpiry
+      }
+    });
+
+    const token = await ensureValidAccessToken(integration, supabase);
+    expect(token).toBe('already-rotated-access');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('releases refresh_lock_until in finally if fetch throws a network error', async () => {
+    const integration = {
+      id: 'int-1',
+      access_token: 'old-token',
+      token_expires_at: new Date(Date.now() - 1000).toISOString(),
+      refresh_token: 'refresh-123'
+    };
+
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('network timeout'));
+    const supabase = mockSupabase();
+
+    await expect(ensureValidAccessToken(integration, supabase))
+      .rejects.toThrow('network timeout');
+    expect(supabase.from).toHaveBeenCalledWith('bike_computer_integrations');
+  });
 });

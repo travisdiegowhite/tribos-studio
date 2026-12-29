@@ -4,6 +4,8 @@
 
 import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { setupCors } from './utils/cors.js';
+import { requireAuth } from './utils/auth.js';
+import { rateLimitByUser } from './utils/rateLimit.js';
 import { checkForDuplicate, mergeActivityData } from './utils/activityDedup.js';
 import { getValidAccessToken } from './coros-auth.js';
 import { buildCorosActivityData, mapCorosWorkoutType } from './utils/coros/activityBuilder.js';
@@ -27,12 +29,19 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  try {
-    const { action, userId } = req.body;
+  const authUser = await requireAuth(req, res);
+  if (!authUser) return;
 
-    if (!userId) {
-      return res.status(400).json({ error: 'userId required' });
+  const rateLimited = await rateLimitByUser(req, res, 'coros_activities', authUser.id, 20, 5);
+  if (rateLimited !== null) return;
+
+  try {
+    const { action, userId: requestedUserId } = req.body || {};
+
+    if (requestedUserId && requestedUserId !== authUser.id) {
+      return res.status(403).json({ error: 'Forbidden' });
     }
+    const userId = authUser.id;
 
     switch (action) {
       case 'sync_activities':
