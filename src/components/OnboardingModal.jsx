@@ -43,6 +43,7 @@ import { DateInput } from '@mantine/dates';
 import { ConnectWithStravaButton, STRAVA_ORANGE } from './StravaBranding';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { useUserPreferences } from '../contexts/UserPreferencesContext.jsx';
 import { supabase } from '../lib/supabase';
 import { stravaService } from '../utils/stravaService';
 import { garminService } from '../utils/garminService';
@@ -148,6 +149,7 @@ const CONNECT_STEP = 7;
 function OnboardingModal({ opened, onClose }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { updateUnitsPreference } = useUserPreferences();
   const [garminConsentOpen, setGarminConsentOpen] = useState(false);
 
   // Resume state stashed before a device-connect OAuth round trip (see
@@ -358,6 +360,38 @@ function OnboardingModal({ opened, onClose }) {
     onClose();
   }, [user, onClose]);
 
+  // Fast-path onboarding: save units + sport profile and mark onboarding
+  // complete immediately so riders can jump straight into routes or training
+  // without sitting through the 6-question coach intake.
+  const handleQuickStart = useCallback(async () => {
+    clearOnboardingDraft(user?.id);
+    setLoading(true);
+    try {
+      const sportProfile = profileFromMix(sportMix);
+      await Promise.all([
+        updateUnitsPreference(unitsPreference),
+        supabase.from('user_profiles').upsert({
+          id: user.id,
+          units_preference: unitsPreference,
+          onboarding_completed: true,
+        }),
+        supabase.from('user_sport_profiles').upsert(
+          {
+            user_id: user.id,
+            ...sportProfile,
+          },
+          { onConflict: 'user_id' }
+        ),
+      ]);
+    } catch (err) {
+      console.error('Error completing quick onboarding:', err);
+    } finally {
+      markOnboardingSeen(user.id);
+      setLoading(false);
+      onClose();
+    }
+  }, [user, sportMix, unitsPreference, updateUnitsPreference, onClose]);
+
   const nextStep = () => {
     if (active < TOTAL_STEPS) setActive((prev) => prev + 1);
   };
@@ -530,61 +564,60 @@ function OnboardingModal({ opened, onClose }) {
         <Stepper.Step>
           <Stack gap="lg" py="md">
             <Title order={3} style={{ color: 'var(--color-text-primary)' }}>
-              Thanks for joining the beta!
+              Quick setup — pick your basics
             </Title>
 
             <Text style={{ color: 'var(--color-text-secondary)' }}>
-              Six quick questions. We&apos;ll use your answers to set up your coach and
-              personalize your training from day one.
+              Jump straight in now, or spend two minutes setting up your AI coach and training profile.
             </Text>
 
-            <Stack gap={6}>
-              <Text size="sm" fw={600} style={{ color: 'var(--color-text-primary)' }}>
-                I train for
-              </Text>
-              <SegmentedControl
-                aria-label="Sports you train"
-                value={sportMix}
-                onChange={setSportMix}
-                data={[
-                  { value: 'cycling', label: 'Cycling' },
-                  { value: 'running', label: 'Running' },
-                  { value: 'both', label: 'Both' },
-                ]}
-              />
-            </Stack>
+            <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
+              <Stack gap={6}>
+                <Text size="sm" fw={600} style={{ color: 'var(--color-text-primary)' }}>
+                  I train for
+                </Text>
+                <SegmentedControl
+                  aria-label="Sports you train"
+                  value={sportMix}
+                  onChange={setSportMix}
+                  data={[
+                    { value: 'cycling', label: 'Cycling' },
+                    { value: 'running', label: 'Running' },
+                    { value: 'both', label: 'Both' },
+                  ]}
+                />
+              </Stack>
+
+              <Stack gap={6}>
+                <Text size="sm" fw={600} style={{ color: 'var(--color-text-primary)' }}>
+                  Units
+                </Text>
+                <SegmentedControl
+                  aria-label="Preferred units"
+                  value={unitsPreference}
+                  onChange={setUnitsPreference}
+                  data={[
+                    { value: 'imperial', label: 'Miles / ft' },
+                    { value: 'metric', label: 'km / m' },
+                  ]}
+                />
+              </Stack>
+            </SimpleGrid>
 
             <Paper p="md" style={{ backgroundColor: 'var(--color-bg-secondary)' }}>
-              <Text size="sm" style={{ color: 'var(--color-text-secondary)' }} mb="sm">
-                <strong>As a beta user, you&apos;ll get:</strong>
-              </Text>
               <Stack gap="xs">
-                {['Early access to all features', 'Direct line to Travis for feedback', 'Free access during the beta period'].map((text) => (
-                  <Group gap="xs" key={text}>
-                    <Check size={16} color="var(--color-text-muted)" />
+                {[
+                  'Route Builder, comfort overlays, and device export stay free forever',
+                  'Connect Garmin, Strava, or Wahoo anytime from Settings',
+                  'Personalize your AI coach now or whenever you open Coach',
+                ].map((text) => (
+                  <Group gap="xs" key={text} wrap="nowrap" align="flex-start">
+                    <Check size={16} color="var(--color-text-muted)" style={{ marginTop: 2, flexShrink: 0 }} />
                     <Text size="sm" style={{ color: 'var(--color-text-primary)' }}>{text}</Text>
                   </Group>
                 ))}
               </Stack>
             </Paper>
-
-            <Group justify="space-between" align="baseline">
-              <Text size="sm" style={{ color: 'var(--color-text-muted)' }}>
-                This takes about 3 minutes.
-              </Text>
-              <Anchor
-                component="button"
-                type="button"
-                size="sm"
-                onClick={handleSkip}
-                style={{ color: 'var(--color-text-muted)' }}
-              >
-                Skip for now
-              </Anchor>
-            </Group>
-            <Text size="xs" style={{ color: 'var(--color-text-muted)' }}>
-              Skipping is fine — you can connect devices and set your FTP later in Settings.
-            </Text>
           </Stack>
         </Stepper.Step>
 
@@ -905,14 +938,35 @@ function OnboardingModal({ opened, onClose }) {
               )}
             </Group>
 
-            {active < 9 ? (
+            {active === 0 ? (
+              <Group gap="xs" justify="flex-end" wrap="wrap" style={{ width: '100%' }}>
+                <Button
+                  variant="outline"
+                  color="dark"
+                  radius={0}
+                  onClick={nextStep}
+                  disabled={loading}
+                >
+                  Personalize Coach (2 min)
+                </Button>
+                <Button
+                  onClick={handleQuickStart}
+                  rightSection={<CaretRight size={16} />}
+                  color="teal"
+                  radius={0}
+                  loading={loading}
+                >
+                  Save &amp; Start
+                </Button>
+              </Group>
+            ) : active < 9 ? (
               <Button
                 onClick={nextStep}
                 rightSection={<CaretRight size={16} />}
                 color="teal"
                 disabled={!canAdvance()}
               >
-                {active === 0 ? 'Get Started' : active === 8 ? 'Meet Your Coach' : 'Next'}
+                {active === 8 ? 'Meet Your Coach' : 'Next'}
               </Button>
             ) : active === 9 ? (
               <Button
