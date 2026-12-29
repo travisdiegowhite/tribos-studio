@@ -35,6 +35,43 @@ export interface TribosParams {
   gravel_target?: number;
   /** The rider's "Avoid main roads" toggle: the profile's avoid_unsafe switch. */
   avoid_unsafe?: boolean;
+  /** The rider's "Avoid unpaved roads" toggle (road template only). */
+  avoid_unpaved?: boolean;
+  /** Elevation preference mapped from useHills (0 = flattest, 1 = hilliest). */
+  consider_elevation?: boolean;
+  uphillcost?: number;
+  downhillcost?: number;
+}
+
+/**
+ * Translate a 0–1 hill preference (`useHills`, matching Valhalla's scale:
+ * 0 = avoid hills, 0.5 = neutral, 1 = seek hills) into BRouter elevation
+ * parameters. Neutral or unset returns `{}` so default profile cache keys
+ * stay untouched.
+ */
+export function brouterElevationParams(
+  useHills?: number | null,
+): Pick<TribosParams, 'consider_elevation' | 'uphillcost' | 'downhillcost'> {
+  if (typeof useHills !== 'number' || !Number.isFinite(useHills)) return {};
+  const h = Math.max(0, Math.min(1, useHills));
+  if (h <= 0.4) {
+    const flatness = (0.5 - h) / 0.5; // 0.2 .. 1.0
+    return {
+      consider_elevation: true,
+      uphillcost: Math.round(flatness * 160),
+      downhillcost: Math.round(60 + flatness * 40),
+    };
+  }
+  if (h >= 0.6) {
+    // BRouter's uphillcost must be >= 0; turning off consider_elevation zeroes
+    // both uphillcost and downhillcost so climbs carry zero extra penalty.
+    return {
+      consider_elevation: false,
+      uphillcost: 0,
+      downhillcost: 0,
+    };
+  }
+  return {};
 }
 
 export const TEMPLATES: Record<TribosTemplate, string> = {
@@ -65,6 +102,8 @@ export function tribosParamsFor(input: {
   trafficTolerance?: TrafficTolerance | null;
   gravelTargetPct?: number | null;
   avoidMainRoads?: boolean | null;
+  avoidUnpaved?: boolean | null;
+  useHills?: number | null;
 }): TribosParams {
   const gravel = input.surface === 'gravel' || input.surface === 'mixed' || input.surface === 'mountain' || input.surface === 'mtb';
   const level =
@@ -84,6 +123,11 @@ export function tribosParamsFor(input: {
   // Only set when on, so the rendered text (and the upload cache key) for
   // riders who never touch the toggle stays exactly as before.
   if (input.avoidMainRoads) params.avoid_unsafe = true;
+  if (!gravel && input.avoidUnpaved) params.avoid_unpaved = true;
+  const elev = brouterElevationParams(input.useHills);
+  if (elev.consider_elevation !== undefined) params.consider_elevation = elev.consider_elevation;
+  if (elev.uphillcost !== undefined) params.uphillcost = elev.uphillcost;
+  if (elev.downhillcost !== undefined) params.downhillcost = elev.downhillcost;
   return params;
 }
 
@@ -92,6 +136,13 @@ export function renderTribosProfile(params: TribosParams): string {
   const values: Record<string, number | boolean> = { comfort_level: params.comfort_level };
   if (params.template === 'gravel') values.gravel_target = params.gravel_target ?? 0.5;
   if (params.avoid_unsafe) values.avoid_unsafe = true;
+  if (params.template === 'road' && params.avoid_unpaved) {
+    values.avoid_unpaved = true;
+    values.unpavedPenalty = 8.0;
+  }
+  if (params.consider_elevation !== undefined) values.consider_elevation = params.consider_elevation;
+  if (params.uphillcost !== undefined) values.uphillcost = params.uphillcost;
+  if (params.downhillcost !== undefined) values.downhillcost = params.downhillcost;
   return renderProfile(TEMPLATES[params.template], values);
 }
 

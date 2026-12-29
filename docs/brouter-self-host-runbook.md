@@ -86,7 +86,8 @@ Preview):
 |---|---|---|
 | `VITE_BROUTER_URL` | `https://tribos-brouter.fly.dev` | the browser tries our server first, brouter.de second |
 | `BROUTER_URL` | same | the hourly health monitor probes it (skips when unset) |
-| `VITE_BROUTER_TRIBOS_PROFILES` | `false` for now | flip to `true` for the Phase 3c cutover after a week of green checks |
+| `VITE_BROUTER_TRIBOS_PROFILES` | `true` once live | uploads Tribos Comfort 1–5 profiles (`routing-profiles/*.brf`) for BRouter requests |
+| `VITE_BROUTER_PRIMARY_ROAD` | `true` for Phase 3c cutover | makes BRouter + `tribos-road.brf` (Comfort 1–5, avoid main/unpaved, hills) primary for road & commuting, with Stadia Maps → Mapbox fallback |
 | `STADIA_API_KEY` | the Stadia key (server-side) | `/api/stadia-route` adds it; the browser stops needing one |
 | `VITE_ROUTING_PROXY` | `true` once `BROUTER_URL` and `STADIA_API_KEY` are set | the browser routes only through `/api/brouter`, `/api/brouter/profile` and `/api/stadia-route` |
 
@@ -160,5 +161,5 @@ reaches Sentry.
 - The server itself has no auth or rate limit. Rate limiting lives in the app's
   routing proxy (below); with `VITE_ROUTING_PROXY=true` the browser no longer
   calls this server directly.
-- BRouter is not the primary road router yet. That is Phase 3c
-  (`VITE_BROUTER_PRIMARY_ROAD`), a separate PR after the soak.
+- `VITE_BROUTER_PRIMARY_ROAD` defaults to `false` until explicitly set to `true`
+  in Vercel Production/Preview (instant rollback by unsetting it and redeploying).

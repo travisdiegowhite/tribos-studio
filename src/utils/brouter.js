@@ -119,20 +119,45 @@ export function resetBRouterCircuit() {
  * @param {number|null} [gravelTargetPct]
  * @param {number|null} [comfortLevel]
  * @param {boolean} [avoidMainRoads]
+ * @param {boolean} [avoidUnpaved]
+ * @param {number|null} [useHills]
  */
-export function tribosForProfileName(profile, tolerance = null, gravelTargetPct = null, comfortLevel = null, avoidMainRoads = false) {
+export function tribosForProfileName(
+  profile,
+  tolerance = null,
+  gravelTargetPct = null,
+  comfortLevel = null,
+  avoidMainRoads = false,
+  avoidUnpaved = false,
+  useHills = null,
+) {
   // The rider's Comfort 1–5 wins over the 3-step tolerance when known
   // (tribosParamsFor prefers comfortLevel); safety/fastbike stay fixed.
-  // "Avoid main roads" maps to the profile's avoid_unsafe switch.
+  // "Avoid main roads" maps to avoid_unsafe; "Avoid unpaved" maps to avoid_unpaved;
+  // useHills maps to uphillcost / consider_elevation.
   switch (profile) {
     case BROUTER_PROFILES.TREKKING:
-      return tribosParamsFor({ surface: 'road', trafficTolerance: tolerance, comfortLevel, avoidMainRoads });
+      return tribosParamsFor({
+        surface: 'road',
+        trafficTolerance: tolerance,
+        comfortLevel,
+        avoidMainRoads,
+        avoidUnpaved,
+        useHills,
+      });
     case BROUTER_PROFILES.SAFETY:
-      return tribosParamsFor({ surface: 'road', trafficTolerance: 'low' });
+      return tribosParamsFor({ surface: 'road', trafficTolerance: 'low', avoidUnpaved, useHills });
     case BROUTER_PROFILES.FASTBIKE:
-      return tribosParamsFor({ surface: 'road', trafficTolerance: 'high' });
+      return tribosParamsFor({ surface: 'road', trafficTolerance: 'high', avoidUnpaved, useHills });
     case BROUTER_PROFILES.GRAVEL:
-      return tribosParamsFor({ surface: 'gravel', trafficTolerance: tolerance, gravelTargetPct, comfortLevel, avoidMainRoads });
+      return tribosParamsFor({
+        surface: 'gravel',
+        trafficTolerance: tolerance,
+        gravelTargetPct,
+        comfortLevel,
+        avoidMainRoads,
+        useHills,
+      });
     default:
       return null;
   }
@@ -155,11 +180,24 @@ async function resolveProfile(base, options) {
     gravelTargetPct = null,
     comfortLevel = null,
     avoidMainRoads = false,
+    avoidUnpaved = false,
+    useHills = null,
     forceTribos = false,
   } = options;
   const forced = forceTribos && tribos && typeof tribos === 'object';
   if (tribos === false || (!tribosProfilesEnabled() && !forced)) return { profile, tribosParams: null };
-  const params = tribos && typeof tribos === 'object' ? tribos : tribosForProfileName(profile, tolerance, gravelTargetPct, comfortLevel, avoidMainRoads);
+  const params =
+    tribos && typeof tribos === 'object'
+      ? tribos
+      : tribosForProfileName(
+          profile,
+          tolerance,
+          gravelTargetPct,
+          comfortLevel,
+          avoidMainRoads,
+          avoidUnpaved,
+          useHills,
+        );
   if (!params) return { profile, tribosParams: null };
   try {
     const id = await ensureProfileId(base, params);
@@ -223,6 +261,13 @@ export async function getBRouterDirections(coordinates, options = {}) {
       });
       return result.route;
     }
+    if (result.missingCoverage) {
+      // Self-hosted BRouter only syncs contiguous US .rd5 tiles. Outside that
+      // region, fall through to the next server (brouter.de) without tripping
+      // the circuit breaker on our server.
+      console.info(`BRouter: ${base} missing segment tile for coordinates, trying next server`);
+      continue;
+    }
     if (result.noRoute) {
       // The server answered and there is no route: another server will say
       // the same. Not a server failure.
@@ -239,9 +284,10 @@ export async function getBRouterDirections(coordinates, options = {}) {
 }
 
 /**
- * One request to one server. `{ route }` on success, `{ noRoute: true }`
- * when the server answered with no route, `{ retryProfile: true }` when it
- * rejected the profile id, `{}` on a server failure.
+ * One request to one server. `{ route }` on success, `{ missingCoverage: true }`
+ * when the server lacks the .rd5 segment tile for these coordinates,
+ * `{ noRoute: true }` when the server answered with no route, `{ retryProfile: true }`
+ * when it rejected the profile id, `{}` on a server failure.
  */
 async function requestRoute(base, lonlats, profile, alternativeidx, waypointCount) {
   const params = new URLSearchParams({
@@ -277,6 +323,12 @@ async function requestRoute(base, lonlats, profile, alternativeidx, waypointCoun
       console.error(`BRouter API error: ${response.status}`, errorText);
       if (/profile/i.test(errorText) && /(not found|does not exist|no such|invalid)/i.test(errorText)) {
         return { retryProfile: true };
+      }
+      // A self-hosted regional server (e.g. contiguous US) answers 500 with
+      // "datafile E10_N50.rd5 not found" outside its coverage. Distinguish
+      // that from a real "no route" so brouter.de / Stadia can still serve it.
+      if (/datafile/i.test(errorText) && /(not found|missing|does not exist)/i.test(errorText)) {
+        return { missingCoverage: true };
       }
       // BRouter answers 500 with a plain-text reason for "no route" too.
       if (/no route|target island|not found/i.test(errorText)) return { noRoute: true };

@@ -18,6 +18,7 @@ assign   ignore_cycleroutes       = false  # %ignore_cycleroutes% | Set true for
 assign   stick_to_cycleroutes     = false  # %stick_to_cycleroutes% | Set true to just follow cycleroutes | boolean
 assign   use_proposed_cycleroutes = false  # %use_proposed_cycleroutes% | Set to true to consider proposed and regular cycleroutes as equals | boolean
 assign   avoid_unsafe             = false  # %avoid_unsafe% | Set true to avoid standard highways | boolean
+assign   avoid_unpaved            = false  # %avoid_unpaved% | Set true to strongly avoid unpaved and gravel surfaces | boolean
 
 assign   add_beeline              = false  # %add_beeline% | Enable beeline on distant start/end points | boolean
 
@@ -380,6 +381,13 @@ assign tribos_comfort_penalty =
   else if not greater c_class add comfort_level 2 then comfort_penalty_two
   else comfort_penalty_blocked
 
+# When the rider checks "Avoid unpaved roads", strongly penalize any unpaved
+# way (including gravel county roads and unpaved cycleways), not only tracks.
+# Still routable if unavoidable (not 10000).
+assign tribos_unpaved_penalty =
+  if ( and avoid_unpaved isunpaved ) then 12
+  else 0
+
 assign isresidentialorliving = or highway=residential|living_street living_street=yes
 assign costfactor
 
@@ -407,6 +415,7 @@ assign costfactor
   add noise_penalty
   add traffic_penalty
   add tribos_comfort_penalty
+  add tribos_unpaved_penalty
 
   #
   # apply oneway-and access-penalties

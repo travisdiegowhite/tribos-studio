@@ -298,14 +298,19 @@ export const useRouteManipulation = ({
         // and commuting's quiet-street preference never reached manual edits.
         const smartRoute = await getSmartCyclingRoute(waypointCoordinates, {
           profile: routingProfile,
-          preferences: trafficTolerance
-            ? {
-                trafficTolerance,
-                comfortLevel: comfortLevel ?? null,
-                avoid: routeAvoid ?? null,
-                routingPreferences: { trafficTolerance, comfortLevel: comfortLevel ?? null, avoid: routeAvoid ?? null },
-              }
-            : null,
+          preferences:
+            trafficTolerance || comfortLevel != null || routeAvoid
+              ? {
+                  trafficTolerance: trafficTolerance ?? null,
+                  comfortLevel: comfortLevel ?? null,
+                  avoid: routeAvoid ?? null,
+                  routingPreferences: {
+                    trafficTolerance: trafficTolerance ?? null,
+                    comfortLevel: comfortLevel ?? null,
+                    avoid: routeAvoid ?? null,
+                  },
+                }
+              : null,
           mapboxToken: mapboxToken,
           // Gather alternate lines and keep the calmest the rider's Road
           // comfort allows (routeAlternates.ts). Never for a run: the

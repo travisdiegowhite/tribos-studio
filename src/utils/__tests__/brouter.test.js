@@ -248,4 +248,60 @@ describe('tribosForProfileName — Comfort 1–5', () => {
     expect(JSON.stringify(byLevel)).toMatch(/1/);
     expect(tribosForProfileName('safety', 'high', null, 5)).toEqual(tribosForProfileName('safety', 'high'));
   });
+
+  it('forwards avoidUnpaved and useHills into Tribos params', () => {
+    expect(tribosForProfileName('trekking', 'medium', null, 2, true, true, 0)).toEqual({
+      template: 'road',
+      comfort_level: 2,
+      avoid_unsafe: true,
+      avoid_unpaved: true,
+      consider_elevation: true,
+      uphillcost: 160,
+      downhillcost: 100,
+    });
+    expect(tribosForProfileName('gravel', 'medium', 60, 3, false, true, 0.85)).toEqual({
+      template: 'gravel',
+      comfort_level: 3,
+      gravel_target: 0.6,
+      consider_elevation: false,
+      uphillcost: 0,
+      downhillcost: 0,
+    });
+  });
 });
+
+describe('getBRouterDirections — Phase 3c regional coverage & forceTribos', () => {
+  it('falls through to brouter.de on a missing .rd5 datafile without opening the circuit breaker', async () => {
+    vi.stubEnv('VITE_BROUTER_URL', SELF);
+    for (let i = 0; i < CIRCUIT_FAILURES + 1; i++) {
+      fetchMock
+        .mockResolvedValueOnce(errorResponse(500, 'datafile E10_N50.rd5 not found'))
+        .mockResolvedValueOnce(routeResponse(15));
+      const route = await getBRouterDirections(COORDS, { profile: 'trekking' });
+      expect(route).not.toBeNull();
+      expect(route.server).toBe(PUBLIC_BROUTER_URL);
+    }
+    // Self-hosted server circuit must still be closed for subsequent US routes.
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValueOnce(routeResponse(18));
+    const usRoute = await getBRouterDirections(COORDS, { profile: 'trekking' });
+    expect(calledBases()).toEqual([SELF]);
+    expect(usRoute.server).toBe(SELF);
+  });
+
+  it('uploads explicit tribos params when forceTribos is true even if VITE_BROUTER_TRIBOS_PROFILES is false', async () => {
+    vi.stubEnv('VITE_BROUTER_TRIBOS_PROFILES', 'false');
+    ensureProfileId.mockResolvedValue('custom_forced');
+    fetchMock.mockResolvedValueOnce(routeResponse());
+    const tribos = { template: 'road', comfort_level: 1, avoid_unpaved: true };
+    const route = await getBRouterDirections(COORDS, {
+      profile: 'trekking',
+      tribos,
+      forceTribos: true,
+    });
+    expect(ensureProfileId).toHaveBeenCalledWith(PUBLIC_BROUTER_URL, tribos);
+    expect(profileOf(0)).toBe('custom_forced');
+    expect(route.profile).toBe('custom_forced');
+  });
+});
+

@@ -9,6 +9,7 @@
 import { getStadiaMapsRoute, isStadiaMapsAvailable } from './stadiaMapsRouter';
 import { avoidOptionsOf } from './routeAvoid';
 import { getBRouterDirections, selectBRouterProfile, BROUTER_PROFILES } from './brouter';
+import { tribosParamsFor } from './brouterProfiles';
 import {
   getGraphHopperCyclingDirections,
   isGraphHopperAvailable,
@@ -19,6 +20,15 @@ import { fnv1a32, stableJson } from './stableHash';
 import { gatherCandidates, pickCalmest } from './routeAlternates';
 import { computeRunRoute } from './smartRunningRouter';
 import { isRunProfile } from './runProfiles';
+
+/**
+ * Phase 3c cutover flag: when VITE_BROUTER_PRIMARY_ROAD=true, road and
+ * commuting routes try BRouter with the Tribos Comfort 1–5 profile FIRST
+ * (falling back to Stadia Maps → Mapbox on failure or missing tile coverage).
+ */
+export function brouterPrimaryRoadEnabled() {
+  return String(import.meta.env?.VITE_BROUTER_PRIMARY_ROAD).toLowerCase() === 'true';
+}
 
 // Response cache + in-flight dedup. Identical requests are common (a re-snap
 // after a no-op toggle, AI candidates sharing segments, quick undo/redo) and
@@ -43,6 +53,7 @@ function routeCacheKey(waypoints, { profile, trainingGoal, preferences, userSpee
       userSpeed: userSpeed ?? null,
       useHills: useHills ?? null,
       alternates: alternates === true,
+      brouterPrimaryRoad: brouterPrimaryRoadEnabled(),
     }),
   );
 }
@@ -184,7 +195,8 @@ async function computeSmartCyclingRoute(waypoints, options = {}) {
     const brouterResult = await tryBRouterRouting(waypoints, {
       profile: brouterProfile,
       preferences,
-      trainingGoal
+      trainingGoal,
+      useHills,
     });
 
     if (brouterResult && brouterResult.coordinates && brouterResult.coordinates.length > 10) {
@@ -223,8 +235,72 @@ async function computeSmartCyclingRoute(waypoints, options = {}) {
         };
       }
     }
+  } else if (brouterPrimaryRoadEnabled()) {
+    // === ROAD/COMMUTING ROUTING STRATEGY (Phase 3c: BRouter Tribos Comfort PRIMARY) ===
+    // Steers road clicks, drags, and generated legs directly by the rider's
+    // Comfort 1–5 level (routing-profiles/tribos-road.brf) and returns exact
+    // OSM way tags in the same call. Falls back to Stadia Maps → Mapbox.
+    const avoid = avoidOptionsOf(preferences);
+    const tribos = tribosParamsFor({
+      surface: 'road',
+      comfortLevel: comfortLevelOf(preferences),
+      trafficTolerance: trafficToleranceOf(preferences),
+      avoidMainRoads: avoid.mainRoads,
+      avoidUnpaved: avoid.unpaved,
+      useHills,
+    });
+    console.log(`🚴 Using BRouter Tribos Comfort ${tribos.comfort_level} as PRIMARY for ${profile}`);
+    const brouterResult = await tryBRouterRouting(waypoints, {
+      profile: BROUTER_PROFILES.TREKKING,
+      preferences,
+      trainingGoal,
+      useHills,
+      tribos,
+      forceTribos: true,
+    });
+
+    if (brouterResult && brouterResult.coordinates && brouterResult.coordinates.length > 10) {
+      console.log(`✅ BRouter Tribos provided ${profile} route (primary)`);
+      return {
+        ...brouterResult,
+        source: 'brouter_road',
+        confidence: 1.0,
+      };
+    }
+
+    console.warn('⚠️ BRouter primary road routing failed, falling back to Stadia Maps');
+    trackRouteBuilder('provider_fallback_chain_advanced', {
+      from_provider: 'brouter',
+      to_provider: 'stadia',
+      failure_reason: 'brouter_no_route',
+    });
+
+    // Strategy 2: Fall back to Stadia Maps
+    if (isStadiaMapsAvailable()) {
+      const stadiaResult = await tryStadiaMapsRouting(waypoints, {
+        profile,
+        preferences,
+        trainingGoal,
+        userSpeed,
+        useHills,
+        alternates: alternates ? 2 : 0,
+      });
+
+      if (stadiaResult && stadiaResult.coordinates && stadiaResult.coordinates.length > 10) {
+        console.log(`✅ Stadia Maps provided ${profile} route (fallback)`);
+        return rerankByStress(
+          waypoints,
+          {
+            ...stadiaResult,
+            source: 'stadia_maps',
+            confidence: 0.9,
+          },
+          { alternates, preferences },
+        );
+      }
+    }
   } else {
-    // === ROAD/COMMUTING ROUTING STRATEGY ===
+    // === ROAD/COMMUTING ROUTING STRATEGY (legacy: Stadia Maps PRIMARY) ===
     // Stadia Maps (Valhalla) excels at paved cycling infrastructure
     // Training goal is now passed through to influence Valhalla costing parameters
 
@@ -277,7 +353,8 @@ async function computeSmartCyclingRoute(waypoints, options = {}) {
     const brouterResult = await tryBRouterRouting(waypoints, {
       profile: brouterProfile,
       preferences,
-      trainingGoal
+      trainingGoal,
+      useHills,
     });
 
     if (brouterResult && brouterResult.coordinates && brouterResult.coordinates.length > 10) {
@@ -298,7 +375,7 @@ async function computeSmartCyclingRoute(waypoints, options = {}) {
   if (mapboxToken) {
     console.log('🔄 Falling back to Mapbox with cycling profile...');
     trackRouteBuilder('provider_fallback_chain_advanced', {
-      from_provider: isGravelOrMTB ? 'stadia' : 'brouter',
+      from_provider: isGravelOrMTB || brouterPrimaryRoadEnabled() ? 'stadia' : 'brouter',
       to_provider: 'mapbox',
       failure_reason: 'primary_and_secondary_failed',
     });
@@ -523,7 +600,7 @@ async function tryGraphHopperRouting(waypoints, options) {
  * Try BRouter routing (FREE, excellent for gravel/unpaved roads)
  */
 async function tryBRouterRouting(waypoints, options) {
-  const { profile, preferences, trainingGoal } = options;
+  const { profile, preferences, trainingGoal, useHills = null, tribos, forceTribos = false } = options;
   const brouterProfile =
     profile || selectBRouterProfile(trainingGoal, preferences?.surfaceType, trafficToleranceOf(preferences));
   const startMs = Date.now();
@@ -535,6 +612,7 @@ async function tryBRouterRouting(waypoints, options) {
 
   try {
     console.log(`🚴 Trying BRouter with profile: ${brouterProfile}`);
+    const avoid = avoidOptionsOf(preferences);
 
     const result = await getBRouterDirections(waypoints, {
       profile: brouterProfile,
@@ -544,7 +622,11 @@ async function tryBRouterRouting(waypoints, options) {
       // Comfort 1–5 is finer than the tolerance; the Tribos profile uses it
       // when present (brouter.js tribosForProfileName).
       comfortLevel: comfortLevelOf(preferences),
-      avoidMainRoads: avoidOptionsOf(preferences).mainRoads,
+      avoidMainRoads: avoid.mainRoads,
+      avoidUnpaved: avoid.unpaved,
+      useHills,
+      ...(tribos ? { tribos } : {}),
+      ...(forceTribos ? { forceTribos: true } : {}),
     });
 
     if (result && result.coordinates && result.coordinates.length > 0) {

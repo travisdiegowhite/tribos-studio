@@ -70,7 +70,12 @@ for (const file of fs.readdirSync(DIR).filter((f) => f.endsWith('.brf')).sort())
   const template = fs.readFileSync(path.join(DIR, file), 'utf8');
   const variants =
     file.includes('road')
-      ? [{ comfort_level: 1 }, { comfort_level: 3 }, { comfort_level: 5 }]
+      ? [
+          { comfort_level: 1 },
+          { comfort_level: 2, avoid_unpaved: true, uphillcost: 120, downhillcost: 90 },
+          { comfort_level: 3 },
+          { comfort_level: 5, consider_elevation: false, uphillcost: 0, downhillcost: 0 },
+        ]
       : [{ comfort_level: 3, gravel_target: 0.5 }, { comfort_level: 1, gravel_target: 0.9 }];
   for (const params of variants) {
     const label = `${file} ${JSON.stringify(params)}`;
