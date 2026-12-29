@@ -82,6 +82,28 @@ describe('SharedRoute', () => {
     expect(data.coordinates[0]).toEqual([-105.27, 40.01, 1600]);
   });
 
+  it('lets a guest download a TCX with elevation, no account needed', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByTestId('shared-route-download-tcx'));
+    await waitFor(() => expect(exportAndDownloadRoute).toHaveBeenCalledTimes(1));
+    const [data, format] = vi.mocked(exportAndDownloadRoute).mock.calls[0];
+    expect(format).toBe('tcx');
+    expect(data.name).toBe('Lefthand Loop');
+  });
+
+  it('copies the iframe embed snippet to the clipboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    renderPage();
+    fireEvent.click(await screen.findByTestId('shared-route-copy-embed'));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0][0]).toContain('<iframe src="https://www.tribos.studio/r/route-42/embed"');
+    expect(await screen.findByText('Copied embed')).toBeInTheDocument();
+  });
+
   it('sends guests and riders to the builder at /ride/:id', async () => {
     renderPage();
     const cta = await screen.findByTestId('shared-route-cta');
@@ -89,11 +111,29 @@ describe('SharedRoute', () => {
     expect(cta.textContent).toBe('Open in Route Builder');
   });
 
-  it('mentions sending to a device for a signed-in rider', async () => {
+  it('offers guests a Send to Garmin / Wahoo CTA that stashes /ride/:id and opens signup', async () => {
+    localStorage.clear();
+    render(
+      <MantineProvider>
+        <MemoryRouter initialEntries={['/r/route-42']}>
+          <Routes>
+            <Route path="/r/:routeId" element={<SharedRoute />} />
+            <Route path="/auth" element={<div data-testid="auth-page" />} />
+          </Routes>
+        </MemoryRouter>
+      </MantineProvider>,
+    );
+    fireEvent.click(await screen.findByTestId('shared-route-send-device'));
+    expect(await screen.findByTestId('auth-page')).toBeInTheDocument();
+    expect(localStorage.getItem('tribos_return_to')).toBe('/ride/route-42');
+  });
+
+  it('mentions sending to a device for a signed-in rider and hides the guest send button', async () => {
     authState.user = { id: 'u1' };
     renderPage();
     const cta = await screen.findByTestId('shared-route-cta');
     expect(cta.textContent).toMatch(/send to device/);
+    expect(screen.queryByTestId('shared-route-send-device')).toBeNull();
   });
 
   it('embed mode: the map and a link back, without downloads or the builder button', async () => {
@@ -111,6 +151,9 @@ describe('SharedRoute', () => {
     expect(back.getAttribute('href')).toBe('/r/route-42');
     expect(back.getAttribute('target')).toBe('_blank');
     expect(screen.queryByTestId('shared-route-download-gpx')).toBeNull();
+    expect(screen.queryByTestId('shared-route-download-tcx')).toBeNull();
+    expect(screen.queryByTestId('shared-route-copy-embed')).toBeNull();
+    expect(screen.queryByTestId('shared-route-send-device')).toBeNull();
     expect(screen.queryByTestId('shared-route-cta')).toBeNull();
   });
 });

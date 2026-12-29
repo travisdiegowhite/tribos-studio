@@ -23,9 +23,15 @@ import {
   Sparkle,
   X,
 } from '@phosphor-icons/react';
-import { RB2, RB2_FONT } from './brand';
+import { RB2, RB2_FONT, RB2_ROLE } from './brand';
 import { mobileBarBottom } from './MobileControlSheet';
 import type { RouteFit } from '../discover/rankRoutes';
+import {
+  COMFORT_LEVELS,
+  comfortChip,
+  comfortLabel,
+  type ComfortLevel,
+} from '../../../utils/comfortLevels';
 
 export interface PastRideOption {
   id: string;
@@ -59,6 +65,9 @@ export interface WorkoutArrivalCardProps {
   onPickPastRide: (id: string) => void;
   onDismiss: () => void;
   isImperial?: boolean;
+  /** Road comfort ceiling (1–5) for cycling workouts; omitted for runs. */
+  comfortLevel?: ComfortLevel;
+  onChangeComfortLevel?: (level: ComfortLevel) => void;
 }
 
 function formatDistance(distanceKm: number | null, isImperial: boolean): string {
@@ -147,6 +156,8 @@ export function WorkoutArrivalCard({
   onPickPastRide,
   onDismiss,
   isImperial = false,
+  comfortLevel,
+  onChangeComfortLevel,
 }: WorkoutArrivalCardProps) {
   const [step, setStep] = useState<'choice' | 'past'>('choice');
   const [startLocation, setStartLocation] = useState('');
@@ -258,12 +269,76 @@ export function WorkoutArrivalCard({
             />
           </Box>
 
+          {comfortLevel != null && onChangeComfortLevel && (
+            <Box style={{ marginBottom: 12 }} data-testid="rb2-workout-arrival-comfort">
+              <Group justify="space-between" align="baseline" mb={4}>
+                <Text
+                  style={{
+                    fontFamily: RB2_FONT.mono,
+                    fontSize: 9,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                    color: RB2.textTertiary,
+                  }}
+                >
+                  Road comfort
+                </Text>
+                <Text
+                  data-testid="rb2-workout-arrival-comfort-label"
+                  style={{
+                    fontFamily: RB2_FONT.mono,
+                    fontSize: 10,
+                    color: RB2.textSecondary,
+                  }}
+                >
+                  {comfortChip(comfortLevel)}
+                </Text>
+              </Group>
+              <Box
+                role="group"
+                aria-label="Road comfort level"
+                style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}
+              >
+                {COMFORT_LEVELS.map((level) => {
+                  const active = level === comfortLevel;
+                  return (
+                    <UnstyledButton
+                      key={level}
+                      type="button"
+                      data-testid={`rb2-workout-arrival-comfort-${level}`}
+                      aria-pressed={active}
+                      aria-label={comfortChip(level)}
+                      onClick={() => onChangeComfortLevel(level)}
+                      style={{
+                        padding: '6px 0',
+                        textAlign: 'center',
+                        borderRadius: 0,
+                        border: active ? `1px solid ${RB2_ROLE.accent}` : `1px solid ${RB2.border}`,
+                        backgroundColor: active ? RB2_ROLE.accent : RB2.bgSecondary,
+                        color: active ? RB2_ROLE.onAccent : RB2.textPrimary,
+                        fontFamily: RB2_FONT.mono,
+                        fontSize: 12,
+                        fontWeight: active ? 700 : 500,
+                      }}
+                    >
+                      {level}
+                    </UnstyledButton>
+                  );
+                })}
+              </Box>
+            </Box>
+          )}
+
           <Box style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <OptionButton
               testId="rb2-workout-arrival-new"
               icon={<Sparkle size={18} color={RB2.teal} weight="duotone" />}
               title="Build something new"
-              subtitle="Generate a fresh route sized to this workout."
+              subtitle={
+                comfortLevel != null
+                  ? `Generate a fresh Comfort ${comfortLevel} (${comfortLabel(comfortLevel).toLowerCase()}) route sized to this workout.`
+                  : 'Generate a fresh route sized to this workout.'
+              }
               onClick={() => onChooseNew(startLocation.trim())}
             />
             <OptionButton

@@ -156,6 +156,17 @@
   },
   "rewrites": [
     {
+      "source": "/r/:routeId",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Twitterbot|facebookexternalhit|Facebot|LinkedInBot|Slackbot|Discordbot|WhatsApp|TelegramBot|Applebot|Threads|meta-externalagent|Pinterest|Redditbot|Embedly|Iframely).*"
+        }
+      ],
+      "destination": "/api/share-route-page?id=:routeId"
+    },
+    {
       "source": "/((?!api/|\\.well-known/).*)",
       "destination": "/index.html"
     }

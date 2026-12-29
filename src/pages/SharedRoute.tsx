@@ -8,9 +8,10 @@
  * Builder — which opens a shared route for guests too, as an unsaved copy,
  * and is where signed-in riders send it to Garmin/Wahoo.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Box, Button, Group, Loader, Text } from '@mantine/core';
+import { Check, Code } from '@phosphor-icons/react';
 import Map, { Layer, Marker, Source } from 'react-map-gl';
 import { getPublicRoute } from '../utils/routesService';
 import { MAPBOX_TOKEN } from '../components/RouteBuilder';
@@ -19,6 +20,8 @@ import { MAP_PALETTE, getBaseMapStyle } from '../utils/mapPalette';
 import SEO from '../components/SEO';
 import TribosMark from '../components/ui/TribosMark';
 import { ReportModal, type ReportTarget } from '../features/route-builder-v2/components/discover/ReportModal';
+import { stashReturnTo } from '../utils/returnTo';
+import { markSignupFromRoute } from '../features/route-builder-v2/telemetry/signupFromRoute';
 
 interface PublicRoute {
   id: string;
@@ -41,7 +44,27 @@ const CARD: React.CSSProperties = {
   borderRadius: 0,
 };
 
-type DownloadFormat = 'gpx' | 'fit';
+type DownloadFormat = 'gpx' | 'tcx' | 'fit';
+
+export function buildSharedEmbedSnippet(route: Pick<PublicRoute, 'id' | 'name'>): string {
+  const safeTitle = (route.name || 'Route').replace(/["<>]/g, '');
+  return `<iframe src="https://www.tribos.studio/r/${encodeURIComponent(route.id)}/embed" width="640" height="420" style="border:0;max-width:100%" loading="lazy" title="${safeTitle} on tribos.studio" allowfullscreen></iframe>`;
+}
+
+function buildSharedRouteDescription(route: PublicRoute): string {
+  const parts: string[] = [];
+  if (route.distance_km != null && route.distance_km > 0) {
+    parts.push(`${route.distance_km.toFixed(1)} km`);
+  }
+  if (route.elevation_gain_m != null && route.elevation_gain_m > 0) {
+    parts.push(`↑ ${Math.round(route.elevation_gain_m)} m`);
+  }
+  if (route.surface_type) {
+    parts.push(route.surface_type);
+  }
+  const stats = parts.length ? `${parts.join(' · ')} — ` : '';
+  return `${stats}Free GPX, TCX & FIT download on tribos.studio.`;
+}
 
 /**
  * Download the shared route. The export modules load on click so the public
@@ -85,12 +108,19 @@ export interface SharedRouteProps {
 
 export default function SharedRoute({ embed = false }: SharedRouteProps = {}) {
   const { routeId } = useParams<{ routeId: string }>();
+  const navigate = useNavigate();
   const { user } = useAuth() as { user: { id: string } | null };
   const [route, setRoute] = useState<PublicRoute | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'not_found' | 'error'>('loading');
   const [downloading, setDownloading] = useState<DownloadFormat | null>(null);
   const [downloadError, setDownloadError] = useState(false);
+  const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
 
   const handleDownload = async (format: DownloadFormat) => {
     if (!route) return;
@@ -103,6 +133,28 @@ export default function SharedRoute({ embed = false }: SharedRouteProps = {}) {
     } finally {
       setDownloading(null);
     }
+  };
+
+  const handleCopyEmbed = async () => {
+    if (!route) return;
+    const snippet = buildSharedEmbedSnippet(route);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(snippet);
+      }
+      setCopiedEmbed(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedEmbed(false), 2500);
+    } catch {
+      // Clipboard blocked in restricted contexts — ignore silently
+    }
+  };
+
+  const handleGuestSendToDevice = () => {
+    if (!route) return;
+    stashReturnTo(`/ride/${route.id}`);
+    markSignupFromRoute('shared_route_send');
+    navigate('/auth?mode=signup');
   };
 
   useEffect(() => {
@@ -181,7 +233,16 @@ export default function SharedRoute({ embed = false }: SharedRouteProps = {}) {
 
   return (
     <Box style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }} data-testid={embed ? 'shared-route-embed' : 'shared-route'}>
-      {embed && <SEO title={`${route.name || 'Route'} on tribos.studio`} noindex />}
+      {embed ? (
+        <SEO title={`${route.name || 'Route'} on tribos.studio`} noindex />
+      ) : (
+        <SEO
+          title={`${route.name || 'Shared Route'} — tribos.studio`}
+          description={buildSharedRouteDescription(route)}
+          url={`https://www.tribos.studio/r/${route.id}`}
+          image={`https://www.tribos.studio/api/og-route?id=${encodeURIComponent(route.id)}`}
+        />
+      )}
       {!embed && (
       <>
       <Box
@@ -227,6 +288,17 @@ export default function SharedRoute({ embed = false }: SharedRouteProps = {}) {
             variant="outline"
             color="dark"
             radius={0}
+            loading={downloading === 'tcx'}
+            disabled={downloading !== null}
+            onClick={() => void handleDownload('tcx')}
+            data-testid="shared-route-download-tcx"
+          >
+            TCX
+          </Button>
+          <Button
+            variant="outline"
+            color="dark"
+            radius={0}
             loading={downloading === 'fit'}
             disabled={downloading !== null}
             onClick={() => void handleDownload('fit')}
@@ -234,6 +306,27 @@ export default function SharedRoute({ embed = false }: SharedRouteProps = {}) {
           >
             FIT
           </Button>
+          <Button
+            variant="outline"
+            color="dark"
+            radius={0}
+            leftSection={copiedEmbed ? <Check size={14} weight="bold" /> : <Code size={14} />}
+            onClick={() => void handleCopyEmbed()}
+            data-testid="shared-route-copy-embed"
+          >
+            {copiedEmbed ? 'Copied embed' : 'Copy embed'}
+          </Button>
+          {!user && (
+            <Button
+              variant="outline"
+              color="dark"
+              radius={0}
+              onClick={handleGuestSendToDevice}
+              data-testid="shared-route-send-device"
+            >
+              Send to Garmin / Wahoo
+            </Button>
+          )}
           <Button
             component={Link}
             to={`/ride/${route.id}`}
