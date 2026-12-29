@@ -1,5 +1,6 @@
 // Unit conversion utilities and preferences
 import { useState, useEffect, createContext, useContext, useCallback, useMemo } from 'react';
+import UserPreferencesContext from '../contexts/UserPreferencesContext.jsx';
 
 // Unit conversion functions
 export const convertDistance = {
@@ -112,17 +113,31 @@ export function UnitPreferencesProvider({ children }) {
 
 export function useUnits() {
   const context = useContext(UnitPreferencesContext);
-  if (!context) {
-    // Return default functions if not in provider
+  const userPrefs = useContext(UserPreferencesContext);
+
+  const useImperial = context
+    ? context.useImperial
+    : userPrefs?.unitsPreference !== 'metric';
+
+  const setUseImperial = useCallback((nextImperial) => {
+    if (context?.setUseImperial) {
+      context.setUseImperial(nextImperial);
+    } else if (userPrefs?.updateUnitsPreference) {
+      userPrefs.updateUnitsPreference(nextImperial ? 'imperial' : 'metric');
+    }
+  }, [context, userPrefs]);
+
+  return useMemo(() => {
+    if (context) return context;
     return {
-      useImperial: true,
-      formatDistance: (km, p = 1) => formatDistance(km, true, p),
-      formatElevation: (m, p = 0) => formatElevation(m, true, p),
-      formatSpeed: (kmh, p = 1) => formatSpeed(kmh, true, p),
-      distanceUnit: 'mi',
-      elevationUnit: 'ft',
-      speedUnit: 'mph',
+      useImperial,
+      setUseImperial,
+      formatDistance: (km, p = 1) => formatDistance(km, useImperial, p),
+      formatElevation: (m, p = 0) => formatElevation(m, useImperial, p),
+      formatSpeed: (kmh, p = 1) => formatSpeed(kmh, useImperial, p),
+      distanceUnit: useImperial ? 'mi' : 'km',
+      elevationUnit: useImperial ? 'ft' : 'm',
+      speedUnit: useImperial ? 'mph' : 'km/h',
     };
-  }
-  return context;
+  }, [context, useImperial, setUseImperial]);
 }

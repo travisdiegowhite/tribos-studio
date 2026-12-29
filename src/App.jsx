@@ -67,12 +67,13 @@ import GoogleCalendarCallback from './pages/oauth/GoogleCalendarCallback.jsx';
 // Components
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import PageTracker from './components/PageTracker.jsx';
-import { CoachCommandBarProvider, CoachCommandBar } from './components/coach';
+import { CoachCommandBarProvider } from './components/coach/CoachCommandBarContext';
+
+const CoachCommandBar = lazy(() => import('./components/coach/CoachCommandBar.jsx'));
 
 // Styles
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
-import '@mantine/charts/styles.css';
 import '@mantine/dates/styles.css';
 import './styles/global.css';
 
@@ -517,6 +518,16 @@ function AppRoutes() {
   );
 }
 
+function AuthenticatedCommandBar() {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) return null;
+  return (
+    <Suspense fallback={null}>
+      <CoachCommandBar />
+    </Suspense>
+  );
+}
+
 function App() {
   return (
     <>
@@ -531,7 +542,7 @@ function App() {
                   <BrowserRouter>
                     <PageTracker />
                     <AppRoutes />
-                    <CoachCommandBar />
+                    <AuthenticatedCommandBar />
                   </BrowserRouter>
                   <Analytics />
                   <SpeedInsights />

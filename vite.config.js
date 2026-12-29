@@ -14,14 +14,15 @@ export default defineConfig({
 
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    // Generate maps for Sentry upload without exposing sourceMappingURL publicly
+    sourcemap: 'hidden',
     rollupOptions: {
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-mantine': ['@mantine/core', '@mantine/hooks', '@mantine/form', '@mantine/notifications'],
-          'vendor-map': ['mapbox-gl', 'react-map-gl', '@turf/turf'],
-          'vendor-charts': ['recharts', '@mantine/charts'],
+          'vendor-map': ['mapbox-gl', 'react-map-gl'],
+          'vendor-charts': ['recharts'],
         },
       },
     },
