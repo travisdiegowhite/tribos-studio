@@ -4,6 +4,7 @@
 
 import { getSupabaseAdmin } from './utils/supabaseAdmin.js';
 import { getStripeClient } from './utils/stripeClient.js';
+import { captureServerError, flushServerSentry } from './utils/serverSentry.js';
 
 export const config = {
   api: {
@@ -242,7 +243,11 @@ export default async function handler(req, res) {
     const result = await processStripeEvent(event, { stripe, supabase });
     return res.status(200).json({ received: true, ...result });
   } catch (err) {
-    console.error('[stripe-webhook] Event processing failed:', err?.message || err);
+    captureServerError(err, {
+      tag: 'billing.stripe_webhook_failed',
+      extra: { eventType: event?.type || null, eventId: event?.id || null },
+    });
+    await flushServerSentry(1500);
     return res.status(500).json({ error: 'Webhook processing failed' });
   }
 }

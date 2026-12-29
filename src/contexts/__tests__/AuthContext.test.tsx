@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
+import * as Sentry from '@sentry/react';
+import posthog from 'posthog-js';
 import {
   AuthProvider,
   useAuth,
@@ -13,6 +15,10 @@ vi.mock('posthog-js', () => ({
     identify: vi.fn(),
     reset: vi.fn(),
   },
+}));
+
+vi.mock('@sentry/react', () => ({
+  setUser: vi.fn(),
 }));
 
 function TestConsumer() {
@@ -38,7 +44,7 @@ describe('AuthContext', () => {
     spy.mockRestore();
   });
 
-  it('hydrates initial session from supabase.auth.getSession', async () => {
+  it('hydrates initial session and sets PostHog + Sentry user context', async () => {
     vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
       data: { session: { user: { id: 'u-1', email: 'test@tribos.studio' } } },
       error: null,
@@ -52,6 +58,36 @@ describe('AuthContext', () => {
 
     await waitFor(() => expect(screen.getByTestId('auth-state')).toHaveTextContent('authed'));
     expect(screen.getByTestId('user-id')).toHaveTextContent('u-1');
+    expect(posthog.identify).toHaveBeenCalledWith('u-1');
+    expect(Sentry.setUser).toHaveBeenCalledWith({ id: 'u-1' });
+  });
+
+  it('clears Sentry user and resets PostHog on SIGNED_OUT', async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+      data: { session: { user: { id: 'u-1', email: 'test@tribos.studio' } } },
+      error: null,
+    } as any);
+    let authCallback: ((event: string, session: any) => void) | null = null;
+    vi.mocked(supabase.auth.onAuthStateChange).mockImplementationOnce((cb: any) => {
+      authCallback = cb;
+      return { data: { subscription: { unsubscribe: vi.fn() } } } as any;
+    });
+
+    render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('auth-state')).toHaveTextContent('authed'));
+
+    act(() => {
+      authCallback?.('SIGNED_OUT', null);
+    });
+
+    expect(screen.getByTestId('auth-state')).toHaveTextContent('anon');
+    expect(Sentry.setUser).toHaveBeenCalledWith(null);
+    expect(posthog.reset).toHaveBeenCalledTimes(1);
   });
 
   it('sets password recovery flag on PASSWORD_RECOVERY auth event', async () => {

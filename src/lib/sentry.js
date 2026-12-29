@@ -15,14 +15,30 @@ export function initSentry() {
     return;
   }
 
+  const integrations = [];
+  if (import.meta.env.PROD && typeof Sentry.replayIntegration === 'function') {
+    integrations.push(
+      Sentry.replayIntegration({
+        maskAllText: true,
+        blockAllMedia: true,
+      })
+    );
+  }
+
+  const releaseVersion =
+    import.meta.env.VITE_APP_VERSION
+    || import.meta.env.VITE_VERCEL_GIT_COMMIT_SHA
+    || '0.1.0';
+
   Sentry.init({
     dsn,
     environment: import.meta.env.MODE,
+    integrations,
 
     // Performance monitoring - adjust sample rate as needed
     tracesSampleRate: import.meta.env.PROD ? 0.1 : 1.0,
 
-    // Session replay for debugging (optional)
+    // Session replay on errors only (privacy-masked)
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: import.meta.env.PROD ? 0.1 : 0,
 
@@ -57,7 +73,7 @@ export function initSentry() {
     },
 
     // Add app version info
-    release: `tribos-studio@${import.meta.env.VITE_APP_VERSION || '0.1.0'}`,
+    release: `tribos-studio@${releaseVersion}`,
   });
 
   // Expose Sentry globally for ErrorBoundary integration
