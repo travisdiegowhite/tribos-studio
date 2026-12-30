@@ -376,8 +376,9 @@ by migration 100). **The gate is now gone entirely.** RB2 is the one and only
 route builder:
 
 - **`/ride/new` and `/ride/:routeId` render `RouteBuilder2`** (RB2). The legacy
-  v1 `RouteBuilder` is retained only as a hidden fallback at **`/ride/new/classic`**.
-  `/route-builder-2[/:routeId]` still render RB2 as working aliases.
+  v1 `RouteBuilder.jsx` has been retired and **`/ride/new/classic`** redirects
+  to `/ride/new` (preserving query parameters). `/route-builder-2[/:routeId]`
+  still render RB2 as working aliases.
 - `useRouteBuilderV2Access` and `RouteBuilderV2Guard` were **deleted**; the
   `VITE_ROUTE_BUILDER_V2_ENABLED` env flag was **removed** (no longer read). There
   is no per-user or env gate anymore.

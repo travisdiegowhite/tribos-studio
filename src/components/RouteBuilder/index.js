@@ -1,33 +1,18 @@
 /**
- * Shared Route Builder Components
+ * Shared Route Builder Components & Constants
  *
- * These components are shared between:
- * - AIRouteBuilder (current RouteBuilder.jsx) - AI-assisted route generation
- * - ManualRouteBuilder - Traditional click-to-place waypoint building
- *
- * Re-exports from existing components for convenience.
+ * Map styles, tokens, waypoint colors, and shared visual components used by
+ * Route Builder 2.0, SharedRoute, and Coach Chat previews.
  */
 
 // Map Components
-export { default as MapControls } from '../MapControls.jsx';
 export { default as BikeInfrastructureLayer } from '../BikeInfrastructureLayer.jsx';
 export { default as BikeInfrastructureLegend } from '../BikeInfrastructureLegend.jsx';
 
 // Route Display
-export { default as ElevationProfile } from '../ElevationProfile.jsx';
-export { default as RouteStatsPanel } from '../RouteStatsPanel.jsx';
-export { default as DifficultyBadge } from '../DifficultyBadge.jsx';
 export { default as RoutePreviewMap } from './RoutePreviewMap.tsx';
 
-// Route Operations
-export { default as RouteExportMenu } from '../RouteExportMenu.jsx';
-export { default as FloatingRouteSettings, RouteSettingsButton } from '../FloatingRouteSettings.jsx';
-
-// UI Components
-export { default as CollapsibleSection } from '../CollapsibleSection.jsx';
-export { default as MapTutorialOverlay } from '../MapTutorialOverlay.jsx';
-
-// Constants shared between builders
+// Shared map constants
 export const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN;
 
 // CyclOSM raster tile style

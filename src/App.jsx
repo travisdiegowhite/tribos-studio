@@ -31,7 +31,6 @@ const TodayEntry = lazy(() => import('./views/today-glance/TodayEntry.tsx'));
 // which the marketing landing deliberately doesn't.
 const RoutingLanding = lazy(() => import('./features/routing-landing/RoutingLanding.tsx'));
 const TodaySpine = lazy(() => import('./views/today-spine/TodaySpine.tsx'));
-const RouteBuilder = lazy(() => import('./pages/RouteBuilder.jsx'));
 const TrainingDashboard = lazy(() => import('./pages/TrainingDashboard.jsx'));
 const PlannerPage = lazy(() => import('./pages/PlannerPage.tsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
@@ -327,15 +326,8 @@ function AppRoutes() {
           </OpenRoute>
         }
       />
-      {/* Hidden v1 fallback (kept reachable by direct URL). */}
-      <Route
-        path="/ride/new/classic"
-        element={
-          <ProtectedRoute>
-            <RouteBuilder />
-          </ProtectedRoute>
-        }
-      />
+      {/* Retired v1 builder — redirect bookmarks & query strings to RB2. */}
+      <Route path="/ride/new/classic" element={<RedirectToRideNew />} />
       {/* Edit an existing route — RB2 loads it by id. Open: guests get a
           load error from the API rather than an auth redirect. */}
       <Route
