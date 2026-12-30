@@ -1,13 +1,15 @@
 /**
- * RouteBuilder2 — Phase 1 page composition (P1.3).
+ * RouteBuilder2 — Map-dominant route builder page coordinator.
  *
- * Layout B: map-dominant. Form panel collapsible upper-left, layer
- * toggles below, persona dropdown top-right, waypoint list bottom-left,
- * chat floating bottom-right (desktop) or bottom-sheet (mobile).
+ * Domain state & side-effects live in `src/features/route-builder-v2/hooks/`
+ * (`useWorkoutArrival`, `useRouteCoachController`, `useRouteClipAndClear`,
+ * `useRouteEnrichment`, `useDiscoverRoutes`, `useRoadInspectionAndComfort`).
+ * Desktop rail, mobile sheet tabs, and on-map hints live in
+ * `src/features/route-builder-v2/components/`.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Box, SegmentedControl, Text, UnstyledButton } from '@mantine/core';
+import { Box, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useLocalStorage, useMediaQuery } from '@mantine/hooks';
 import { BASEMAP_STYLES } from '../components/RouteBuilder';
@@ -38,21 +40,10 @@ import {
   ChatDock,
   GenerateBar,
   ElevationDock,
-  FormPanel,
   StatsOverlay,
-  ElevationPanel,
-  GradientLegend,
   TrafficStressLegend,
-  SurfaceSummaryBar,
-  LayerToggles,
-  WaypointListPanel,
-  LocationSearch,
-  WeatherPanel,
-  WindLegend,
-  FuelPanel,
   PersonaDropdown,
   personaDisplayName,
-  ChatBody,
   EditReviewCard,
   MobileControlSheet,
   MobileEditBar,
@@ -66,50 +57,32 @@ import {
   peekHasProfile,
   EmptyState,
   FirstPointHint,
-  UnitsToggle,
   RouteClearedToast,
   LoadingState,
   RouteBuildingOverlay,
   ErrorState,
-  RouteActionsPanel,
-  RaceDetailsCard,
   WorkoutArrivalCard,
   WorkoutArrivalPill,
-  type PastRideOption,
+  WorkoutOverlayLegend,
+  ClipConfirmCard,
   RB2,
   RB2_FONT,
   type LayerVisibilityState,
   type FormPanelHandle,
-  type MobileSheetTab,
-  type RailItem,
 } from '../features/route-builder-v2/components';
 import {
-  useChatSession,
-  submitChatMessage,
-  isAffirmativeReply,
-  buildComfortSnapshot,
   EXAMPLE_PHRASES,
   QUICK_EDIT_CHIPS,
-  CHAT_HISTORY_WINDOW,
   clearCheckpoints,
-  revertLastChatEdit,
-  type ChatMessage,
-  type ChatPhase,
   type FormPanelControl,
-  type RouteCheckpoint,
   type RouteComfortSnapshot,
 } from '../features/route-builder-v2/chat';
-import { Stack as StackIcon, MapPin, FolderOpen, MagnifyingGlass, CloudSun, ForkKnife, Barbell, PencilSimpleLine, ChatCircleDots, Compass, Path, X, SlidersHorizontal, Signpost, CalendarDots, MapTrifold } from '@phosphor-icons/react';
-import { CuesPanel } from '../features/route-builder-v2/components/CuesPanel';
 import { GuestSaveModal } from '../features/route-builder-v2/components/GuestSaveModal';
 import type { RouteCue as RouteCueType } from '../utils/routeCues';
 import { supabase } from '../lib/supabase';
 import { SurfaceLayer } from '../features/route-builder-v2/layers/SurfaceLayer';
 import { TrafficStressLayer } from '../features/route-builder-v2/layers/TrafficStressLayer';
-import { useRouteStress } from '../hooks/route-builder/useRouteStress';
-import { useRouteSurface } from '../hooks/route-builder/useRouteSurface';
 import { useHasRideHistory } from '../hooks/route-builder/useHasRideHistory';
-import { useRouteComfort } from '../hooks/route-builder/useRouteComfort';
 import { useRoadComfort } from '../hooks/route-builder/useRoadComfort';
 import { ComfortStrip } from '../components/comfort/ComfortStrip';
 import { ComfortLevelPicker } from '../features/route-builder-v2/components/ComfortLevelPicker';
@@ -121,8 +94,8 @@ import {
   type OutAndBackWaypoint,
   type OutAndBackStats,
 } from '../features/route-builder-v2/edit/outAndBack';
-import { sliceLineByDistance } from '../utils/lineSlice';
 import { haversineMeters } from '../utils/distanceUnits';
+import { sliceLineByDistance } from '../utils/lineSlice';
 import { consumeSignupFromRoute } from '../features/route-builder-v2/telemetry/signupFromRoute';
 import { GradientLayer } from '../features/route-builder-v2/layers/GradientLayer';
 import { POILayer } from '../features/route-builder-v2/layers/POILayer';
@@ -132,80 +105,59 @@ import {
   type MapillarySelection,
 } from '../features/route-builder-v2/layers/MapillaryLayer';
 import { mapillaryEnabled } from '../utils/mapillary';
-import { useRoadInspector, type InspectSource } from '../hooks/route-builder/useRoadInspector';
-import { missedComfort, type AiLimitCheck } from '../hooks/route-builder/useAIGeneration';
+import type { AiLimitCheck } from '../hooks/route-builder/useAIGeneration';
 import { LimitsMissCard, LimitsResultCard } from '../features/route-builder-v2/components/LimitsCards';
 import { geometryKey } from '../utils/wayTags';
 import { MAP_INSET_ATTR } from '../utils/mapFitPadding';
-import { useRoadCorrections } from '../hooks/route-builder/useRoadCorrections';
 import { useWindPlanner } from '../hooks/route-builder/useWindPlanner';
 import { useStagePlan } from '../hooks/route-builder/useStagePlan';
 import { StagePlanPanel } from '../features/route-builder-v2/components/StagePlanPanel';
 import { StageLayer } from '../features/route-builder-v2/layers/StageLayer';
 import { DiscoverPreviewLayer } from '../features/route-builder-v2/layers/DiscoverPreviewLayer';
-import { DiscoverHub, type DiscoverTab } from '../features/route-builder-v2/components/discover/DiscoverHub';
+import { DiscoverHub } from '../features/route-builder-v2/components/discover/DiscoverHub';
 import { AddToCollectionModal } from '../features/route-builder-v2/components/discover/AddToCollectionModal';
-import { useDiscovery } from '../features/route-builder-v2/discover/useDiscovery';
-import { useCollections } from '../features/route-builder-v2/discover/useCollections';
 import type { DayEta, ProfilePoint } from '../utils/stagePlanner';
 import { RoadCorrectionControls, asksForShoulder } from '../features/route-builder-v2/components/RoadCorrectionControls';
-import { correctionLine, type CorrectionKind, type CorrectionValue } from '../utils/roadCorrections';
 import { RoadInspectorStatus } from '../features/route-builder-v2/components/RoadInspectorStatus';
 import { RoadInspectorCard } from '../features/route-builder-v2/components/RoadInspectorCard';
 import { BikeInfraLayer } from '../features/route-builder-v2/layers/BikeInfraLayer';
 import { FamiliarSegmentsLayer } from '../features/route-builder-v2/layers/FamiliarSegmentsLayer';
 import { WindArrowsLayer } from '../features/route-builder-v2/layers/WindArrowsLayer';
 import { IntervalsLayer } from '../features/route-builder-v2/layers/IntervalsLayer';
-import { WorkoutOverlayLegend, WorkoutPickerPanel } from '../features/route-builder-v2/components';
-import { useUpcomingPlannedWorkouts } from '../hooks/useUpcomingPlannedWorkouts';
-import { targetDistanceKm } from '../features/route-builder-v2/discover/rankRoutes';
-import {
-  initArrivalSession,
-  saveArrivalSession,
-  clearArrivalSession,
-  type ArrivalStatus,
-} from '../features/route-builder-v2/arrival/arrivalSession';
-import { rankPastRidesByFit } from '../features/route-builder-v2/arrival/rankPastRides';
 import { calculatePersonalizedETA } from '../utils/personalizedETA';
-import { isCyclingActivity, isRunningActivity } from '../utils/sportType';
-import { isRunProfile, runFlatSpeedKmh } from '../utils/runProfiles';
-import { buildTargetAccuracy, describeTargetMiss, flatSpeedKmh } from '../utils/routeTargets.js';
-import { limitsFromChat, ROUTE_LIMITS_COPY } from '../utils/routeLimits';
-import { gateCandidates } from '../utils/routeLimitGate';
-import BikeInfrastructureLegend from '../components/BikeInfrastructureLegend.jsx';
+import { buildTargetAccuracy, describeTargetMiss } from '../utils/routeTargets.js';
 import RaceDayGuide from '../components/fueling/RaceDayGuide';
-import { decodePolyline } from '../utils/activityRouteAnalyzer';
 import type { WorkoutDefinition } from '../types/training';
 import { trackRb2 } from '../features/route-builder-v2/telemetry/trackRb2';
 import { ElevationHoverMarker } from '../features/route-builder-v2/components/ElevationHoverMarker';
 import { setElevationHoverKm } from '../features/route-builder-v2/state/elevationHoverStore';
-import { getAnyWorkoutById } from '../data/workoutLookup';
-import { inferWorkoutForType } from '../data/workoutResolution';
-import { usePlannedEntryShape } from '../hooks/usePlannedEntryShape';
-import { formatDistance, formatElevation } from '../utils/units';
 import { EditGhostLayer } from '../features/route-builder-v2/layers/EditGhostLayer';
-import {
-  generatePlannedRouteCandidates,
-  type RouteCandidate,
-} from '../utils/naturalLanguageRouteCandidates';
-import { fetchCorridorWays, measureRouteSurface } from '../utils/roadAttributes';
+import { fetchCorridorWays } from '../utils/roadAttributes';
 import { summarizeComfort, type ComfortSummary } from '../utils/comfortSummary';
-import { removeSegmentAndReroute } from '../utils/routeEditor';
-import { polylineLengthKm } from '../utils/gravelRouteBuilder';
-import {
-  detectClipSelection,
-  type ClipSelection,
-} from '../features/route-builder-v2/clip/detectClipSelection';
-import { ClipConfirmCard } from '../features/route-builder-v2/components';
-import type { ChatAction, GenerateOutcome, RouteOptionSummary } from '../features/route-builder-v2/chat';
 import { generateCuesFromWorkoutStructure } from '../utils/intervalCues.js';
-import {
-  categoryToGoal,
-  workoutTypeToGoal,
-  type WorkoutCue,
-} from '../features/route-builder-v2/overlay/intervalOverlay';
-import type { GenerateFormSeed } from '../features/route-builder-v2/components/useGenerateForm';
+import type { WorkoutCue } from '../features/route-builder-v2/overlay/intervalOverlay';
 import type { Coordinate } from '../types/geo';
+import {
+  CLEARED_TOAST_MS,
+  DESKTOP_EDIT_HINT_KEY,
+  MOBILE_EDIT_HINT_KEY,
+  NARROW_DESKTOP_PX,
+  SHORT_DESKTOP_PX,
+  ClipHint,
+  ClickToPlaceHint,
+  MobileHint,
+  friendlyRouteError,
+  isNarrowDesktop,
+  isShortDesktop,
+} from '../features/route-builder-v2/components/RouteBuilderHints';
+import { buildDesktopRailItems } from '../features/route-builder-v2/components/buildDesktopRailItems';
+import { buildMobileSheetTabs } from '../features/route-builder-v2/components/buildMobileSheetTabs';
+import { useWorkoutArrival } from '../features/route-builder-v2/hooks/useWorkoutArrival';
+import { useRouteCoachController } from '../features/route-builder-v2/hooks/useRouteCoachController';
+import { useRouteClipAndClear } from '../features/route-builder-v2/hooks/useRouteClipAndClear';
+import { useRouteEnrichment } from '../features/route-builder-v2/hooks/useRouteEnrichment';
+import { useDiscoverRoutes } from '../features/route-builder-v2/hooks/useDiscoverRoutes';
+import { useRoadInspectionAndComfort } from '../features/route-builder-v2/hooks/useRoadInspectionAndComfort';
 
 const DEFAULT_VISIBILITY: LayerVisibilityState = {
   surface: false,
@@ -219,29 +171,12 @@ const DEFAULT_VISIBILITY: LayerVisibilityState = {
   imagery: false,
 };
 
-
-/** Rail panels that only make sense on a bike; hidden for a run. */
-const RIDE_ONLY_RAIL_IDS = new Set(['fuel', 'roadprefs', 'days']);
-
-/** The rail without these panels, inside groups too. */
-function withoutRailPanels(items: RailItem[], hidden: Set<string>): RailItem[] {
-  return items
-    .filter((i) => !hidden.has(i.id))
-    .map((i) => (i.children ? { ...i, children: withoutRailPanels(i.children, hidden) } : i));
-}
-
-const STATIC_RUN_OPENING: ChatMessage = {
-  id: 'opening',
-  role: 'assistant',
-  text: "Tell me what kind of run you're looking for, or ask me to change the route.",
-  timestamp: 0,
-};
-
-const STATIC_OPENING: ChatMessage = {
-  id: 'opening',
-  role: 'assistant',
-  text: "Tell me what kind of ride you're looking for, or ask me to change the route.",
-  timestamp: 0,
+export {
+  CLEARED_TOAST_MS,
+  DESKTOP_EDIT_HINT_KEY,
+  NARROW_DESKTOP_PX,
+  SHORT_DESKTOP_PX,
+  MOBILE_EDIT_HINT_KEY,
 };
 
 export default function RouteBuilder2() {
@@ -283,151 +218,7 @@ export default function RouteBuilder2() {
   };
   const isImperial = unitsPreference === 'imperial';
 
-  // Workout overlay: a workout can be attached either by arriving from the
-  // training calendar with ?workoutId=… or by the in-builder picker. The
-  // selection is stateful (seeded from the URL); the picker mutates it.
-  // Resolved from the library → seeds the generate form and paints the
-  // intervals on the route. View-only — nothing is persisted.
   const [searchParams, setSearchParams] = useSearchParams();
-
-  // Calendar arrival: `?from=calendar` captures the workout context (goal /
-  // name / duration / distance — the planned workout may not resolve in the
-  // library, so the URL params are the fallback), persisted to sessionStorage
-  // because picking a saved route remounts this page at /ride/:id. The flow
-  // ends when a route is saved or the card is explicitly dismissed; until
-  // then a choice only minimizes the card to a reopenable pill.
-  const [arrivalInit] = useState(() => initArrivalSession(searchParams));
-  const arrivalCtx = arrivalInit.context;
-  const [arrivalStatus, setArrivalStatus] = useState<ArrivalStatus>(arrivalInit.status);
-
-  const [pickedWorkoutId, setPickedWorkoutId] = useState<string | null>(
-    () => searchParams.get('workoutId') ?? arrivalCtx?.workoutId ?? null,
-  );
-  // The definition behind a pick from the in-builder picker. A planned row's
-  // workout may be its own stored prescription or a stand-in, neither of which
-  // has a library id to look up again, so the object itself is kept.
-  const [pickedWorkoutDef, setPickedWorkoutDef] = useState<WorkoutDefinition | null>(null);
-  const [seedOverride, setSeedOverride] = useState<{
-    durationMinutes?: number;
-    distanceKm?: number | '';
-  }>(() => {
-    const d = Number(searchParams.get('duration'));
-    const dist = Number(searchParams.get('distance'));
-    return {
-      durationMinutes:
-        Number.isFinite(d) && d > 0 ? d : arrivalCtx?.durationMinutes ?? undefined,
-      distanceKm:
-        Number.isFinite(dist) && dist > 0 ? dist : arrivalCtx?.distanceKm ?? undefined,
-    };
-  });
-  // Explicitly detached via the picker's "clear" — suppresses the arrival
-  // context's workout as well, which otherwise outlives the URL params.
-  const [workoutDetached, setWorkoutDetached] = useState(false);
-  // The workout whose structure gets painted. A row from a static template
-  // plan names a library workout; an arc-generated row names only a type and
-  // a length (`workout_id` is null — see `data/workoutResolution.ts`), so fall
-  // back to the closest library workout for that prescription rather than
-  // dropping the overlay entirely.
-  const namedWorkout = useMemo(
-    () => (workoutDetached ? null : pickedWorkoutDef ?? getAnyWorkoutById(pickedWorkoutId)),
-    [workoutDetached, pickedWorkoutDef, pickedWorkoutId],
-  );
-  // The calendar entry the rider arrived from, resolved to its OWN structure:
-  // a stored prescription paints exactly what the coach wrote, and a library
-  // row paints the library's structure fitted to the planned length. A
-  // workout the rider then picks in-builder takes over from it.
-  const riderPicked = !!pickedWorkoutId && pickedWorkoutId !== (arrivalCtx?.workoutId ?? null);
-  const arrivalEntry = usePlannedEntryShape(
-    user?.id ?? null,
-    workoutDetached || riderPicked ? null : arrivalCtx?.entryId ?? null,
-  );
-  const usingArrivalEntry = !workoutDetached && !riderPicked && !!arrivalEntry && arrivalEntry.source !== null;
-  const attachedWorkout = useMemo(() => {
-    if (workoutDetached) return null;
-    if (usingArrivalEntry) return arrivalEntry!.workout;
-    if (namedWorkout) return namedWorkout;
-    const planType = arrivalCtx?.goal ?? searchParams.get('goal');
-    return inferWorkoutForType(planType, seedOverride.durationMinutes ?? null);
-  }, [workoutDetached, usingArrivalEntry, arrivalEntry, namedWorkout, arrivalCtx, searchParams, seedOverride.durationMinutes]);
-  /** True when `attachedWorkout` is a stand-in, not the session's own prescription or a named workout. */
-  const workoutIsInferred = !!attachedWorkout && (
-    usingArrivalEntry
-      ? arrivalEntry!.source !== 'prescribed' && arrivalEntry!.source !== 'library'
-      : !namedWorkout
-  );
-  const hasWorkout = !!attachedWorkout;
-  const upcomingPlanned = useUpcomingPlannedWorkouts(user?.id ?? null);
-
-  // A workout the rider actually chose names itself; otherwise the calendar's
-  // own wording wins (that's what they came here from), and a stand-in only
-  // names itself when there is nothing else to call the session.
-  const workoutName = workoutDetached
-    ? null
-    : namedWorkout?.name ?? arrivalCtx?.workoutName ?? attachedWorkout?.name ?? null;
-  // Start-location preference typed into the arrival card; seeds the generate
-  // form. The nonce remounts GenerateBar/FormPanel so a new seed applies.
-  const [arrivalStartLocation, setArrivalStartLocation] = useState(arrivalInit.startLocation);
-  const [seedNonce, setSeedNonce] = useState(0);
-  // "Build something new" remounts the seeded form (nonce) — this keeps the
-  // fresh mobile FormPanel instance expanded instead of resetting collapsed.
-  // Also set on mount when the choice was made on /ride/:id and carried
-  // across the hop back to /ride/new (arrivalInit.pendingNew).
-  const [arrivalChoseNew, setArrivalChoseNew] = useState(arrivalInit.pendingNew);
-  const showArrivalCard = arrivalStatus === 'open' && !!arrivalCtx;
-
-  const formSeed = useMemo<GenerateFormSeed | undefined>(() => {
-    if (attachedWorkout) {
-      return {
-        goal: categoryToGoal(attachedWorkout.category),
-        durationMinutes: seedOverride.durationMinutes ?? attachedWorkout.duration,
-        distanceKm: seedOverride.distanceKm ?? '',
-        startLocation: arrivalStartLocation || undefined,
-      };
-    }
-    if (arrivalCtx) {
-      return {
-        goal: workoutTypeToGoal(arrivalCtx.goal),
-        durationMinutes: seedOverride.durationMinutes,
-        distanceKm: seedOverride.distanceKm ?? '',
-        startLocation: arrivalStartLocation || undefined,
-      };
-    }
-    return undefined;
-  }, [attachedWorkout, seedOverride, arrivalCtx, arrivalStartLocation]);
-
-  const generation = useAIGeneration({ imperial: isImperial });
-  // The rider's Comfort 1–5: steers routing, the comfort check, and the
-  // limits every AI route has to meet.
-  const { comfortLevel, setComfortLevel: setRiderComfortLevel } = useRoadComfort();
-  const editing = useRouteEditing();
-  const map = useMapInteraction();
-  // Rider road corrections, read by the AI limit check and the comfort
-  // summary (set further down, where useRoadCorrections runs).
-  const correctionHooksRef = useRef<import('../utils/roadCorrections').CorrectionHooks | null>(null);
-  // The comfort check at every level, sent with saves and shares so Discover
-  // can rank a public route (comfortSummary.ts). Same cached corridor ways as
-  // the comfort strip; none for runs (a cycling comfort scale).
-  const getComfortSummary = useCallback(async (): Promise<ComfortSummary | null> => {
-    const st = useRouteBuilderStore.getState();
-    if (st.sport === 'running') return null;
-    const coords = (st.routeGeometry as { coordinates?: Coordinate[] } | null)?.coordinates;
-    if (!coords || coords.length < 2) return null;
-    const corridor = await fetchCorridorWays(coords);
-    if (!corridor || corridor.ways.length === 0) return null;
-    return summarizeComfort(coords, corridor.ways, correctionHooksRef.current?.extrasForWay);
-  }, []);
-  const persistence = useRoutePersistence({ getComfortSummary });
-  const analysis = useRouteAnalysis();
-  const history = useRouteHistory();
-  // The rider's personalized ETA (computed further down) times the planned-
-  // start forecast; the ref lets the weather hook read it without reordering.
-  const rideEtaRef = useRef<number | null>(null);
-  const getRideSeconds = useCallback(() => rideEtaRef.current, []);
-  const weather = useRouteWeather(getRideSeconds);
-  const userLocation = useUserLocation();
-
-  // Persona (top-bar dropdown)
-  const coach = useCoachCheckIn(user?.id);
 
   // Route state from the store
   const routeGeometry = useRouteBuilderStore((s) => s.routeGeometry);
@@ -438,9 +229,62 @@ export default function RouteBuilder2() {
   const routeProfile = useRouteBuilderStore((s) => s.routeProfile);
   const sport = useRouteBuilderStore((s) => s.sport) as 'cycling' | 'running';
   const isRun = sport === 'running';
-  // Threshold pace (s/km) for run routes: the run ETA and Discover's target
-  // use it, never the ride-built speed profile.
   const runThresholdPaceSec = useRunPace();
+  const trafficTolerance = useRouteBuilderStore((s) => s.trafficTolerance);
+  const trainingGoal = useRouteBuilderStore((s) => s.trainingGoal);
+  const routeTypeFromStore = useRouteBuilderStore((s) => s.routeType);
+  const routeTarget = useRouteBuilderStore((s) => s.routeTarget);
+  const raceType = useRouteBuilderStore((s) => s.raceType);
+  const raceDate = useRouteBuilderStore((s) => s.raceDate);
+  const targetFinishMinutes = useRouteBuilderStore((s) => s.targetFinishMinutes);
+  const setRouteProfile = useRouteBuilderStore((s) => s.setRouteProfile);
+  const snapToRoads = useRouteBuilderStore((s) => s.snapToRoads);
+  const setSnapToRoads = useRouteBuilderStore((s) => s.setSnapToRoads);
+  const waypoints = useRouteBuilderStore((s) => s.waypoints);
+  const viewport = useRouteBuilderStore((s) => s.viewport);
+  const routeAvoid = useRouteBuilderStore((s) => s.routeAvoid as { unpaved: boolean; mainRoads: boolean } | undefined);
+  const setWaypointsInStore = useRouteBuilderStore((s) => s.setWaypoints);
+  const setRouteGeometryInStore = useRouteBuilderStore((s) => s.setRouteGeometry);
+  const setRouteStatsInStore = useRouteBuilderStore((s) => s.setRouteStats);
+  const setRouteNameInStore = useRouteBuilderStore((s) => s.setRouteName);
+  const setAiSuggestions = useRouteBuilderStore((s) => s.setAiSuggestions);
+  const clearRouteInStore = useRouteBuilderStore((s) => s.clearRoute);
+  const setRouteInStore = useRouteBuilderStore((s) => s.setRoute);
+
+  // Calendar arrival & workout picker state (Batch B)
+  const {
+    arrivalInit,
+    arrivalCtx,
+    arrivalStatus,
+    pickedWorkoutId,
+    attachedWorkout,
+    workoutIsInferred,
+    hasWorkout,
+    upcomingPlanned,
+    workoutName,
+    seedNonce,
+    arrivalChoseNew,
+    showArrivalCard,
+    formSeed,
+    pastRides,
+    pastRidesLoading,
+    loadPastRides,
+    minimizeArrival,
+    reopenArrival,
+    endArrival,
+    handleArrivalNew: triggerArrivalNew,
+    handleArrivalDismiss,
+    selectWorkout,
+    clearWorkout: handleClearWorkout,
+    arrivalDetailLabel,
+  } = useWorkoutArrival({
+    searchParams,
+    userId: user?.id ?? null,
+    routeIdFromUrl,
+    isImperial,
+    isRun,
+    navigate,
+  });
 
   // `?sport=running` (Today, the calendar) opens the builder for a run. Only
   // on a new route: a saved route restores its own sport when it loads.
@@ -464,38 +308,41 @@ export default function RouteBuilder2() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attachedKey]);
-  const trafficTolerance = useRouteBuilderStore((s) => s.trafficTolerance);
-  const trainingGoal = useRouteBuilderStore((s) => s.trainingGoal);
-  const routeTypeFromStore = useRouteBuilderStore((s) => s.routeType);
-  const routeTarget = useRouteBuilderStore((s) => s.routeTarget);
-  const raceType = useRouteBuilderStore((s) => s.raceType);
-  const raceDate = useRouteBuilderStore((s) => s.raceDate);
-  const targetFinishMinutes = useRouteBuilderStore((s) => s.targetFinishMinutes);
-  const setRouteProfile = useRouteBuilderStore((s) => s.setRouteProfile);
-  const snapToRoads = useRouteBuilderStore((s) => s.snapToRoads);
-  const setSnapToRoads = useRouteBuilderStore((s) => s.setSnapToRoads);
-  const waypoints = useRouteBuilderStore((s) => s.waypoints);
-  const viewport = useRouteBuilderStore((s) => s.viewport);
-  const setWaypointsInStore = useRouteBuilderStore((s) => s.setWaypoints);
-  const setRouteGeometryInStore = useRouteBuilderStore((s) => s.setRouteGeometry);
-  const setRouteStatsInStore = useRouteBuilderStore((s) => s.setRouteStats);
-  const setRouteNameInStore = useRouteBuilderStore((s) => s.setRouteName);
-  const setAiSuggestions = useRouteBuilderStore((s) => s.setAiSuggestions);
-  const clearRouteInStore = useRouteBuilderStore((s) => s.clearRoute);
-  const setRouteInStore = useRouteBuilderStore((s) => s.setRoute);
 
-  // Geometry identity at the last save/load — the store replaces the object
-  // on every edit, so reference inequality means unsaved changes.
+  const generation = useAIGeneration({ imperial: isImperial });
+  const { comfortLevel, setComfortLevel: setRiderComfortLevel } = useRoadComfort();
+  const editing = useRouteEditing();
+  const map = useMapInteraction();
+  const correctionHooksRef = useRef<import('../utils/roadCorrections').CorrectionHooks | null>(null);
+  const comfortSnapshotRef = useRef<RouteComfortSnapshot | null>(null);
+
+  const getComfortSummary = useCallback(async (): Promise<ComfortSummary | null> => {
+    const st = useRouteBuilderStore.getState();
+    if (st.sport === 'running') return null;
+    const coords = (st.routeGeometry as { coordinates?: Coordinate[] } | null)?.coordinates;
+    if (!coords || coords.length < 2) return null;
+    const corridor = await fetchCorridorWays(coords);
+    if (!corridor || corridor.ways.length === 0) return null;
+    return summarizeComfort(coords, corridor.ways, correctionHooksRef.current?.extrasForWay);
+  }, []);
+
+  const persistence = useRoutePersistence({ getComfortSummary });
+  const analysis = useRouteAnalysis();
+  const history = useRouteHistory();
+  const rideEtaRef = useRef<number | null>(null);
+  const getRideSeconds = useCallback(() => rideEtaRef.current, []);
+  const weather = useRouteWeather(getRideSeconds);
+  const userLocation = useUserLocation();
+  const coach = useCoachCheckIn(user?.id);
+
+  // Geometry identity at the last save/load — reference inequality means unsaved changes.
   const savedGeometryRef = useRef<unknown>(null);
   const hasUnsavedChanges =
     !!(routeGeometry as { coordinates?: unknown[] } | null)?.coordinates?.length &&
     routeGeometry !== savedGeometryRef.current;
 
-  // Server-side crash safety: debounced draft autosave while dirty.
   const draftAutosave = useDraftAutosave(hasUnsavedChanges);
 
-  // Warn before leaving with unsaved changes. The localStorage mirror covers
-  // same-browser reloads, but a saved route is the only cross-device copy.
   useEffect(() => {
     if (!hasUnsavedChanges) return;
     const handler = (e: BeforeUnloadEvent) => {
@@ -506,7 +353,6 @@ export default function RouteBuilder2() {
     return () => window.removeEventListener('beforeunload', handler);
   }, [hasUnsavedChanges]);
 
-  // Map viewport center as a last-resort start_coord fallback for the form.
   const viewportCenter = useMemo<Coordinate | null>(() => {
     if (!viewport) return null;
     const lng = (viewport as { longitude?: number }).longitude;
@@ -515,15 +361,11 @@ export default function RouteBuilder2() {
     return [lng, lat] as Coordinate;
   }, [viewport]);
 
-  // Approximate bbox derived from viewport for layer overlays
-  // (bike infra, familiar segments). Doesn't need to be exact — the
-  // services accept a bbox and we want to fetch enough area to cover
-  // what's visible. Half-spans scale with zoom: ~360/2^z degrees wide.
   const viewportBbox = useMemo(() => {
     if (!viewport || !viewportCenter) return null;
     const zoom = Math.max(2, (viewport as { zoom?: number }).zoom ?? 12);
     const halfWidthDeg = 360 / Math.pow(2, zoom);
-    const halfHeightDeg = halfWidthDeg * 0.6; // rough aspect ratio
+    const halfHeightDeg = halfWidthDeg * 0.6;
     const [lng, lat] = viewportCenter;
     return {
       west: lng - halfWidthDeg,
@@ -537,79 +379,30 @@ export default function RouteBuilder2() {
     ...DEFAULT_VISIBILITY,
     intervals: hasWorkout,
   }));
-  // Traffic stress and bike infrastructure are bike measures; a run turns
-  // them off (their toggles are hidden too).
   useEffect(() => {
     if (isRun) setVisibility((prev) => (prev.stress || prev.bikeInfra ? { ...prev, stress: false, bikeInfra: false } : prev));
   }, [isRun]);
-  // Street imagery (Mapillary) — only reachable when a token is configured.
+
   const imageryOn = visibility.imagery && mapillaryEnabled();
   const [imagerySelection, setImagerySelection] = useState<MapillarySelection | null>(null);
   useEffect(() => {
     if (!imageryOn) setImagerySelection(null);
   }, [imageryOn]);
+
   const [errorDismissed, setErrorDismissed] = useState<string | null>(null);
-  // Failures from fire-and-forget overlay work (clip reroute, layer fetches)
-  // that would otherwise be console-only; feeds the same ErrorState toast.
   const [overlayError, setOverlayError] = useState<string | null>(null);
-  // Elevation-chart hover lives in its own store (see elevationHoverStore) so
-  // per-mousemove scrubbing re-renders only the map dot, not this page.
-  // Clip-tangent mode: toggle on → click a spur → confirm card → reroute.
-  const [clipMode, setClipMode] = useState(false);
-  const [pendingClip, setPendingClip] = useState<ClipSelection | null>(null);
-  const [clipBusy, setClipBusy] = useState(false);
-  // Rider-controlled plan link for the coach chat. Plan-aware only when the
-  // session was seeded from a planned workout (picker or calendar arrival);
-  // a fresh builder session starts as a free ride so routes can be built
-  // outside the training plan without plan-compatibility commentary.
-  const [planAware, setPlanAware] = useState<boolean>(hasWorkout || !!arrivalCtx);
-  // Stage of the in-flight chat turn (thinking/generating/rerouting/
-  // measuring) — drives the chat bubble copy and the map's progress
-  // surfaces. Null when idle.
-  const [chatPhase, setChatPhase] = useState<ChatPhase | null>(null);
-  // A chat edit awaiting its Keep/Revert decision: the pre-edit
-  // checkpoint (ghosted on the map) plus before/after stats for the card.
-  const [pendingEditReview, setPendingEditReview] = useState<{
-    previous: RouteCheckpoint;
-    next: { distance_km: number; elevation_gain_m: number };
-    partial: boolean;
-  } | null>(null);
-  // Mobile: assistant replies that landed while the Coach tab was closed.
-  const [chatUnread, setChatUnread] = useState(0);
-  // Desktop region collapse state. On a narrow window the chat starts closed
-  // (it took 360 of ~1100px, and the map was left a strip), and on a short
-  // one the elevation dock starts as its one-line bar.
   const [chatCollapsed, setChatCollapsed] = useState(() => isNarrowDesktop());
   const [elevationCollapsed, setElevationCollapsed] = useState(() => isShortDesktop());
-  // Desktop top bar: the full stats card and the comfort strip open from it.
   const [statsDetailsOpen, setStatsDetailsOpen] = useState(false);
   const [comfortOpen, setComfortOpen] = useState(false);
-  // The editing hint shows until the rider's first edit to a route.
   const [editHintSeen, setEditHintSeen] = useLocalStorage<boolean>({
     key: DESKTOP_EDIT_HINT_KEY,
     defaultValue: false,
     getInitialValueInEffect: false,
   });
-  // Desktop left-rail open flyout (layers | waypoints | save), null = closed.
   const [railOpenId, setRailOpenId] = useState<string | null>(null);
-  // Incremented to tell RouteActionsPanel to open its Save modal (used by the
-  // quick-save affordance on the stats card for not-yet-named routes).
   const [openSaveSignal, setOpenSaveSignal] = useState(0);
-  // Mobile bottom-sheet active tab (null = collapsed, map fully visible).
   const [mobileTab, setMobileTab] = useState<string | null>(null);
-  // Route discovery (lazy-loaded saved routes ranked by today's target).
-  const [discoverRoutes, setDiscoverRoutes] = useState<
-    Array<{
-      id: string;
-      name?: string;
-      distance_km?: number | null;
-      elevation_gain_m?: number | null;
-      sport?: 'cycling' | 'running';
-    }>
-  >([]);
-  const [discoverLoading, setDiscoverLoading] = useState(false);
-  const discoverLoadedRef = useRef(false);
-  // Basemap choice — persisted so the map opens on the user's preferred style.
   const [basemapId, setBasemapId] = useLocalStorage<string>({
     key: 'rb2-basemap',
     defaultValue: 'light',
@@ -617,413 +410,130 @@ export default function RouteBuilder2() {
   const basemapStyle =
     BASEMAP_STYLES.find((s: { id: string }) => s.id === basemapId)?.style ??
     BASEMAP_STYLES[0].style;
-  // Ink chrome over a dark or satellite map gets a white edge, and the hand
-  // note turns light, so neither melts into the map.
   const onDarkMap = basemapId === 'dark' || basemapId === 'satellite';
-  // Desktop cold-start: the GenerateBar (chips folded into the chat dock).
-  // Auto-expand when seeded from a workout so the prefilled goal/duration
-  // show, or when "build something new" was chosen just before a remount.
   const [generateExpanded, setGenerateExpanded] = useState(hasWorkout || arrivalInit.pendingNew);
-  // The generate form lives in the chat's header: whatever opens it opens the
-  // chat too, or on a narrow window (chat closed) it would open out of sight.
   useEffect(() => {
     if (generateExpanded && !isMobile) setChatCollapsed(false);
   }, [generateExpanded, isMobile]);
 
-  // Persona-voiced chat opener — fetched once per session. Falls back to
-  // the static line on any error.
-  const [opener, setOpener] = useState<ChatMessage>(STATIC_OPENING);
-  // Refetch once with route stats when a URL route finishes loading so
-  // the opener can reference it ("your 42 km loop"). useChatSession's
-  // opener-sync only applies while the thread is still the untouched
-  // opener, so a late route-aware opener never clobbers conversation.
-  const openerRouteReady = !!(routeIdFromUrl && routeStats?.distance_km);
-  const openerFetchedWithRouteRef = useRef(false);
-  useEffect(() => {
-    if (!user?.id) return;
-    if (openerRouteReady && openerFetchedWithRouteRef.current) return;
-    if (openerRouteReady) openerFetchedWithRouteRef.current = true;
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.access_token) return;
-        const res = await fetch('/api/route-coach/opener', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify(
-            openerRouteReady
-              ? {
-                  units: isImperial ? 'imperial' : 'metric',
-                  routeSnapshot: {
-                    distance_km: routeStats?.distance_km,
-                    elevation_gain_m: routeStats?.elevation_gain_m,
-                    name: routeName || null,
-                    routeType: routeTypeFromStore ?? null,
-                  },
-                }
-              : {},
-          ),
-        });
-        if (!res.ok || cancelled) return;
-        const { message } = await res.json();
-        if (message && !cancelled) {
-          setOpener({ id: 'opening', role: 'assistant', text: message, timestamp: 0 });
-        }
-      } catch {
-        /* keep the static opener */
-      }
-    })();
-    return () => { cancelled = true; };
-    // routeStats/routeName intentionally read at fetch time only — the
-    // effect refires solely on the ready flag flipping.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, openerRouteReady]);
-
-  // A workout attached mid-session (picker or calendar arrival) re-links the
-  // coach to the plan; the rider can still flip back to "just riding".
-  useEffect(() => {
-    if (hasWorkout || arrivalCtx) setPlanAware(true);
-  }, [hasWorkout, arrivalCtx]);
-
-  const handlePlanAwareChange = useCallback((next: boolean) => {
-    setPlanAware(next);
-    trackRb2('chat_plan_aware_toggled', { plan_aware: next });
-  }, []);
-
-  const chat = useChatSession({
-    routeId: routeIdFromUrl ?? null,
-    userId: user?.id ?? null,
-    openingMessage: isRun && opener === STATIC_OPENING ? STATIC_RUN_OPENING : opener,
-  });
   const formPanelRef = useRef<FormPanelHandle | null>(null);
-
-  // Candidates from the latest chat-driven generation, parallel to the
-  // `aiSuggestions` store array (same order). Session-only, like the store
-  // field — carries the per-candidate name/profile/familiarity the snapshot
-  // shape doesn't.
-  const chatCandidatesRef = useRef<RouteCandidate[]>([]);
-
-  // Monotonic guard so a slow surface check for a route the rider has
-  // already switched away from never posts a stale chat line.
-  const surfaceCheckSeqRef = useRef(0);
-
-  // Fail-soft surface follow-up for the applied route (gravel requests only):
-  // a short chat line with the actual unpaved share. `measureRouteSurface`
-  // shares its corridor cache with the always-on `useRouteSurface` hook, so
-  // this costs no second fetch.
-  const appendChatMessage = chat.append;
-  const runSurfaceCheck = useCallback(
-    (candidate: RouteCandidate) => {
-      if (candidate.surface_profile !== 'gravel') return;
-      // Planned candidates already measured gravel % during generation (shown
-      // on the card + reply) — don't re-query Overpass or double-post here.
-      if (candidate.gravel_actual_pct != null) return;
-      const geometry = candidate.snapshot.geometry;
-      const seq = ++surfaceCheckSeqRef.current;
-      void (async () => {
-        try {
-          const measured = await measureRouteSurface(geometry as Array<[number, number]>);
-          if (seq !== surfaceCheckSeqRef.current) return;
-          if (!measured || measured.summary.knownKm <= 0) return;
-          const unpavedPct = measured.summary.gravelPct;
-          appendChatMessage({
-            role: 'assistant',
-            text: `Surface check: ~${unpavedPct}% unpaved on this one.`,
-          });
-        } catch {
-          /* fail-soft — the route works without the surface line */
-        }
-      })();
-    },
-    [appendChatMessage],
-  );
-
-  // Name/profile/familiarity aren't part of the RouteSnapshot that
-  // `selectSuggestion` commits — apply them from the candidate alongside.
-  const applyCandidateExtras = useCallback(
-    (candidate: RouteCandidate) => {
-      if (candidate.name) setRouteNameInStore(candidate.name);
-      if (candidate.surface_profile === 'gravel') setRouteProfile('gravel');
-      setRouteStatsInStore((prev: Record<string, unknown>) => ({
-        ...prev,
-        familiarityScore:
-          candidate.familiarity_percent != null
-            ? { familiarityPercent: candidate.familiarity_percent }
-            : null,
-      }));
-      runSurfaceCheck(candidate);
-    },
-    [setRouteNameInStore, setRouteProfile, setRouteStatsInStore, runSurfaceCheck],
-  );
-
-  // ── Clip-tangent tool ──
-  const handleToggleClipMode = useCallback(() => {
-    setClipMode((on) => {
-      const next = !on;
-      if (!next) setPendingClip(null); // leaving clip mode clears the selection
-      trackRb2('clip_mode_toggled', { enabled: next });
-      return next;
-    });
-  }, []);
-
-  // Map routes clicks here while in clip mode (instead of appending a waypoint).
-  const handleClipClick = useCallback(
-    (coord: Coordinate) => {
-      const coords = routeGeometry?.coordinates;
-      if (!coords) return;
-      const selection = detectClipSelection(coords, coord);
-      setPendingClip(selection);
-      if (selection) {
-        trackRb2('clip_segment_detected', {
-          points_removed: selection.stats.pointsRemoved,
-          saved_m: Math.round(selection.stats.distanceSaved),
-        });
-      }
-    },
-    [routeGeometry],
-  );
-
-  const handleCancelClip = useCallback(() => setPendingClip(null), []);
-
-  const handleConfirmClip = useCallback(async () => {
-    if (!pendingClip || !routeGeometry) return;
-    const coords = routeGeometry.coordinates as Array<[number, number]>;
-    setClipBusy(true);
-    try {
-      const newCoords = (await removeSegmentAndReroute(
-        coords,
-        pendingClip.startIndex,
-        pendingClip.endIndex,
-        { profile: routeProfile, mapboxToken: import.meta.env.VITE_MAPBOX_TOKEN },
-      )) as Array<[number, number]> | null;
-      if (Array.isArray(newCoords) && newCoords.length >= 2) {
-        setRouteGeometryInStore({ type: 'LineString', coordinates: newCoords as Coordinate[] });
-        // Distance recomputed exactly; the elevation chart re-derives from the
-        // new geometry via useRouteAnalysis's geometry-keyed effect.
-        const distance_km = parseFloat(polylineLengthKm(newCoords as Coordinate[]).toFixed(1));
-        setRouteStatsInStore((prev: Record<string, unknown>) => ({ ...prev, distance_km }));
-        setOverlayError((prev) => (prev === 'clip_failed' ? null : prev));
-        trackRb2('clip_applied', { points_removed: pendingClip.stats.pointsRemoved });
+  const isMobileRef = useRef(isMobile);
+  isMobileRef.current = isMobile;
+  const formControl = useRef<FormPanelControl>({
+    expand: () => {
+      if (isMobileRef.current) {
+        setMobileTab('build');
+        formPanelRef.current?.expand();
       } else {
-        setOverlayError('clip_failed');
-      }
-    } catch (e) {
-      // Keep the original route on a reroute error, but tell the user —
-      // otherwise "confirm clip" appears to do nothing.
-      console.warn('[clip] reroute failed, keeping original route', e);
-      setOverlayError('clip_failed');
-    } finally {
-      setClipBusy(false);
-      setPendingClip(null); // stay in clip mode for further clips
-    }
-  }, [pendingClip, routeGeometry, routeProfile, setRouteGeometryInStore, setRouteStatsInStore]);
-
-  // Auto-apply the first suggestion when generate() returns. The hook
-  // separates `generate` (writes to aiSuggestions) from `selectSuggestion`
-  // (commits geometry + waypoints to the store) — the harness needs that
-  // split, but the form-panel UI doesn't surface alternatives in P1.3,
-  // so a freshly generated route should land in the live store
-  // immediately. Without this, the route renders only from leftover
-  // persisted state and manual edits fail with `constraint_infeasible`
-  // because waypoints stay empty. Chat-driven generations land here too —
-  // candidates are ordered best-first, so suggestion[0] is the winner.
-  const lastAppliedRef = useRef<unknown>(null);
-  useEffect(() => {
-    const first = generation.suggestions[0];
-    if (!first || first === lastAppliedRef.current) return;
-    lastAppliedRef.current = first;
-    generation.selectSuggestion(0);
-    const chatCandidate = chatCandidatesRef.current[0];
-    if (chatCandidate && chatCandidate.snapshot === first) {
-      applyCandidateExtras(chatCandidate);
-    }
-    // A route just landed — collapse the desktop GenerateBar so the chat
-    // reclaims the dock height.
-    setGenerateExpanded(false);
-  }, [generation, applyCandidateExtras]);
-
-  // Backfill waypoints from geometry endpoints. v1 sometimes persists a
-  // route without a populated waypoints array (loaded routes, legacy
-  // snapshots). Manual edits need ≥ 2 waypoints to route between, so
-  // when we have geometry but no waypoints, seed start + end from the
-  // first/last coordinates. Idempotent — only runs when the gap exists.
-  useEffect(() => {
-    if (!routeGeometry || !Array.isArray(routeGeometry.coordinates)) return;
-    if (routeGeometry.coordinates.length < 2) return;
-    if (Array.isArray(waypoints) && waypoints.length >= 2) return;
-    const coords = routeGeometry.coordinates as Coordinate[];
-    // Strip any elevation 3rd element — waypoint positions are strictly
-    // [lng, lat] (T1.2 contract); 3-element positions break road snapping.
-    const start: Coordinate = [coords[0][0], coords[0][1]];
-    const end: Coordinate = [coords[coords.length - 1][0], coords[coords.length - 1][1]];
-    setWaypointsInStore([
-      { id: 'wp-0', position: start, type: 'start', name: '' },
-      { id: 'wp-1', position: end, type: 'end', name: '' },
-    ]);
-  }, [routeGeometry, waypoints, setWaypointsInStore]);
-
-  // Build a route FROM a past activity — decode the activity's polyline into
-  // the editable route, then frame it (v1 parity). Shared by the
-  // `?from_activity=<id>` deep link and the arrival card's past-ride picker.
-  const loadRouteFromActivity = useCallback(
-    async (activityId: string): Promise<boolean> => {
-      if (!user?.id) return false;
-      try {
-        const { data: activity, error } = await supabase
-          .from('activities')
-          .select('id, name, map_summary_polyline, distance, total_elevation_gain')
-          .eq('id', activityId)
-          .eq('user_id', user.id)
-          .single();
-        if (error || !activity?.map_summary_polyline) return false;
-        const points = decodePolyline(activity.map_summary_polyline);
-        if (points.length < 2) return false;
-        const coords = points.map((p) => [p.lng, p.lat] as Coordinate);
-        setRouteInStore({
-          geometry: { type: 'LineString', coordinates: coords },
-          name: activity.name ? `Route from ${activity.name}` : 'Route from activity',
-          stats: {
-            distance_km: activity.distance ? activity.distance / 1000 : 0,
-            elevation_gain_m: activity.total_elevation_gain ?? 0,
-            duration_s: 0,
-          },
-          waypoints: [],
-          source: 'imported',
-          origin: null,
-        });
-        map.fitBounds(coords);
-        // A different route replaces the chat's restore history.
-        clearCheckpoints();
-        setPendingEditReview(null);
-        trackRb2('route_from_activity', {});
-        return true;
-      } catch (e) {
-        console.error('[rb2] from_activity load failed', e);
-        return false;
+        setGenerateExpanded(true);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user?.id, setRouteInStore],
-  );
+  });
 
-  const fromActivityHandledRef = useRef(false);
-  useEffect(() => {
-    const fromActivityId = searchParams.get('from_activity');
-    if (!fromActivityId || !user?.id || fromActivityHandledRef.current) return;
-    fromActivityHandledRef.current = true;
-    void loadRouteFromActivity(fromActivityId).finally(() => {
-      setSearchParams(
-        (prev) => {
-          const p = new URLSearchParams(prev);
-          p.delete('from_activity');
-          return p;
-        },
-        { replace: true },
-      );
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, user?.id]);
+  const hasRouteForChat =
+    !!routeGeometry?.coordinates && routeGeometry.coordinates.length > 0;
 
-  // A loop handed over from the routing landing (/ride/start "Edit, save or
-  // send", src/features/routing-landing/handOffToBuilder.ts) is already in
-  // the persisted store. Fit the map to it, start a fresh edit history and
-  // backfill climbing (the comfort ladder doesn't carry elevation). Works
-  // for guests: Save and Send go through the guest plumbing from here.
-  const fromLandingHandledRef = useRef(false);
-  useEffect(() => {
-    if (searchParams.get('from') !== 'landing' || fromLandingHandledRef.current) return;
-    fromLandingHandledRef.current = true;
-    const coords = (useRouteBuilderStore.getState().routeGeometry as { coordinates?: Coordinate[] } | null)
-      ?.coordinates;
-    if (coords?.length) {
-      map.fitBounds(coords);
-      clearCheckpoints();
-      setPendingEditReview(null);
-      trackRb2('route_from_landing', { points: coords.length });
-      void (async () => {
-        try {
-          const [{ getElevationData, calculateElevationStats }] = await Promise.all([
-            import('../utils/elevation'),
-          ]);
-          const profile = await getElevationData(coords as [number, number][]);
-          const { gain } = calculateElevationStats(profile);
-          const state = useRouteBuilderStore.getState();
-          // Only if the same route is still on the map and nothing set climbing yet.
-          const still = (state.routeGeometry as { coordinates?: Coordinate[] } | null)?.coordinates === coords;
-          if (still && gain > 0 && !(state.routeStats?.elevation_gain_m > 0)) {
-            state.setRouteStats((prev: { elevation_gain_m: number }) => ({ ...prev, elevation_gain_m: Math.round(gain) }));
-          }
-        } catch {
-          // climbing stays unknown (0); the elevation panel still loads its own profile
-        }
-      })();
-    }
-    setSearchParams(
-      (prev) => {
-        const p = new URLSearchParams(prev);
-        p.delete('from');
-        return p;
-      },
-      { replace: true },
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  // Coach chat, AI generation, and Keep/Revert edit review (Batch C)
+  const {
+    chat,
+    planAware,
+    handlePlanAwareChange,
+    chatPhase,
+    pendingEditReview,
+    setPendingEditReview,
+    chatUnread,
+    chatGuestCap,
+    setChatGuestCap,
+    coachSignupOpen,
+    setCoachSignupOpen,
+    chatCandidatesRef,
+    lastAppliedRef,
+    handleSelectRouteOption,
+    handleKeepEdit,
+    handleRevertEdit,
+    handleChatAction,
+    handleChatSubmit,
+  } = useRouteCoachController({
+    userId: user?.id ?? null,
+    accessToken,
+    routeIdFromUrl,
+    isMobile: !!isMobile,
+    mobileTab,
+    isImperial,
+    sport,
+    isRun,
+    hasWorkout,
+    arrivalCtx,
+    hasRouteForChat,
+    routeStats,
+    routeName,
+    routeTypeFromStore,
+    viewportCenter,
+    userLocationCoord: userLocation.coord,
+    weatherData: weather.weather,
+    runThresholdPaceSec,
+    trafficTolerance,
+    comfortLevel,
+    routeAvoid: routeAvoid ?? null,
+    generation,
+    setAiSuggestions,
+    setRouteNameInStore,
+    setRouteProfile,
+    setRouteStatsInStore,
+    setGenerateExpanded,
+    formControlRef: formControl,
+    correctionHooksRef,
+    comfortSnapshotRef,
+  });
 
-  // Start over is one click on the edit bar, so it offers Undo for a few
-  // seconds. The history stack brings back the line, the waypoints and the
-  // name; this snapshot brings back what it doesn't track (cues, the
-  // multi-day split, the target, the attached workout and race).
-  const [clearedRoute, setClearedRoute] = useState<ClearedRouteSnapshot | null>(null);
-  const handleClearRoute = () => {
-    const before = useRouteBuilderStore.getState() as Record<string, unknown>;
-    setClearedRoute({
-      extras: Object.fromEntries(CLEAR_RESTORE_KEYS.map((k) => [k, before[k]])),
-      savedGeometry: savedGeometryRef.current,
-    });
-    clearRouteInStore();
-    generation.clearSuggestions();
-    lastAppliedRef.current = null;
-    chatCandidatesRef.current = [];
-    savedGeometryRef.current = null;
-    // The chat's restore checkpoints belong to the cleared route.
-    clearCheckpoints();
-    setPendingEditReview(null);
-    // Clearing is deliberate — drop the autosaved draft too so it doesn't
-    // resurrect the route on the next visit.
-    draftAutosave.discardDraft();
-    trackRb2('route_cleared', {});
-  };
+  const clearPendingEditReview = useCallback(() => setPendingEditReview(null), [setPendingEditReview]);
 
-  const handleUndoClear = () => {
-    const snap = clearedRoute;
-    setClearedRoute(null);
-    if (!snap) return;
-    history.undo();
-    useRouteBuilderStore.setState(snap.extras);
-    savedGeometryRef.current = snap.savedGeometry;
-    trackRb2('route_clear_undone', {});
-  };
-  useEffect(() => {
-    if (!clearedRoute) return undefined;
-    const t = window.setTimeout(() => setClearedRoute(null), CLEARED_TOAST_MS);
-    return () => window.clearTimeout(t);
-  }, [clearedRoute]);
+  // Clip-tangent tool and Start-over undo toast (Batch B)
+  const {
+    clipMode,
+    pendingClip,
+    clipBusy,
+    handleToggleClipMode,
+    handleClipClick,
+    handleCancelClip,
+    handleConfirmClip,
+    clearedRoute,
+    handleClearRoute,
+    handleUndoClear,
+    canClearMap,
+  } = useRouteClipAndClear({
+    routeGeometry,
+    waypoints,
+    routeProfile,
+    setRouteGeometryInStore,
+    setRouteStatsInStore,
+    clearRouteInStore,
+    clearSuggestions: generation.clearSuggestions,
+    discardDraft: draftAutosave.discardDraft,
+    undoHistory: history.undo,
+    lastAppliedRef,
+    chatCandidatesRef,
+    savedGeometryRef,
+    clearPendingEditReview,
+    setOverlayError,
+  });
 
-  // Anything on the map worth clearing? Drives the always-visible Clear button.
-  const canClearMap =
-    (Array.isArray(waypoints) && waypoints.length > 0) ||
-    !!(routeGeometry as { coordinates?: unknown[] } | null)?.coordinates?.length;
-
-  // A new point (or a generated route) after Start over is a new route:
-  // Undo would now throw it away, so the offer ends.
-  useEffect(() => {
-    if (clearedRoute && canClearMap) setClearedRoute(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canClearMap]);
+  // Hydration, activity/landing handoffs, cue backfill, and keyboard shortcuts (Batch B)
+  const { loadRouteFromActivity } = useRouteEnrichment({
+    userId: user?.id ?? null,
+    searchParams,
+    setSearchParams,
+    routeGeometry,
+    routeCues,
+    routeStats,
+    waypoints,
+    setWaypointsInStore,
+    setRouteInStore,
+    fitBounds: map.fitBounds,
+    clearPendingEditReview,
+    undo: history.undo,
+    redo: history.redo,
+  });
 
   const handleSetSnap = (snap: boolean) => {
     if (snap === snapToRoads) return;
@@ -1035,13 +545,7 @@ export default function RouteBuilder2() {
     trackRb2('route_profile_changed', { profile });
   };
 
-  // Recompute geometry for existing waypoints when the snap mode or routing
-  // profile changes. Runs post-render so the manual hook reads the fresh store
-  // values. Compares against the last values seen rather than skipping "the
-  // first run": StrictMode runs mount effects twice, and the second run used
-  // to re-route every loaded route (a landing loop, a saved route) through the
-  // waypoints, replacing the line the rider chose.
-  const routeAvoid = useRouteBuilderStore((s) => s.routeAvoid as { unpaved: boolean; mainRoads: boolean } | undefined);
+  // Recompute geometry for existing waypoints when snap/profile/avoid changes.
   const avoidKey = `${routeAvoid?.unpaved ? 1 : 0}${routeAvoid?.mainRoads ? 1 : 0}`;
   const settingsSeenRef = useRef<{ snap: unknown; profile: unknown; avoid: string } | null>(null);
   useEffect(() => {
@@ -1054,405 +558,6 @@ export default function RouteBuilder2() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapToRoads, routeProfile, avoidKey]);
 
-  const hasRouteForChat =
-    !!routeGeometry?.coordinates && routeGeometry.coordinates.length > 0;
-
-  // Cold-start control fed to the chat dispatcher. On desktop the structured
-  // form is folded into the chat dock (GenerateBar), so "expand the form"
-  // means open that; on mobile it expands the FormPanel card via its ref.
-  const isMobileRef = useRef(isMobile);
-  isMobileRef.current = isMobile;
-  const formControl = useRef<FormPanelControl>({
-    expand: () => {
-      if (isMobileRef.current) {
-        // Surface the Build tab (which hosts the form) before expanding it.
-        setMobileTab('build');
-        formPanelRef.current?.expand();
-      } else {
-        setGenerateExpanded(true);
-      }
-    },
-  });
-
-  // Plan fresh route candidates from a chat prompt: Claude proposes ~3 real
-  // routes (towns/gravel roads to ride through), we geocode + route + measure
-  // each, scored best-first. Snapshots land in the suggestions store; the
-  // auto-apply effect commits the winner (geometry + stats + resampled
-  // editable waypoints) and the chat renders the rest as named option cards.
-  // The guest daily cap hit from the chat path (the form path has its own flag).
-  const [chatGuestCap, setChatGuestCap] = useState(false);
-  const [coachSignupOpen, setCoachSignupOpen] = useState(false);
-  const comfortSnapshotRef = useRef<RouteComfortSnapshot | null>(null);
-  const handleGenerateFromPrompt = useCallback(
-    async (prompt: string, opts?: { sport?: 'cycling' | 'running' }): Promise<GenerateOutcome> => {
-      // The rider's start, read before any sport switch clears the route.
-      const before = useRouteBuilderStore.getState();
-      const placedStart = (before.waypoints?.[0]?.position ?? null) as [number, number] | null;
-      if (opts?.sport && opts.sport !== before.sport) {
-        // "A 4 hour ride" while the builder is on Run: switch back to a ride
-        // (clears the run route) and build it, rather than ask.
-        trackRb2('sport_changed', { from: before.sport, to: opts.sport, via: 'chat' });
-        before.setSport(opts.sport);
-        generation.clearSuggestions();
-      }
-      // Profile and sport as they are now, not as this render saw them.
-      const now = useRouteBuilderStore.getState();
-      const routeProfile = now.routeProfile as string;
-      const isRun = now.sport === 'running';
-      try {
-        const candidates = await generatePlannedRouteCandidates(prompt, {
-          biasCoord: viewportCenter,
-          userLocation: userLocation.coord ?? null,
-          placedStart,
-          weather: weather.weather ?? undefined,
-          profile: routeProfile,
-          runThresholdPaceSec,
-          trafficTolerance,
-          comfortLevel: isRun ? null : comfortLevel,
-          avoid: isRun ? null : routeAvoid ?? null,
-          useIterativeBuilder: true,
-          accessToken,
-        });
-        if (candidates.length === 0) return { ok: false, reason: 'no_routes' };
-
-        // Hard limits (Phase 3 item 4): every candidate is measured against
-        // what the rider asked for before it's shown. Passing ones keep the
-        // planner's own order.
-        const asked = candidates[0];
-        const limits = limitsFromChat(
-          prompt,
-          {
-            distance_km: asked.requested.distanceAsked ? asked.requested.distance_km : null,
-            gravelTargetPct: asked.gravel_target_pct,
-            climb_m: asked.requested.climb_m ?? null,
-            climbMode: asked.requested.climbMode ?? null,
-          },
-          isRun ? null : comfortLevel,
-        );
-        const kmh = flatSpeedKmh({ goal: 'endurance', routeProfile, thresholdPaceSec: runThresholdPaceSec });
-        const gated = await gateCandidates(
-          candidates.map((c) => ({
-            coordinates: c.snapshot.geometry,
-            distance_km: c.snapshot.stats.distance_km,
-            elevation_gain_m: c.snapshot.stats.elevation_gain_m,
-            gravelPct: c.gravel_actual_pct,
-            taggedWays: c.tagged_ways?.length ? c.tagged_ways : null,
-            source: c,
-          })),
-          limits,
-          {
-            units: { imperial: isImperial },
-            extrasForWay: correctionHooksRef.current?.extrasForWay,
-            surfaceForWay: correctionHooksRef.current?.surfaceForWay,
-          },
-        );
-        // (`Map` here is the map component, so no Map lookup.)
-        for (const g of gated) g.candidate.source.snapshot = { ...g.candidate.source.snapshot, limits: g.limits };
-        const passing = candidates.filter((c) => c.snapshot.limits?.passes);
-        trackRb2('ai_limits_checked', {
-          path: 'chat',
-          candidates: gated.length,
-          passed: passing.length,
-          misses: gated.flatMap((g) => g.limits.checks.filter((x) => !x.ok).map((x) => x.kind)).join(','),
-        });
-        // Fresh generation replaces the route — old checkpoints are for a
-        // dead route.
-        clearCheckpoints();
-
-        if (passing.length === 0) {
-          // None met every limit: build and show the closest anyway, then
-          // ask (the reply and the card offer to fit it to the rider's
-          // comfort level). Riders were overriding a comfort miss by hand
-          // just to see a route.
-          const closest = gated[0].candidate.source;
-          const targetKm = limits.distance_km ?? closest.requested.distance_km;
-          const loopAsk = closest.snapshot.shape !== 'out_back' && closest.snapshot.shape !== 'point_to_point';
-          // Same start the planner used: a placed start, else the rider, else the map.
-          const loopStart = (placedStart ?? userLocation.coord ?? viewportCenter ?? null) as
-            | [number, number]
-            | null;
-          const loop =
-            !isRun && loopAsk && loopStart
-              ? {
-                  start: [loopStart[0], loopStart[1]] as [number, number],
-                  targetDistance_km: targetKm,
-                  level: comfortLevel,
-                  surface: (routeProfile === 'gravel' || routeProfile === 'mountain' ? 'gravel' : 'road') as
-                    | 'gravel'
-                    | 'road',
-                  limits,
-                  durationMinutes: kmh > 0 ? (targetKm / kmh) * 60 : 0,
-                  kmh,
-                }
-              : null;
-          generation.reportLimitMiss(closest.snapshot, loop, { shown: true, comfortLevel: limits.comfortLevel });
-          chatCandidatesRef.current = [closest];
-          setAiSuggestions([closest.snapshot]);
-          trackRb2('ai_limits_none_met', { path: 'chat', candidates: gated.length, shown: true });
-          const result = closest.snapshot.limits;
-          const comfortMissed = missedComfort(result);
-          return {
-            ok: true,
-            distance_km: closest.snapshot.stats.distance_km,
-            elevation_gain_m: closest.snapshot.stats.elevation_gain_m,
-            name: closest.name,
-            familiarity_percent: closest.familiarity_percent,
-            gravel_actual_pct: closest.gravel_actual_pct,
-            gravel_target_pct: closest.gravel_target_pct,
-            limits_missed: {
-              misses: (result?.checks ?? []).filter((c) => !c.ok).map((c) => c.text),
-              comfort_level: comfortMissed ? limits.comfortLevel : null,
-              comfort_fix: comfortMissed && !!loop,
-            },
-          };
-        }
-
-        // A new route that meets the limits settles any earlier ask.
-        generation.clearSuggestions();
-        chatCandidatesRef.current = passing;
-        setAiSuggestions(passing.map((c) => c.snapshot));
-        const candidatesShown = passing;
-        const best = candidatesShown[0];
-        const options: RouteOptionSummary[] | undefined =
-          candidatesShown.length > 1
-            ? candidatesShown.map((c, index) => ({
-                index,
-                name: c.name,
-                distance_km: c.snapshot.stats.distance_km,
-                elevation_gain_m: c.snapshot.stats.elevation_gain_m,
-                direction_label: c.direction_label,
-                familiarity_percent: c.familiarity_percent,
-                surface_label: c.surface_profile === 'gravel' ? 'gravel-biased' : undefined,
-                gravel_actual_pct: c.gravel_actual_pct,
-                gravel_target_pct: c.gravel_target_pct,
-                gravel_shortfall: c.gravel_shortfall,
-                quiet_pct: c.stress_summary?.quietPct ?? null,
-                bike_lane_pct: c.facility_summary?.facilityPct ?? null,
-                rationale: c.rationale,
-                limits: c.snapshot.limits,
-              }))
-            : undefined;
-        return {
-          ok: true,
-          limits_checked: true,
-          distance_km: best.snapshot.stats.distance_km,
-          elevation_gain_m: best.snapshot.stats.elevation_gain_m,
-          name: best.name,
-          familiarity_percent: best.familiarity_percent,
-          gravel_actual_pct: best.gravel_actual_pct,
-          gravel_target_pct: best.gravel_target_pct,
-          gravel_shortfall: best.gravel_shortfall,
-          gravel_sparse: best.gravel_sparse,
-          options,
-        };
-      } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
-        if (message === 'guest_generation_cap') {
-          setChatGuestCap(true);
-          return { ok: false, reason: 'guest_cap' };
-        }
-        return { ok: false, reason: message === 'NO_START' ? 'no_start' : message };
-      }
-    },
-    [
-      accessToken,
-      viewportCenter,
-      userLocation.coord,
-      weather.weather,
-      runThresholdPaceSec,
-      setAiSuggestions,
-      comfortLevel,
-      routeAvoid,
-      isImperial,
-      generation,
-      trafficTolerance,
-    ],
-  );
-
-  // Switch the map/store to a different chat-generated option. The
-  // suggestions array is untouched (no auto-apply refire — that effect only
-  // reacts to a *new* array), so switching back and forth is free.
-  const handleSelectRouteOption = useCallback(
-    (messageId: string, index: number) => {
-      const chosen = generation.selectSuggestion(index);
-      if (!chosen) return;
-      const candidate = chatCandidatesRef.current[index];
-      if (candidate && candidate.snapshot === chosen) {
-        applyCandidateExtras(candidate);
-      }
-      // Switching candidates is a route replacement too.
-      clearCheckpoints();
-      setPendingEditReview(null);
-      chat.updateMessage(messageId, { selectedOptionIndex: index });
-      trackRb2('chat_route_option_selected', { option_index: index });
-    },
-    [generation, applyCandidateExtras, chat],
-  );
-
-  // Keep/Revert decision for the last chat edit. Keep leaves the
-  // checkpoint on the stack so a later "go back" still works; Revert
-  // restores it and narrates the result in the thread.
-  const handleKeepEdit = useCallback(() => {
-    setPendingEditReview((p) => {
-      if (p) trackRb2('chat_edit_kept', { partial: p.partial });
-      return null;
-    });
-  }, []);
-
-  const appendChatLine = chat.append;
-  const handleRevertEdit = useCallback(() => {
-    const restored = revertLastChatEdit();
-    setPendingEditReview((p) => {
-      if (p) trackRb2('chat_edit_reverted', { partial: p.partial });
-      return null;
-    });
-    if (restored) {
-      appendChatLine({
-        role: 'assistant',
-        text: `Reverted — back to ${formatDistance(restored.distance_km, isImperial)}, ${formatElevation(restored.elevation_gain_m, isImperial)} climbing.`,
-      });
-    }
-  }, [appendChatLine, isImperial]);
-
-  // Mobile unread badge: count coach replies landing while the Coach tab
-  // isn't open; opening the tab clears it.
-  const chatSeenCountRef = useRef(chat.messages.length);
-  useEffect(() => {
-    if (!isMobile) return;
-    if (mobileTab === 'chat') {
-      if (chatSeenCountRef.current !== chat.messages.length) {
-        chatSeenCountRef.current = chat.messages.length;
-      }
-      setChatUnread((prev) => {
-        if (prev > 0) trackRb2('chat_unread_badge_opened', { count: prev });
-        return 0;
-      });
-      return;
-    }
-    const unseen = chat.messages
-      .slice(chatSeenCountRef.current)
-      .filter((m) => m.role === 'assistant' && m.id !== 'opening').length;
-    setChatUnread(unseen);
-  }, [chat.messages, mobileTab, isMobile]);
-
-  // The coach's offer chips answer the same question as the limits card, so
-  // once that's settled (fit, kept, or a new generation) the chips go too.
-  // Keep 'sign-in' actions intact — they belong to guest auth prompts, not limitMiss.
-  const chatUpdateMessage = chat.updateMessage;
-  const chatMessages = chat.messages;
-  useEffect(() => {
-    if (generation.limitMiss) return;
-    for (const m of chatMessages) {
-      if (m.actions?.some((a) => a.id === 'comfort-fit' || a.id === 'keep')) {
-        const remaining = m.actions.filter((a) => a.id !== 'comfort-fit' && a.id !== 'keep');
-        chatUpdateMessage(m.id, { actions: remaining.length > 0 ? remaining : undefined });
-      }
-    }
-  }, [generation.limitMiss, chatMessages, chatUpdateMessage]);
-
-  // One-tap replies under a coach bubble (chat/types.ts ChatAction). After a
-  // route that missed the rider's comfort level is shown, the coach asks
-  // whether to fit it: 'comfort-fit' swaps in the non-AI comfort loop at
-  // their level, 'keep' keeps the route as it is, and 'sign-in' opens the
-  // guest signup prompt. `userText` is what the rider typed when they
-  // answered in words ("yes") instead of tapping.
-  const handleChatAction = useCallback(
-    async (messageId: string, action: ChatAction, userText?: string) => {
-      if (action.id === 'sign-in') {
-        trackRb2('chat_auth_cta_clicked', {});
-        setCoachSignupOpen(true);
-        return;
-      }
-      chat.updateMessage(messageId, { actions: undefined });
-      trackRb2('chat_limits_action', { action: action.id, typed: !!userText });
-      if (action.id === 'keep') {
-        generation.dismissLimitMiss();
-        if (userText) chat.append({ role: 'user', text: userText });
-        return;
-      }
-      const asked = userText ?? action.label;
-      chat.append({ role: 'user', text: asked });
-      chat.setProcessing(true);
-      setChatPhase('generating');
-      try {
-        const outcome = await generation.tryComfortLoop();
-        chatCandidatesRef.current = [];
-        clearCheckpoints();
-        setPendingEditReview(null);
-        const reply = outcome.ok
-          ? `Here's a loop that fits — ${formatDistance(outcome.snapshot.stats.distance_km, isImperial)}, ${formatElevation(outcome.snapshot.stats.elevation_gain_m, isImperial)} climbing. Want me to tweak it?`
-          : ROUTE_LIMITS_COPY.comfortLoopNone;
-        chat.append({ role: 'assistant', text: reply });
-        await chat.persistTurn(asked, reply);
-      } finally {
-        chat.setProcessing(false);
-        setChatPhase(null);
-      }
-    },
-    [chat, generation, isImperial],
-  );
-
-  const handleChatSubmit = useCallback(
-    (text: string) => {
-      // A typed "yes" to the coach's offer is the same as tapping it.
-      const last = [...chat.messages].reverse().find((m) => m.role === 'assistant');
-      const offer = last?.actions?.[0];
-      if (offer && last && isAffirmativeReply(text)) {
-        void handleChatAction(last.id, offer, text.trim());
-        return;
-      }
-      // Any new turn resolves the pending Keep/Revert as an implicit
-      // Keep — the checkpoint is already on the stack, so "revert"
-      // still walks back one step at a time.
-      setPendingEditReview(null);
-      // Derive the endpoint's conversation-history shape from the live
-      // message list, dropping the synthetic opener and windowing to the
-      // server's RECENT_WINDOW so long threads don't inflate the payload.
-      const conversationHistory = chat.messages
-        .filter((m) => m.id !== 'opening')
-        .map((m) => ({ role: m.role, content: m.text }))
-        .slice(-CHAT_HISTORY_WINDOW);
-      void submitChatMessage({
-        input: text,
-        hasRoute: hasRouteForChat,
-        routeId: routeIdFromUrl ?? null,
-        conversationHistory,
-        isImperial,
-        planAware,
-        append: chat.append,
-        setProcessing: chat.setProcessing,
-        markRefused: chat.markRefused,
-        onPhase: setChatPhase,
-        onEditOutcome: ({ previous, next, partial }) => {
-          setPendingEditReview({
-            previous,
-            next,
-            partial,
-          });
-        },
-        formPanelControl: formControl.current,
-        persistTurn: chat.persistTurn,
-        onGenerateFromPrompt: handleGenerateFromPrompt,
-        sport,
-        comfortSnapshot: comfortSnapshotRef.current,
-      });
-    },
-    [
-      sport,
-      handleChatAction,
-      hasRouteForChat,
-      routeIdFromUrl,
-      isImperial,
-      planAware,
-      chat.messages,
-      chat.append,
-      chat.setProcessing,
-      chat.markRefused,
-      chat.persistTurn,
-      handleGenerateFromPrompt,
-    ],
-  );
-
   // Load a saved route when a routeId is in the URL. Runs once per id.
   const loadedRouteIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -1462,8 +567,6 @@ export default function RouteBuilder2() {
     void persistence.loadRoute(routeIdFromUrl).then((ok) => {
       if (ok) {
         savedGeometryRef.current = useRouteBuilderStore.getState().routeGeometry;
-        // The loaded route replaces the chat's restore history — "go back"
-        // must never resurrect a previous route's geometry.
         clearCheckpoints();
         setPendingEditReview(null);
       }
@@ -1471,8 +574,7 @@ export default function RouteBuilder2() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeIdFromUrl]);
 
-  // Cross-device crash safety: when the builder opens empty (no /ride/:id and
-  // nothing restored from localStorage), pull the autosaved server draft.
+  // Cross-device crash safety: pull autosaved server draft when builder opens empty.
   useEffect(() => {
     if (routeIdFromUrl) return;
     void draftAutosave.restoreIfEmpty().then((restored) => {
@@ -1492,23 +594,6 @@ export default function RouteBuilder2() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleSaved = useCallback(
-    (id: string) => {
-      savedGeometryRef.current = useRouteBuilderStore.getState().routeGeometry;
-      // The manual save supersedes any autosaved draft.
-      draftAutosave.discardDraft();
-      // A new/updated route should appear in Discover next time it opens.
-      discoverLoadedRef.current = false;
-      // A saved route completes the calendar-arrival flow — retire the pill.
-      setArrivalStatus('done');
-      clearArrivalSession();
-      if (routeIdFromUrl !== id) {
-        navigate(`/ride/${id}`, { replace: true });
-      }
-    },
-    [navigate, routeIdFromUrl, draftAutosave],
-  );
-
   const handleLoaded = useCallback(
     (id: string) => {
       savedGeometryRef.current = useRouteBuilderStore.getState().routeGeometry;
@@ -1519,86 +604,59 @@ export default function RouteBuilder2() {
     [navigate, routeIdFromUrl],
   );
 
-  // --- Route discovery: the rider's saved routes ranked by today's target ---
-  const nextPlanned = upcomingPlanned.workouts[0] ?? null;
-  // The workout the rider arrived with wins over the generic "next planned"
-  // lookup (which drops planned rows that don't resolve in the library).
-  // Duration → distance at easy pace for the sport (26 km/h for a ride).
-  const discoverPaceKmh = isRun
-    ? runFlatSpeedKmh({ profile: routeProfile, thresholdPaceSec: runThresholdPaceSec })
-    : undefined;
-  const arrivalTargetKm = arrivalCtx
-    ? arrivalCtx.distanceKm ??
-      targetDistanceKm({ targetDurationMinutes: arrivalCtx.durationMinutes }, discoverPaceKmh)
-    : null;
-  const discoverTargetKm = arrivalTargetKm ?? targetDistanceKm(nextPlanned, discoverPaceKmh);
-  const discoverTargetLabel = arrivalCtx
-    ? `${arrivalCtx.workoutName ?? 'Planned ride'}${arrivalTargetKm ? ` · ~${arrivalTargetKm} km` : ''}`
-    : nextPlanned
-      ? `${nextPlanned.name}${discoverTargetKm ? ` · ~${discoverTargetKm} km` : ''}`
-      : null;
+  // Route discovery, public routes, and collections (Batch B)
+  const discoverOpen = railOpenId === 'discover' || mobileTab === 'discover';
+  const closeDiscoverPanels = useCallback(() => {
+    setRailOpenId(null);
+    setMobileTab(null);
+  }, []);
+  const {
+    discoverRoutes,
+    discoverLoading,
+    discoverTab,
+    setDiscoverTab,
+    discoverPreview,
+    setDiscoverPreview,
+    discoverSignupOpen,
+    setDiscoverSignupOpen,
+    collectSavedRoute,
+    setCollectSavedRoute,
+    discoverCenter,
+    discoverTargetKm,
+    discoverTargetLabel,
+    discovery,
+    collections,
+    handlePickDiscover,
+    handleOpenPublic,
+    invalidateSavedList,
+  } = useDiscoverRoutes({
+    userId: user?.id ?? null,
+    discoverOpen,
+    waypoints,
+    viewportCenter,
+    sport,
+    isRun,
+    routeProfile,
+    runThresholdPaceSec,
+    comfortLevel,
+    arrivalCtx,
+    nextPlanned: upcomingPlanned.workouts[0] ?? null,
+    persistence,
+    onLoaded: handleLoaded,
+    onClosePanels: closeDiscoverPanels,
+  });
 
-  const loadDiscover = useCallback(async () => {
-    setDiscoverLoading(true);
-    const rows = await persistence.listSavedRoutes();
-    setDiscoverRoutes(rows);
-    setDiscoverLoading(false);
-    discoverLoadedRef.current = true;
-  }, [persistence]);
-
-  // Lazily fetch the discover list the first time its surface opens, and
-  // refresh after a save so a newly-saved route appears.
-  useEffect(() => {
-    const open = railOpenId === 'discover' || mobileTab === 'discover';
-    // Guests have no saved routes; asking set an "authenticated" error.
-    if (open && user && !discoverLoadedRef.current) void loadDiscover();
-  }, [railOpenId, mobileTab, loadDiscover, user]);
-
-  const handlePickDiscover = useCallback(
-    async (id: string) => {
-      const ok = await persistence.loadRoute(id);
-      if (ok) {
-        handleLoaded(id);
-        setRailOpenId(null);
-        setMobileTab(null);
+  const handleSaved = useCallback(
+    (id: string) => {
+      savedGeometryRef.current = useRouteBuilderStore.getState().routeGeometry;
+      draftAutosave.discardDraft();
+      invalidateSavedList();
+      endArrival();
+      if (routeIdFromUrl !== id) {
+        navigate(`/ride/${id}`, { replace: true });
       }
     },
-    [persistence, handleLoaded],
-  );
-
-  // Public discovery (Phase 3 item 6): routes other riders shared, near the
-  // route's start or the map, ranked by comfort at the rider's level and fit.
-  const discoverOpen = railOpenId === 'discover' || mobileTab === 'discover';
-  const [discoverTab, setDiscoverTab] = useState<DiscoverTab>('near');
-  const [discoverPreview, setDiscoverPreview] = useState<string | null>(null);
-  const [discoverSignupOpen, setDiscoverSignupOpen] = useState(false);
-  // "Add to collection" from the route's own actions panel.
-  const [collectSavedRoute, setCollectSavedRoute] = useState<{ id: string; name: string } | null>(null);
-  const firstWaypoint = (waypoints as Array<{ position?: Coordinate }> | null)?.[0]?.position ?? null;
-  const discoverCenter = (firstWaypoint ?? viewportCenter ?? null) as [number, number] | null;
-  const discovery = useDiscovery({
-    enabled: discoverOpen && discoverTab === 'near',
-    center: discoverCenter,
-    sport,
-    comfortLevel,
-    defaultTargetKm: discoverTargetKm,
-  });
-  const collections = useCollections({
-    enabled: discoverOpen && discoverTab === 'collections',
-    center: discoverCenter,
-    signedIn: !!user,
-    comfortLevel,
-  });
-  useEffect(() => {
-    if (!discoverOpen) setDiscoverPreview(null);
-  }, [discoverOpen]);
-  const handleOpenPublic = useCallback(
-    async (id: string) => {
-      trackRb2('discover_open', { tab: discoverTab });
-      setDiscoverPreview(null);
-      await handlePickDiscover(id);
-    },
-    [discoverTab, handlePickDiscover],
+    [navigate, routeIdFromUrl, draftAutosave, invalidateSavedList, endArrival],
   );
 
   const discoverPanel = (
@@ -1632,101 +690,18 @@ export default function RouteBuilder2() {
     />
   );
 
-  // --- Calendar-arrival card: how do you want to ride today's workout? ---
-  // A choice minimizes the card to a pill (the rider may change their mind);
-  // only saving a route or the explicit X ends the flow and clears storage.
-  const minimizeArrival = useCallback(() => {
-    setArrivalStatus('minimized');
-    if (arrivalCtx) saveArrivalSession(arrivalCtx, 'minimized', { startLocation: arrivalStartLocation });
-  }, [arrivalCtx, arrivalStartLocation]);
-
-  const reopenArrival = useCallback(() => {
-    setArrivalStatus('open');
-    if (arrivalCtx) saveArrivalSession(arrivalCtx, 'open', { startLocation: arrivalStartLocation });
-    trackRb2('workout_arrival_reopened', {});
-  }, [arrivalCtx, arrivalStartLocation]);
-
-  const endArrival = useCallback(() => {
-    setArrivalStatus('done');
-    clearArrivalSession();
-  }, []);
-
-  const [pastRides, setPastRides] = useState<PastRideOption[]>([]);
-  const [pastRidesLoading, setPastRidesLoading] = useState(false);
-  const pastRidesLoadedRef = useRef(false);
-
-  const loadPastRides = useCallback(async () => {
-    if (!user?.id || pastRidesLoadedRef.current) return;
-    pastRidesLoadedRef.current = true;
-    setPastRidesLoading(true);
-    const { data, error } = await supabase
-      .from('activities')
-      .select('id, name, start_date, distance, moving_time, type, sport_type')
-      .eq('user_id', user.id)
-      .not('map_summary_polyline', 'is', null)
-      .order('start_date', { ascending: false })
-      .limit(50);
-    if (error) console.error('[rb2] past rides load failed', error);
-    const sameSport = isRun ? isRunningActivity : isCyclingActivity;
-    const rides = (data ?? [])
-      // Same sport only: a ride is never repeated as a run, or a run as a ride.
-      .filter((a) => sameSport(a as { type?: string | null; sport_type?: string | null }))
-      .map((a) => ({
-        id: a.id as string,
-        name: (a.name as string | null) ?? null,
-        startDate: (a.start_date as string | null) ?? null,
-        // activities.distance is meters, moving_time is seconds (legacy
-        // unsuffixed Strava-shaped columns).
-        distanceKm: a.distance ? (a.distance as number) / 1000 : null,
-        movingTimeMinutes: a.moving_time ? (a.moving_time as number) / 60 : null,
-      }));
-    // Narrow to rides similar in time/distance to the workout target.
-    setPastRides(
-      rankPastRidesByFit(rides, {
-        durationMinutes: seedOverride.durationMinutes ?? attachedWorkout?.duration ?? null,
-        distanceKm: typeof seedOverride.distanceKm === 'number' ? seedOverride.distanceKm : null,
-      }),
-    );
-    setPastRidesLoading(false);
-  }, [user?.id, seedOverride, attachedWorkout, isRun]);
-  // A sport switch makes the loaded list the wrong sport: load again on next open.
-  useEffect(() => {
-    pastRidesLoadedRef.current = false;
-    setPastRides([]);
-  }, [isRun]);
-
   const handleArrivalNew = useCallback(
-    (startLocation: string) => {
-      trackRb2('workout_arrival_choice', {
-        choice: 'new',
-        has_start_preference: !!startLocation,
-      });
-      if (routeIdFromUrl && arrivalCtx) {
-        // Editing a saved route — generating here and quick-saving would
-        // overwrite it. Hop back to /ride/new; the session carries the
-        // choice across the remount (pendingNew expands the seeded form).
-        saveArrivalSession(arrivalCtx, 'minimized', { startLocation, pendingNew: true });
-        navigate('/ride/new');
-        return;
-      }
-      setArrivalStartLocation(startLocation);
-      setSeedNonce((n) => n + 1);
-      setArrivalChoseNew(true);
-      setArrivalStatus('minimized');
-      if (arrivalCtx) saveArrivalSession(arrivalCtx, 'minimized', { startLocation });
-      formControl.current.expand();
-    },
-    [routeIdFromUrl, arrivalCtx, navigate],
+    (startLocation: string) => triggerArrivalNew(startLocation, () => formControl.current.expand()),
+    [triggerArrivalNew],
   );
 
   const handleArrivalSaved = useCallback(() => {
     minimizeArrival();
-    // "Use a saved route" means the rider's own routes, ranked by today's target.
     setDiscoverTab('mine');
     if (isMobileRef.current) setMobileTab('discover');
     else setRailOpenId('discover');
     trackRb2('workout_arrival_choice', { choice: 'saved' });
-  }, [minimizeArrival]);
+  }, [minimizeArrival, setDiscoverTab]);
 
   const handleArrivalPastPick = useCallback(
     (activityId: string) => {
@@ -1737,23 +712,6 @@ export default function RouteBuilder2() {
     },
     [loadRouteFromActivity, minimizeArrival],
   );
-
-  const handleArrivalDismiss = useCallback(() => {
-    endArrival();
-    trackRb2('workout_arrival_choice', { choice: 'dismissed' });
-  }, [endArrival]);
-
-  // Target line under the card title, e.g. "75 min · ~25 mi".
-  const arrivalDetailLabel = useMemo(() => {
-    const parts: string[] = [];
-    const minutes = seedOverride.durationMinutes ?? attachedWorkout?.duration;
-    if (minutes) parts.push(`${minutes} min`);
-    const km = typeof seedOverride.distanceKm === 'number' ? seedOverride.distanceKm : null;
-    if (km) {
-      parts.push(isImperial ? `~${Math.round(km * 0.621371)} mi` : `~${Math.round(km)} km`);
-    }
-    return parts.length ? parts.join(' · ') : null;
-  }, [seedOverride, attachedWorkout, isImperial]);
 
   const arrivalCardNode = showArrivalCard ? (
     <WorkoutArrivalCard
@@ -1772,7 +730,6 @@ export default function RouteBuilder2() {
     />
   ) : null;
 
-  // Minimized arrival: a reopenable pill so a choice isn't a one-way door.
   const arrivalPillNode =
     !showArrivalCard && arrivalStatus === 'minimized' && arrivalCtx ? (
       <WorkoutArrivalPill
@@ -1798,75 +755,11 @@ export default function RouteBuilder2() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Undo/redo keyboard shortcuts (⌘/Ctrl+Z, ⌘/Ctrl+Shift+Z or Ctrl+Y).
-  // Ignored while typing in an input/textarea so chat and form fields keep
-  // their native undo.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey)) return;
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return;
-      const key = e.key.toLowerCase();
-      if (key === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) history.redo();
-        else history.undo();
-      } else if (key === 'y') {
-        e.preventDefault();
-        history.redo();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [history]);
-
-  // Cue backfill: providers other than Stadia (BRouter gravel, GraphHopper,
-  // GPX imports, loaded routes) return no turn data, so when a settled route
-  // has no cues, map-match its geometry through Valhalla's trace endpoint.
-  // One attempt per geometry — failures stay silent (cues are an extra).
-  const cueBackfillAttemptedRef = useRef<unknown>(null);
-  useEffect(() => {
-    const coords = (routeGeometry as { coordinates?: [number, number][] } | null)?.coordinates;
-    if (routeCues || !coords || coords.length < 10) return;
-    // Freehand lines are deliberately off-road; matching them to roads would
-    // invent turns the rider isn't taking. Keyed on how THIS route was built
-    // (stats.routingSource), not the edit-mode snap toggle — the toggle is
-    // persisted and says nothing about a generated/loaded route.
-    if ((routeStats as { routingSource?: string } | null)?.routingSource === 'freehand') return;
-    if (cueBackfillAttemptedRef.current === routeGeometry) return;
-    const timer = setTimeout(() => {
-      cueBackfillAttemptedRef.current = routeGeometry;
-      console.log('🧭 Cue backfill: map-matching route for turn cues…');
-      void import('../utils/stadiaMapsRouter').then(({ getStadiaCuesForGeometry }) =>
-        (getStadiaCuesForGeometry(coords, {
-          // A run's turns come from footpaths, not bike lanes.
-          costing: isRunProfile(useRouteBuilderStore.getState().routeProfile) ? 'pedestrian' : 'bicycle',
-        }) as Promise<unknown[] | null>).then((cues) => {
-          if (!cues) {
-            trackRb2('cues_backfill_failed', { point_count: coords.length });
-            return;
-          }
-          // Only apply if the geometry hasn't moved on while we fetched.
-          if (useRouteBuilderStore.getState().routeGeometry === routeGeometry) {
-            useRouteBuilderStore.getState().setRouteCues(cues);
-            trackRb2('cues_backfilled', { cue_count: cues.length });
-          }
-        }),
-      );
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, [routeGeometry, routeCues, routeStats]);
-
   const handleVisibilityToggle = (key: keyof LayerVisibilityState, next: boolean) => {
     setVisibility((prev) => ({ ...prev, [key]: next }));
-    // The stat and the toolbar chip promise a visible change; Surface
-    // wins the line-colouring chain, so turning stress on turns it off.
     if (key === 'stress' && next) {
       setVisibility((prev) => ({ ...prev, stress: true, surface: false }));
     }
-    // The wind overlay needs weather data — fetch it lazily on first enable,
-    // the same data the Weather panel uses (shared hook, so it's cached).
     if (key === 'wind' && next && weather.status === 'idle') {
       void weather.refresh();
     }
@@ -1882,30 +775,14 @@ export default function RouteBuilder2() {
     void analysis.togglePOILayer(layer);
   };
 
-  // Attach a workout from the in-builder picker: light up the overlay, seed the
-  // generate form (via remount key + formSeed), expand it, and close the flyout.
   const handleSelectWorkout = (
     workout: WorkoutDefinition,
     planned?: { targetDurationMinutes: number | null; targetDistanceKm: number | null },
   ) => {
-    setPickedWorkoutId(workout.id);
-    setPickedWorkoutDef(workout);
-    setWorkoutDetached(false);
-    setSeedOverride({
-      durationMinutes: planned?.targetDurationMinutes ?? undefined,
-      distanceKm: planned?.targetDistanceKm ?? undefined,
-    });
+    selectWorkout(workout, planned);
     setVisibility((prev) => ({ ...prev, intervals: true }));
     setGenerateExpanded(true);
     setRailOpenId(null);
-    trackRb2('workout_attached', { workout_id: workout.id, source: planned ? 'planned' : 'library' });
-  };
-
-  const handleClearWorkout = () => {
-    setPickedWorkoutId(null);
-    setPickedWorkoutDef(null);
-    setSeedOverride({});
-    setWorkoutDetached(true);
   };
 
   const hasRoute = !!routeGeometry?.coordinates && routeGeometry.coordinates.length > 0;
@@ -1922,13 +799,10 @@ export default function RouteBuilder2() {
   const error =
     errorRaw && errorRaw !== errorDismissed ? friendlyRouteError(errorRaw) : null;
   const dismissError = () => setErrorDismissed(errorRaw);
-  // Reset dismissal once the error clears so the next failure — even an
-  // identical one — shows again instead of being silently swallowed.
   useEffect(() => {
     if (!errorRaw) setErrorDismissed(null);
   }, [errorRaw]);
 
-  // Reasonable narrowed geometry typing for layer props
   const geometryForLayers = useMemo(() => {
     if (!routeGeometry || !Array.isArray(routeGeometry.coordinates)) return null;
     return {
@@ -1937,44 +811,6 @@ export default function RouteBuilder2() {
     };
   }, [routeGeometry]);
 
-  // Traffic stress is measured for every route (debounced, cached) so the
-  // QUIET ROADS stat, the TRAFFIC chip, the legend and the overlay all read
-  // one result — no layer panel needed to see the number.
-  // Not measured for a run: cycling traffic stress says nothing about a footway.
-  const stress = useRouteStress(isRun ? null : geometryForLayers);
-  const stressResult = stress.result;
-  // Surface rides the same corridor fetch (shared cache), so the Surface
-  // overlay, its summary bar, the stats card and the ETA read one result.
-  // Rider road corrections near the route (Phase 3): own reports and the
-  // 3-rider consensus feed the surface layer, comfort check and inspector.
-  const roadCorrections = useRoadCorrections(geometryForLayers, user?.id ?? null);
-  const correctionHooks = roadCorrections.hooks;
-  correctionHooksRef.current = correctionHooks;
-  const surface = useRouteSurface(
-    geometryForLayers,
-    null,
-    correctionHooks ? { surfaceForWay: correctionHooks.surfaceForWay, key: roadCorrections.key } : null,
-  );
-  const surfaceSegments = surface.result?.segments ?? null;
-  // Comfort check: the route against the rider's Comfort 1–5, from the same
-  // cached corridor ways. Not for runs (a cycling comfort scale).
-  const comfort = useRouteComfort(
-    isRun ? null : geometryForLayers,
-    comfortLevel,
-    null,
-    correctionHooks ? { extrasForWay: correctionHooks.extrasForWay, key: roadCorrections.key } : null,
-  );
-  comfortSnapshotRef.current = useMemo(
-    () =>
-      isRun
-        ? null
-        : buildComfortSnapshot(
-            comfort.validation,
-            geometryForLayers?.coordinates,
-            routeCues as RouteCueType[] | null,
-          ),
-    [isRun, comfort.validation, geometryForLayers, routeCues],
-  );
   const openCoachForPrompt = useCallback(
     (prompt: string) => {
       if (isMobile) setMobileTab('chat');
@@ -1983,125 +819,46 @@ export default function RouteBuilder2() {
     },
     [isMobile, handleChatSubmit],
   );
-  const handleAskCoachFixComfort = useCallback(() => {
-    trackRb2('comfort_coach_route_around', { source: 'comfort_strip', level: comfortLevel });
-    openCoachForPrompt(
-      `Re-route to keep this within Comfort ${comfortLevel} and route around the flagged stretches.`,
-    );
-  }, [comfortLevel, openCoachForPrompt]);
-  const handleAskCoachAvoidRoad = useCallback(
-    (roadName: string, start_m: number) => {
-      trackRb2('comfort_coach_route_around', { source: 'road_inspector', level: comfortLevel });
-      const marker = formatDistance(start_m / 1000, isImperial);
-      openCoachForPrompt(
-        `Route around the flagged stretch on ${roadName} near ${marker} to stay within Comfort ${comfortLevel}.`,
-      );
-    },
-    [comfortLevel, isImperial, openCoachForPrompt],
-  );
-  // Fit the map to a slice of the route (meters from the start).
-  const fitRouteSlice = useCallback(
-    (start_m: number, end_m: number) => {
-      const coords = geometryForLayers?.coordinates;
-      if (!coords) return;
-      const part = sliceLineByDistance(coords, start_m, end_m);
-      if (part.length >= 2) map.fitBounds(part);
-    },
-    [geometryForLayers, map],
-  );
-  // "Why this road" — click the route line, the elevation chart, or a
-  // comfort-strip stretch to see what we know about that road.
-  const roadInspector = useRoadInspector(geometryForLayers, comfortLevel, {
-    extrasForWay: correctionHooks?.extrasForWay,
-    surfaceForWay: correctionHooks?.surfaceForWay,
-    optionsKey: roadCorrections.key,
-    cues: routeCues as RouteCueType[] | null,
-  });
-  const [correctSignupOpen, setCorrectSignupOpen] = useState(false);
-  const reportCorrection = roadCorrections.report;
-  const withdrawCorrection = roadCorrections.withdraw;
-  const handleReportCorrection = useCallback(
-    async (kind: CorrectionKind, value: CorrectionValue) => {
-      const sel = roadInspector.selection;
-      const way = sel?.osm.way;
-      if (!sel || !way || way.id <= 0) throw new Error('Unknown road');
-      const result = await reportCorrection({
-        osmWayId: way.id,
-        kind,
-        value,
-        geometry: correctionLine(sel.line),
-        routeId: routeIdFromUrl ?? null,
-      });
-      trackRb2('road_corrected', { kind, value, agreeing: result.agreeing });
-      return result;
-    },
-    [roadInspector.selection, reportCorrection, routeIdFromUrl],
-  );
-  const handleWithdrawCorrection = useCallback(
-    async (kind: CorrectionKind) => {
-      const way = roadInspector.selection?.osm.way;
-      if (!way || way.id <= 0) return;
-      await withdrawCorrection(way.id, kind);
-      trackRb2('road_correction_withdrawn', { kind });
-    },
-    [roadInspector.selection, withdrawCorrection],
-  );
-  const inspectedStretch = roadInspector.selection?.stretch ?? null;
-  useEffect(() => {
-    if (!inspectedStretch) return;
-    trackRb2('road_inspected', {
-      source: roadInspector.selection?.source,
-      tone: inspectedStretch.tone,
-      confidence: inspectedStretch.comfort?.confidence ?? 'unmatched',
-      road_parts: roadInspector.selection?.road?.parts.length ?? 0,
-    });
-    // one event per opened stretch
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inspectedStretch]);
-  const inspectAtPoint = roadInspector.inspectAtPoint;
-  const inspectAtDistance = roadInspector.inspectAtDistance;
-  // The map only reports clicks that hit the route line's 22 px hit area, so
-  // a zoomed-out click can be hundreds of metres from the line itself. Allow
-  // about 16 px of slack at the current zoom.
-  const viewportZoom = (viewport as { zoom?: number } | null)?.zoom ?? 13;
-  const viewportLat = viewportCenter?.[1] ?? 40;
-  const handleInspectLine = useCallback(
-    (coord: Coordinate) => {
-      const metresPerPx = (156543.03 * Math.cos((viewportLat * Math.PI) / 180)) / Math.pow(2, viewportZoom);
-      inspectAtPoint(coord, 'map', 16 * metresPerPx);
-    },
-    [inspectAtPoint, viewportZoom, viewportLat],
-  );
-  const handleInspectKm = useCallback((km: number) => inspectAtDistance(km * 1000, 'chart'), [inspectAtDistance]);
-  const inspectFrom = useCallback(
-    (distance_m: number, source: InspectSource) => inspectAtDistance(distance_m, source),
-    [inspectAtDistance],
-  );
 
-  const handleComfortStretch = useCallback(
-    (start_m: number, end_m: number) => {
-      fitRouteSlice(start_m, end_m);
-      // Open the inspector on the stretch's first road (just past the start,
-      // so a stretch boundary doesn't land on the road before it).
-      inspectFrom(start_m + Math.min(5, (end_m - start_m) / 2), 'strip');
-      trackRb2('comfort_stretch_shown', { start_m: Math.round(start_m), length_m: Math.round(end_m - start_m) });
-    },
-    [fitRouteSlice, inspectFrom],
-  );
-  const handleSelectRange = useCallback(
-    (start_km: number, end_km: number) => {
-      fitRouteSlice(start_km * 1000, end_km * 1000);
-      trackRb2('elevation_section_shown', { length_km: Math.round((end_km - start_km) * 10) / 10 });
-    },
-    [fitRouteSlice],
-  );
-  const handleSelectClimb = useCallback(
-    (start_km: number, end_km: number) => {
-      fitRouteSlice(start_km * 1000, end_km * 1000);
-      trackRb2('climb_selected', { start_km, length_km: Math.round((end_km - start_km) * 10) / 10 });
-    },
-    [fitRouteSlice],
-  );
+  // Traffic stress, surface, comfort 1–5, road corrections & inspector (Batch C)
+  const {
+    stress,
+    stressResult,
+    roadCorrections,
+    correctionHooks,
+    surface,
+    surfaceSegments,
+    comfort,
+    roadInspector,
+    correctSignupOpen,
+    setCorrectSignupOpen,
+    handleReportCorrection,
+    handleWithdrawCorrection,
+    inspectedStretch,
+    handleInspectLine,
+    handleInspectKm,
+    handleComfortStretch,
+    handleSelectRange,
+    handleSelectClimb,
+    fitRouteSlice,
+    handleAskCoachFixComfort,
+    handleAskCoachAvoidRoad,
+  } = useRoadInspectionAndComfort({
+    geometryForLayers,
+    userId: user?.id ?? null,
+    routeIdFromUrl,
+    isRun,
+    isMobile: !!isMobile,
+    isImperial,
+    comfortLevel,
+    routeCues: routeCues as RouteCueType[] | null,
+    viewportZoom: (viewport as { zoom?: number } | null)?.zoom ?? 13,
+    viewportLat: viewportCenter?.[1] ?? 40,
+    fitBounds: map.fitBounds,
+    onOpenCoachPrompt: openCoachForPrompt,
+    correctionHooksRef,
+    comfortSnapshotRef,
+  });
 
   // Scale the attached workout's structure onto the current route (km-keyed
   // cues), reused by the elevation bands and the map intervals line.
@@ -2775,207 +1532,50 @@ export default function RouteBuilder2() {
   if (!isMobile) {
     // Six labelled groups (desktop audit Phase 3). Panels keep their own ids,
     // so the page still opens 'discover' or 'routes' directly.
-    const railItems: RailItem[] = [
-      {
-        id: 'layers',
-        label: 'Layers',
-        icon: <StackIcon size={20} weight="duotone" />,
-        badge:
-          (visibility.surface ? 1 : 0) +
-          (visibility.stress ? 1 : 0) +
-          (visibility.gradient ? 1 : 0) +
-          (visibility.wind ? 1 : 0) +
-          (visibility.bikeInfra ? 1 : 0) +
-          (visibility.familiar ? 1 : 0) +
-          (visibility.poi ? 1 : 0),
-        panel: (
-          <>
-            <LayerToggles
-              visibility={visibility}
-              onToggle={handleVisibilityToggle}
-              onPoiLayerToggle={handlePoiLayerToggle}
-              activePoiLayers={analysis.activeLayers}
-              isMobile
-              defaultExpanded
-              hasRideHistory={hasRideHistory}
-              isGuest={!user}
-              hasWorkout={hasWorkout}
-              sport={sport}
-            />
-            {visibility.gradient && hasRoute && (
-              <Box style={{ marginTop: 10 }}>
-                <GradientLegend isMobile />
-              </Box>
-            )}
-            {visibility.stress && hasRoute && (
-              <Box style={{ marginTop: 10 }}>
-                <TrafficStressLegend
-                  comfortValidation={isRun ? undefined : comfort.validation}
-                  summary={stressResult?.summary ?? null}
-                  isImperial={isImperial}
-                  isMobile
-                />
-              </Box>
-            )}
-            {visibility.surface && hasRoute && (
-              <Box style={{ marginTop: 10 }}>
-                <SurfaceSummaryBar result={surface.result} status={surface.status} isMobile />
-              </Box>
-            )}
-            {visibility.wind && hasRoute && (
-              <Box style={{ marginTop: 10 }}>
-                <WindLegend weather={weather} isMobile />
-              </Box>
-            )}
-            {visibility.bikeInfra && (
-              <Box style={{ marginTop: 10 }}>
-                <BikeInfrastructureLegend visible />
-              </Box>
-            )}
-            {/* Units moved here from the edit bar's ⋯ menu (2026-12). */}
-            <Box style={{ marginTop: 14, paddingTop: 10, borderTop: `1px solid ${RB2.border}` }}>
-              <UnitsToggle
-                imperial={isImperial}
-                onChange={(imperial) => void updateUnitsPreference(imperial ? 'imperial' : 'metric')}
-              />
-            </Box>
-          </>
-        ),
-      },
-      {
-        id: 'plan',
-        label: 'Plan',
-        icon: <MapTrifold size={20} weight="duotone" />,
-        badge: hasWorkout ? 1 : 0,
-        children: [
-          {
-            id: 'search',
-            label: 'Search',
-            icon: <MagnifyingGlass size={20} weight="duotone" />,
-            panel: <LocationSearch onFlyTo={map.flyTo} proximity={viewportCenter} />,
-          },
-          {
-            id: 'discover',
-            label: 'Discover',
-            icon: <Compass size={20} weight="duotone" />,
-            panel: discoverPanel,
-          },
-          {
-            id: 'workout',
-            label: 'Workout',
-            icon: <Barbell size={20} weight="duotone" />,
-            badge: hasWorkout ? 1 : 0,
-            panel: (
-              <WorkoutPickerPanel
-                plannedWorkouts={upcomingPlanned.workouts}
-                selectedWorkoutId={pickedWorkoutId}
-                onSelect={handleSelectWorkout}
-                onClear={handleClearWorkout}
-              />
-            ),
-          },
-        ],
-      },
-      {
-        id: 'route',
-        label: 'Route',
-        icon: <Path size={20} weight="duotone" />,
-        children: [
-          {
-            id: 'waypoints',
-            label: 'Waypoints',
-            icon: <MapPin size={20} weight="duotone" />,
-            disabled: !hasRoute,
-            badge: waypointsForMap.length,
-            panel: (
-              <WaypointListPanel
-                waypoints={waypointsForMap}
-                onRemove={(idx) => void map.handleRemoveWaypoint(idx)}
-                onReorder={(from, to) => void map.handleReorderWaypoints(from, to)}
-                isMobile
-              />
-            ),
-          },
-          {
-            id: 'cues',
-            label: 'Cues',
-            icon: <Signpost size={20} weight="duotone" />,
-            disabled: !hasRoute,
-            panel: <CuesPanel cues={routeCues as RouteCueType[] | null} isImperial={isImperial} />,
-          },
-          {
-            id: 'days',
-            label: 'Days',
-            icon: <CalendarDots size={20} weight="duotone" />,
-            badge: stageDays.length > 1 ? stageDays.length : undefined,
-            panel: stageNode,
-          },
-        ],
-      },
-      {
-        id: 'rideday',
-        label: isRun ? 'Run day' : 'Ride day',
-        icon: <CloudSun size={20} weight="duotone" />,
-        children: [
-          {
-            id: 'weather',
-            label: 'Weather',
-            icon: <CloudSun size={20} weight="duotone" />,
-            disabled: !hasRoute,
-            panel: <WeatherPanel weather={weather} isImperial={isImperial} windPlanner={isRun ? null : windPlanner} />,
-          },
-          {
-            id: 'fuel',
-            label: 'Fuel',
-            icon: <ForkKnife size={20} weight="duotone" />,
-            disabled: !hasRoute,
-            panel: (
-              <>
-                <FuelPanel
-                  durationMinutes={(routeStats?.duration_s ?? 0) / 60}
-                  elevationGainMeters={routeStats?.elevation_gain_m ?? 0}
-                  weather={weather.weather}
-                  isImperial={isImperial}
-                />
-                <Box style={{ marginTop: 12 }}>
-                  <RaceDetailsCard />
-                </Box>
-                {raceDayGuideNode && <Box style={{ marginTop: 12 }}>{raceDayGuideNode}</Box>}
-              </>
-            ),
-          },
-        ],
-      },
-      {
-        id: 'roadprefs',
-        label: 'Road prefs',
-        icon: <SlidersHorizontal size={20} weight="duotone" />,
-        panel: roadPrefsNode,
-      },
-      {
-        // Always enabled: Load and Import GPX are entry points that work with
-        // no current route (Save/Export disable themselves inside the panel).
-        id: 'routes',
-        label: 'Routes',
-        icon: <FolderOpen size={20} weight="duotone" />,
-        panel: (
-          <RouteActionsPanel
-            persistence={persistence}
-            defaultName={routeName}
-            defaultDescription={routeDescription}
-            hasRoute={hasRoute}
-            onSaved={handleSaved}
-            onLoaded={handleLoaded}
-            onImported={(coords) => map.fitBounds(coords)}
-            openSaveSignal={openSaveSignal}
-            onSaveSignalConsumed={() => setOpenSaveSignal(0)}
-            isMobile
-            comfortPasses={!!comfort.validation?.passes}
-            onAddToCollection={setCollectSavedRoute}
-          />
-        ),
-      },
-    ];
+    const railItems = buildDesktopRailItems({
+      visibility,
+      onVisibilityToggle: handleVisibilityToggle,
+      onPoiLayerToggle: handlePoiLayerToggle,
+      activePoiLayers: analysis.activeLayers,
+      hasRideHistory,
+      isGuest: !user,
+      hasWorkout,
+      sport,
+      isRun,
+      hasRoute,
+      isImperial,
+      onUnitsChange: (imperial) => void updateUnitsPreference(imperial ? 'imperial' : 'metric'),
+      comfort,
+      stressResult,
+      surface,
+      weather,
+      windPlanner,
+      viewportCenter,
+      onFlyTo: map.flyTo,
+      discoverPanel,
+      plannedWorkouts: upcomingPlanned.workouts,
+      pickedWorkoutId,
+      onSelectWorkout: handleSelectWorkout,
+      onClearWorkout: handleClearWorkout,
+      waypointsForMap,
+      onRemoveWaypoint: (idx) => void map.handleRemoveWaypoint(idx),
+      onReorderWaypoints: (from, to) => void map.handleReorderWaypoints(from, to),
+      routeCues: routeCues as RouteCueType[] | null,
+      stageDaysCount: stageDays.length,
+      stageNode,
+      routeStats,
+      raceDayGuideNode,
+      roadPrefsNode,
+      persistence,
+      routeName,
+      routeDescription,
+      onSaved: handleSaved,
+      onLoaded: handleLoaded,
+      onImported: (coords) => map.fitBounds(coords),
+      openSaveSignal,
+      onSaveSignalConsumed: () => setOpenSaveSignal(0),
+      onAddToCollection: setCollectSavedRoute,
+    });
 
     return (
       <AppShell fullWidth>
@@ -2994,7 +1594,7 @@ export default function RouteBuilder2() {
           <RB2DesktopLayout
             left={
               <ControlRail
-                items={isRun ? withoutRailPanels(railItems, RIDE_ONLY_RAIL_IDS) : railItems}
+                items={railItems}
                 openId={railOpenId}
                 onOpenChange={setRailOpenId}
                 floating={narrowDesktop}
@@ -3256,244 +1856,82 @@ export default function RouteBuilder2() {
   // AppShell's mobile nav is fixed over the bottom 64px, and this page used to
   // run underneath it: the whole tool strip was hidden there. The page now
   // ends where the nav begins (header 60px + nav 64px).
-  const activeLayerCount =
-    (visibility.surface ? 1 : 0) +
-    (visibility.stress ? 1 : 0) +
-    (visibility.gradient ? 1 : 0) +
-    (visibility.wind ? 1 : 0) +
-    (visibility.bikeInfra ? 1 : 0) +
-    (visibility.familiar ? 1 : 0) +
-    (visibility.poi ? 1 : 0);
-
-  const cardStyle = {
-    backgroundColor: RB2.cardBg,
-    border: `1px solid ${RB2.border}`,
-    padding: '10px 12px',
-    boxShadow: RB2.shadowCard,
-  };
-
-  // Build and Discover share a tab: a switch in the sheet header moves between
-  // planning a new route and picking an existing one.
-  const buildSwitch = (
-    <SegmentedControl
-      data-testid="rb2-mobile-build-switch"
-      size="xs"
-      radius={0}
-      value={mobileTab === 'discover' ? 'discover' : 'build'}
-      onChange={(v) => setMobileTab(v)}
-      data={[
-        { value: 'build', label: 'New' },
-        { value: 'discover', label: 'Discover' },
-      ]}
-    />
-  );
-
-  const mobileTabs: MobileSheetTab[] = [
-    {
-      id: 'build',
-      label: 'Build',
-      icon: <PencilSimpleLine size={18} />,
-      headerExtra: buildSwitch,
-      content: (
-        <>
-          {limitsMissNode && <Box style={cardStyle}>{limitsMissNode}</Box>}
-          <Box style={cardStyle}>
-            <LocationSearch onFlyTo={map.flyTo} proximity={viewportCenter} />
-          </Box>
-          <FormPanel
-            key={`form-${pickedWorkoutId ?? 'none'}-${seedNonce}`}
-            ref={formPanelRef}
-            generation={generation}
-            defaultStart={userLocation.coord}
-            locationStatus={userLocation.status}
-            viewportCenter={viewportCenter}
-            isMobile
-            isImperial={isImperial}
-            formSeed={formSeed}
-            defaultExpanded={hasWorkout || arrivalChoseNew}
-            activeRouteProfile={hasRouteForChat ? routeProfile : null}
-            quickLoop={quickLoopNode}
-          />
-          <Box style={cardStyle}>
-            <WorkoutPickerPanel
-              plannedWorkouts={upcomingPlanned.workouts}
-              selectedWorkoutId={pickedWorkoutId}
-              onSelect={handleSelectWorkout}
-              onClear={handleClearWorkout}
-              isMobile
-            />
-          </Box>
-          {!isRun && <Box style={cardStyle}>{roadPrefsNode}</Box>}
-        </>
-      ),
-    },
-    {
-      id: 'discover',
-      parentId: 'build',
-      label: 'Build',
-      headerExtra: buildSwitch,
-      content: discoverPanel,
-    },
-    {
-      id: 'layers',
-      label: 'Layers',
-      icon: <StackIcon size={18} weight="duotone" />,
-      badge: activeLayerCount,
-      // Half height: the map stays in view to show what a toggle did.
-      size: 'half',
-      content: (
-        <>
-          <LayerToggles
-            visibility={visibility}
-            onToggle={handleVisibilityToggle}
-            onPoiLayerToggle={handlePoiLayerToggle}
-            activePoiLayers={analysis.activeLayers}
-            isMobile
-            hideHeader
-            hasRideHistory={hasRideHistory}
-            isGuest={!user}
-            hasWorkout={hasWorkout}
-            sport={sport}
-          />
-          {hasWorkout && (
-            <WorkoutOverlayLegend
-              workoutName={workoutName}
-              cues={visibleCues}
-              shapedAs={workoutIsInferred ? attachedWorkout?.name ?? null : null}
-              isMobile
-            />
-          )}
-          {visibility.gradient && hasRoute && <GradientLegend isMobile />}
-          {visibility.stress && hasRoute && (
-            <TrafficStressLegend
-              comfortValidation={isRun ? undefined : comfort.validation}
-              summary={stressResult?.summary ?? null}
-              isImperial={isImperial}
-              isMobile
-            />
-          )}
-          {visibility.surface && hasRoute && (
-            <SurfaceSummaryBar result={surface.result} status={surface.status} isMobile />
-          )}
-          {visibility.wind && hasRoute && <WindLegend weather={weather} isMobile />}
-          {visibility.bikeInfra && <BikeInfrastructureLegend visible />}
-        </>
-      ),
-    },
-    {
-      // Everything about the route on the map: the full stats card, the
-      // climb profile, checks, save/export, then the ride-day planning.
-      id: 'route',
-      label: 'Route',
-      icon: <Path size={18} />,
-      content: (
-        <>
-          {shownStats && <StatsOverlay {...statsCardProps} />}
-          {hasRoute && (
-            <ElevationPanel
-              profile={analysis.elevationProfile}
-              isMobile
-              onHoverKm={setElevationHoverKm}
-              isImperial={isImperial}
-              cues={visibleCues}
-              onSelectClimb={handleSelectClimb}
-              onSelectRange={handleSelectRange}
-              onInspectKm={handleInspectKm}
-              bands={stageBands}
-            />
-          )}
-          {hasRoute && limitsResultNode && <Box style={cardStyle}>{limitsResultNode}</Box>}
-          {comfortNode && <Box style={cardStyle}>{comfortNode}</Box>}
-          <RouteActionsPanel
-            persistence={persistence}
-            defaultName={routeName}
-            defaultDescription={routeDescription}
-            hasRoute={hasRoute}
-            onSaved={handleSaved}
-            onLoaded={handleLoaded}
-            onImported={(coords) => map.fitBounds(coords)}
-            openSaveSignal={openSaveSignal}
-            onSaveSignalConsumed={() => setOpenSaveSignal(0)}
-            isMobile
-            comfortPasses={!!comfort.validation?.passes}
-            onAddToCollection={setCollectSavedRoute}
-          />
-          {hasRoute ? (
-            <>
-              <Box style={cardStyle}>
-                <WeatherPanel weather={weather} isImperial={isImperial} windPlanner={isRun ? null : windPlanner} />
-              </Box>
-              {!isRun && (
-                <Box style={cardStyle}>
-                  <FuelPanel
-                    durationMinutes={(routeStats?.duration_s ?? 0) / 60}
-                    elevationGainMeters={routeStats?.elevation_gain_m ?? 0}
-                    weather={weather.weather}
-                    isImperial={isImperial}
-                  />
-                </Box>
-              )}
-              {!!routeCues?.length && (
-                <Box style={cardStyle}>
-                  <CuesPanel cues={routeCues as RouteCueType[] | null} isImperial={isImperial} />
-                </Box>
-              )}
-              {!isRun && <Box style={cardStyle}>{stageNode}</Box>}
-              <Box style={cardStyle}>
-                <RaceDetailsCard />
-              </Box>
-              {raceDayGuideNode && <Box style={cardStyle}>{raceDayGuideNode}</Box>}
-            </>
-          ) : (
-            <Text
-              style={{
-                fontFamily: RB2_FONT.body,
-                fontSize: 13,
-                color: RB2.textTertiary,
-                textAlign: 'center',
-                padding: '16px 8px',
-              }}
-            >
-              {isRun
-                ? 'Build a route to see its climbs and weather.'
-                : 'Build a route to see its climbs, weather, fueling and tire pressure.'}
-            </Text>
-          )}
-        </>
-      ),
-    },
-    {
-      id: 'chat',
-      label: 'Chat',
-      icon: <ChatCircleDots size={18} />,
-      badge: chatUnread,
-      fillContent: true,
-      // The coach's voice is a chat setting, so its picker lives here rather
-      // than taking half of the edit row over the map.
-      headerExtra: <PersonaDropdown persona={coach.persona} onChange={onPersonaChange} compact />,
-      content: (
-        <ChatBody
-          fillHeight
-          compact
-          messages={chat.messages}
-          isProcessing={chat.isProcessing}
-          exampleHint={EXAMPLE_PHRASES}
-          showAfterRefuseHint={chat.showAfterRefuseHint}
-          onSubmit={handleChatSubmit}
-          onSelectOption={handleSelectRouteOption}
-          isImperial={isImperial}
-          planAware={planAware}
-          onPlanAwareChange={handlePlanAwareChange}
-          personaName={personaDisplayName(coach.persona)}
-          processingPhase={chatPhase}
-          quickActions={hasRouteForChat ? QUICK_EDIT_CHIPS : undefined}
-          onRetry={handleChatSubmit}
-          onAction={(id, action) => void handleChatAction(id, action)}
-          hydrated={chat.hydrated}
-        />
-      ),
-    },
-  ];
+  const mobileTabs = buildMobileSheetTabs({
+    mobileTab,
+    onMobileTabChange: (v) => setMobileTab(v),
+    limitsMissNode,
+    limitsResultNode,
+    comfortNode,
+    stageNode,
+    quickLoopNode,
+    roadPrefsNode,
+    raceDayGuideNode,
+    discoverPanel,
+    viewportCenter,
+    onFlyTo: map.flyTo,
+    formPanelRef,
+    pickedWorkoutId,
+    seedNonce,
+    generation,
+    userLocation,
+    isImperial,
+    formSeed,
+    hasWorkout,
+    arrivalChoseNew,
+    hasRouteForChat,
+    routeProfile,
+    plannedWorkouts: upcomingPlanned.workouts,
+    onSelectWorkout: handleSelectWorkout,
+    onClearWorkout: handleClearWorkout,
+    isRun,
+    sport,
+    visibility,
+    onVisibilityToggle: handleVisibilityToggle,
+    onPoiLayerToggle: handlePoiLayerToggle,
+    analysis,
+    hasRideHistory,
+    isGuest: !user,
+    workoutName,
+    visibleCues,
+    workoutIsInferred,
+    attachedWorkoutName: attachedWorkout?.name ?? null,
+    hasRoute,
+    comfort,
+    stressResult,
+    surface,
+    weather,
+    windPlanner,
+    shownStats,
+    statsCardProps,
+    onSelectClimb: handleSelectClimb,
+    onSelectRange: handleSelectRange,
+    onInspectKm: handleInspectKm,
+    stageBands,
+    persistence,
+    routeName,
+    routeDescription,
+    onSaved: handleSaved,
+    onLoaded: handleLoaded,
+    onImported: (coords) => map.fitBounds(coords),
+    openSaveSignal,
+    onSaveSignalConsumed: () => setOpenSaveSignal(0),
+    onAddToCollection: setCollectSavedRoute,
+    routeStats,
+    routeCues: routeCues as RouteCueType[] | null,
+    chatUnread,
+    persona: coach.persona,
+    onPersonaChange,
+    chatMessages: chat.messages,
+    chatIsProcessing: chat.isProcessing,
+    chatShowAfterRefuseHint: chat.showAfterRefuseHint,
+    chatHydrated: chat.hydrated,
+    onChatSubmit: handleChatSubmit,
+    onSelectRouteOption: handleSelectRouteOption,
+    planAware,
+    onPlanAwareChange: handlePlanAwareChange,
+    chatPhase,
+    onChatAction: (id, action) => void handleChatAction(id, action),
+  });
 
   // The peek grows to carry the elevation sparkline once there's a profile;
   // map overlays follow through the bar-height CSS variable on the page.
@@ -3634,251 +2072,3 @@ export default function RouteBuilder2() {
   );
 }
 
-/**
- * Map a raw `lastError` reason (from the hooks) to human-readable copy for the
- * on-map ErrorState. Unknown values pass through when they read like copy the
- * hooks wrote for the user; messages that look like technical noise (network
- * stack text, HTTP codes, exception names) get generic copy instead — the raw
- * message still lands in the console for debugging.
- */
-const TECHNICAL_ERROR_RE =
-  /(TypeError|ReferenceError|SyntaxError|NetworkError|Failed to fetch|Load failed|status(?: code)? \d{3}|HTTP \d{3}|\b[45]\d{2}\b|api[_ ]?key|access[_ ]?token|\bundefined\b|\bnull\b|timed? ?out|abort(?:ed|Error)|ECONN|JSON)/i;
-
-function friendlyRouteError(raw: string): string {
-  const KNOWN: Record<string, string> = {
-    routing_failed:
-      "Couldn't route through there — try moving a point, or switch the routing profile.",
-    no_current_route: 'No route yet — generate or draw one first.',
-    'no current route': 'No route yet — generate or draw one first.',
-    no_route: 'No route yet — generate or draw one first.',
-    chat_translation_unavailable: "I couldn't act on that one — try rephrasing it.",
-    'No route to save': 'Draw or generate a route before saving.',
-    'No route to send': 'Draw or generate a route before sending it to your device.',
-    'No route to export': 'Draw or generate a route before exporting.',
-    context_missing: 'Sign in to use the coach.',
-    not_authenticated: 'Sign in to use the coach.',
-    clip_failed: "Couldn't reroute around that section — the route is unchanged. Try a smaller clip.",
-    bike_infra_failed: "Couldn't load bike infrastructure right now — try toggling the layer again.",
-    familiar_segments_failed:
-      "Couldn't load your familiar roads right now — try toggling the layer again.",
-  };
-  const known = KNOWN[raw];
-  if (known) return known;
-  if (raw.length > 160 || TECHNICAL_ERROR_RE.test(raw)) {
-    console.warn('[rb2] unmapped error shown generically:', raw);
-    return 'Something went wrong — please try again.';
-  }
-  return raw;
-}
-
-/** Clip mode's instruction, with the way out (Done). */
-function ClipHint({ isMobile = false, onDone }: { isMobile?: boolean; onDone?: () => void }) {
-  return (
-    <Box
-      data-testid="rb2-clip-hint"
-      style={{
-        backgroundColor: RB2.cardBg,
-        border: `1px solid ${RB2.border}`,
-        boxShadow: RB2.shadowCard,
-        padding: onDone ? '0 0 0 10px' : '6px 10px',
-        maxWidth: isMobile ? '100%' : 360,
-        pointerEvents: onDone ? 'auto' : 'none',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-      }}
-    >
-      <Text
-        style={{
-          flex: 1,
-          fontFamily: RB2_FONT.mono,
-          fontSize: 11,
-          color: RB2.textSecondary,
-          letterSpacing: '0.02em',
-          textAlign: onDone ? 'left' : 'center',
-        }}
-      >
-        {isMobile ? 'Tap a spur to clip it off' : 'Click a spur to clip it off'}
-      </Text>
-      {onDone && (
-        <UnstyledButton
-          data-testid="rb2-clip-done"
-          onClick={onDone}
-          style={{
-            height: isMobile ? 44 : 32,
-            padding: '0 14px',
-            fontFamily: RB2_FONT.mono,
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            color: RB2.textPrimary,
-            borderLeft: `1px solid ${RB2.border}`,
-          }}
-        >
-          Done
-        </UnstyledButton>
-      )}
-    </Box>
-  );
-}
-
-/**
- * Desktop on-map hint. Before a route exists it teaches the first click; once
- * a route exists it names the reshape / remove gestures (the cursor stays a
- * crosshair throughout). The page hides both after the rider's first edit to
- * a route. Freehand says so for as long as it's on, with the way back.
- */
-function ClickToPlaceHint({ snapEnabled, hasRoute }: { snapEnabled: boolean; hasRoute?: boolean }) {
-  const copy = !snapEnabled
-    ? 'Freehand: straight lines between points · pick a road type on the FREEHAND chip to snap to roads'
-    : hasRoute
-      ? 'Drag the line to reshape · drag a point to move · right-click a point to remove'
-      : 'Click the map to drop waypoints — snapped to roads';
-  return (
-    <Box
-      data-testid="rb2-click-to-place-hint"
-      data-freehand={!snapEnabled || undefined}
-      style={{
-        backgroundColor: RB2.cardBg,
-        border: `1px solid ${RB2.border}`,
-        borderLeft: !snapEnabled ? `3px solid ${SIGNAL_FILL}` : `1px solid ${RB2.border}`,
-        boxShadow: RB2.shadowCard,
-        padding: '6px 10px',
-        maxWidth: 360,
-        pointerEvents: 'none',
-      }}
-    >
-      <Text
-        style={{
-          fontFamily: RB2_FONT.mono,
-          fontSize: 11,
-          color: hasRoute && snapEnabled ? RB2.textTertiary : RB2.textSecondary,
-          letterSpacing: '0.02em',
-          textAlign: 'center',
-        }}
-      >
-        {copy}
-      </Text>
-    </Box>
-  );
-}
-
-const SIGNAL_FILL = 'var(--color-signal, #FF3DB8)';
-/** How long Start over offers Undo. */
-export const CLEARED_TOAST_MS = 8000;
-/**
- * What Start over wipes that the history stack doesn't bring back (it
- * restores geometry, waypoints, stats and name). Keys of the store's
- * CLEARED_ROUTE; AI suggestions stay gone, as the generation cards do.
- */
-const CLEAR_RESTORE_KEYS = [
-  'routeDescription',
-  'routeCues',
-  'aiLimitCheck',
-  'stagePlan',
-  'routingSource',
-  'routeOrigin',
-  'explicitDistanceKm',
-  'routeTarget',
-  'selectedWorkoutId',
-  'raceType',
-  'raceDate',
-  'targetFinishMinutes',
-  'builderMode',
-  'snapToRoads',
-] as const;
-interface ClearedRouteSnapshot {
-  extras: Record<string, unknown>;
-  savedGeometry: unknown;
-}
-/** Set after the rider's first edit to a route on desktop; the hint stays hidden. */
-export const DESKTOP_EDIT_HINT_KEY = 'rb2.desktopEditHintSeen.v1';
-/** Below this window width the desktop chat starts closed and rail panels float. */
-export const NARROW_DESKTOP_PX = 1200;
-/** Below this window height the desktop elevation dock starts collapsed. */
-export const SHORT_DESKTOP_PX = 760;
-function isNarrowDesktop(): boolean {
-  return typeof window !== 'undefined' && window.innerWidth < NARROW_DESKTOP_PX;
-}
-function isShortDesktop(): boolean {
-  return typeof window !== 'undefined' && window.innerHeight < SHORT_DESKTOP_PX;
-}
-/**
- * Set once the rider closes the phone editing hint. v2 added reshaping the
- * line, so riders who closed the first hint see it once more.
- */
-export const MOBILE_EDIT_HINT_KEY = 'rb2.mobileEditHintDismissed.v2';
-
-/**
- * The phone's on-map hint, in touch words. Freehand is announced for as long
- * as it's on (the rider who prompted this couldn't tell why their route was a
- * straight line). The editing gestures show once a route exists, until closed.
- * Before a route exists the bottom bar does the teaching.
- */
-function MobileHint({ freehand, hasRoute }: { freehand: boolean; hasRoute: boolean }) {
-  const [dismissed, setDismissed] = useLocalStorage<boolean>({
-    key: MOBILE_EDIT_HINT_KEY,
-    defaultValue: false,
-    getInitialValueInEffect: false,
-  });
-  const text = (copy: string) => (
-    <Text
-      style={{
-        flex: 1,
-        fontFamily: RB2_FONT.mono,
-        fontSize: 11,
-        lineHeight: 1.4,
-        color: RB2.textSecondary,
-        letterSpacing: '0.02em',
-        padding: '6px 0',
-      }}
-    >
-      {copy}
-    </Text>
-  );
-  if (freehand) {
-    return (
-      <Box
-        data-testid="rb2-freehand-hint"
-        style={{
-          alignSelf: 'stretch',
-          backgroundColor: RB2.cardBg,
-          border: `1px solid ${RB2.border}`,
-          borderLeft: `3px solid ${SIGNAL_FILL}`,
-          boxShadow: RB2.shadowCard,
-          padding: '0 10px',
-          pointerEvents: 'none',
-        }}
-      >
-        {text('Freehand: straight lines between points. Tap FREEHAND to snap to roads.')}
-      </Box>
-    );
-  }
-  if (!hasRoute || dismissed) return null;
-  return (
-    <Box
-      data-testid="rb2-mobile-edit-hint"
-      style={{
-        alignSelf: 'stretch',
-        backgroundColor: RB2.cardBg,
-        border: `1px solid ${RB2.border}`,
-        boxShadow: RB2.shadowCard,
-        paddingLeft: 10,
-        display: 'flex',
-        alignItems: 'center',
-        pointerEvents: 'auto',
-      }}
-    >
-      {text('Tap to add a point · drag a point to move it · long-press a point to remove it · hold the line, then drag to reshape')}
-      <UnstyledButton
-        data-testid="rb2-mobile-edit-hint-close"
-        aria-label="Hide this tip"
-        onClick={() => setDismissed(true)}
-        style={{ width: 40, height: 40, minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-      >
-        <X size={14} color={RB2.textTertiary} />
-      </UnstyledButton>
-    </Box>
-  );
-}
